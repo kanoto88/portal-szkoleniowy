@@ -36,6 +36,15 @@ final class WpdbSeatStore implements SeatStore {
 		return $wpdb->prefix . 'psz_seat_cycles';
 	}
 
+	/** Instrukcje sterujące transakcją: `wpdb::query()` zwraca false zamiast rzucać wyjątek. */
+	private function transaction( string $statement ): void {
+		global $wpdb;
+
+		if ( false === $wpdb->query( $statement ) ) {
+			throw new \RuntimeException( "{$statement}: " . $wpdb->last_error );
+		}
+	}
+
 	public function findRegistrationByAcquireKey( string $stockOperationKey ): ?int {
 		global $wpdb;
 
@@ -78,7 +87,7 @@ final class WpdbSeatStore implements SeatStore {
 			'updated_at'             => $now,
 		);
 
-		$wpdb->query( 'START TRANSACTION' );
+		$this->transaction( 'START TRANSACTION' );
 		try {
 			if ( false === $wpdb->insert( $this->reg(), $row ) ) {
 				throw new \RuntimeException( 'psz_registrations: ' . $wpdb->last_error );
@@ -107,7 +116,7 @@ final class WpdbSeatStore implements SeatStore {
 				throw new \RuntimeException( 'psz_registrations: ' . $wpdb->last_error );
 			}
 
-			$wpdb->query( 'COMMIT' );
+			$this->transaction( 'COMMIT' );
 			return $registrationId;
 		} catch ( \Throwable $e ) {
 			$wpdb->query( 'ROLLBACK' );
@@ -133,7 +142,7 @@ final class WpdbSeatStore implements SeatStore {
 
 		$now = gmdate( 'Y-m-d H:i:s' );
 
-		$wpdb->query( 'START TRANSACTION' );
+		$this->transaction( 'START TRANSACTION' );
 		try {
 			$closed = $wpdb->query(
 				$wpdb->prepare(
@@ -161,7 +170,7 @@ final class WpdbSeatStore implements SeatStore {
 				throw new \RuntimeException( 'psz_registrations: ' . $wpdb->last_error );
 			}
 
-			$wpdb->query( 'COMMIT' );
+			$this->transaction( 'COMMIT' );
 		} catch ( \Throwable $e ) {
 			$wpdb->query( 'ROLLBACK' );
 			throw $e;

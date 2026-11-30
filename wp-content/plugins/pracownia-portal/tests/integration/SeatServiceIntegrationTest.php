@@ -194,3 +194,36 @@ test( 'dziennik zdarzeń: finish() na nieistniejącym zdarzeniu rzuca wyjątek z
 	}
 	assert_true( $threw );
 } );
+
+/** Połączenie, w którym COMMIT zawodzi: symulacja awarii bazy przy zatwierdzaniu transakcji. */
+final class FailCommitWpdb extends wpdb {
+	public function query( $query ) {
+		if ( 'COMMIT' === $query ) {
+			$this->last_error = 'symulowana awaria COMMIT';
+			return false;
+		}
+		return parent::query( $query );
+	}
+}
+
+test( 'transakcja: nieudany COMMIT rzuca wyjątek i niczego nie zapisuje (P2 Codexa)', static function (): void {
+	global $wpdb;
+	$pid     = it_make_product( 5 );
+	$real    = $wpdb;
+	$failing = new FailCommitWpdb( DB_USER, DB_PASSWORD, DB_NAME, DB_HOST );
+	$failing->set_prefix( $real->base_prefix );
+
+	$GLOBALS['wpdb'] = $failing;
+	$threw           = false;
+	try {
+		( new WpdbSeatStore() )->createDomainSeat( $pid, it_registration(), 'it-commit-fail' );
+	} catch ( RuntimeException $e ) {
+		$threw = true;
+	} finally {
+		$GLOBALS['wpdb'] = $real;
+	}
+
+	assert_true( $threw, 'nieudany COMMIT musi zakończyć się wyjątkiem' );
+	assert_same( 0, it_count( 'psz_registrations', "event_id = {$pid}" ), 'zapis nie został zatwierdzony' );
+	assert_same( 0, it_count( 'psz_seat_cycles', "event_id = {$pid}" ), 'cykl nie został zatwierdzony' );
+} );
