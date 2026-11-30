@@ -94,7 +94,17 @@ final class ContentGuard {
 	/** @return array<string,string> */
 	public static function validate( \WP_Post $post, bool $publishing ): array {
 		if ( PostTypes::TRAINING === $post->post_type ) {
-			return TrainingRules::validate( Fields::read( $post->ID, Fields::TRAINING ), $publishing );
+			$training = Fields::read( $post->ID, Fields::TRAINING );
+			$errors   = TrainingRules::validate( $training, $publishing );
+			// §4, §9: produkt kursu musi istnieć, wskazywać z powrotem na to szkolenie i nie być produktem terminu.
+			$productId = (int) ( $training['course_product_id'] ?? 0 );
+			if ( $publishing && 'self_paced' === ( $training['delivery_model'] ?? null ) && $productId > 0 && ! isset( $errors['course_product_id'] )
+				&& ( 'product' !== get_post_type( $productId )
+					|| (int) get_post_meta( $productId, ProductService::TRAINING_LINK, true ) !== $post->ID
+					|| '' !== (string) get_post_meta( $productId, ProductService::EVENT_LINK, true ) ) ) {
+				$errors['course_product_id'] = 'product_not_linked';
+			}
+			return $errors;
 		}
 		if ( PostTypes::EVENT !== $post->post_type ) {
 			return array();

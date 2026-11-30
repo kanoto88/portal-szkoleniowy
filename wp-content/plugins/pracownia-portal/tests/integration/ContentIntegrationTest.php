@@ -349,3 +349,35 @@ test( 'P2 Codex §6: produkt przypisany do terminu musi wskazywać z powrotem na
 	assert_same( 'draft', get_post_status( $event ) );
 	assert_same( 'product_not_linked', json_decode( (string) get_post_meta( $event, ContentGuard::ERRORS_META, true ), true )['product_id'] );
 } );
+
+test( 'P2 Codex §4, §9: produkt kursu musi należeć do tego szkolenia, nie do innego kursu ani terminu', static function (): void {
+	$course = it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'self_paced', 'access_duration_mode' => 'indefinite' ) );
+
+	foreach ( array( 999999999, it_make_product( 1 ) ) as $bad ) { // nieistniejący i cudzy (niepowiązany) produkt
+		update_post_meta( $course, 'psz_course_product_id', $bad );
+		wp_update_post( array( 'ID' => $course, 'post_status' => 'publish' ) );
+		assert_same( 'draft', get_post_status( $course ), "produkt {$bad}" );
+		assert_same( 'product_not_linked', json_decode( (string) get_post_meta( $course, ContentGuard::ERRORS_META, true ), true )['course_product_id'] );
+	}
+
+	// Produkt innego kursu.
+	$other = it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'self_paced', 'access_duration_mode' => 'indefinite' ) );
+	$otherProduct = it_products()->ensureForCourse( $other, '100' );
+	update_post_meta( $course, 'psz_course_product_id', $otherProduct );
+	wp_update_post( array( 'ID' => $course, 'post_status' => 'publish' ) );
+	assert_same( 'draft', get_post_status( $course ), 'produkt innego kursu' );
+
+	// Produkt terminu.
+	$training = it_training();
+	$event    = it_post( PostTypes::EVENT, 'draft', array( 'training_id' => $training, 'capacity_total' => 5 ) );
+	$eventProduct = it_products()->ensureForEvent( $event, '100' );
+	update_post_meta( $course, 'psz_course_product_id', $eventProduct );
+	wp_update_post( array( 'ID' => $course, 'post_status' => 'publish' ) );
+	assert_same( 'draft', get_post_status( $course ), 'produkt terminu' );
+
+	// Własny produkt.
+	delete_post_meta( $course, 'psz_course_product_id' );
+	it_products()->ensureForCourse( $course, '100' );
+	wp_update_post( array( 'ID' => $course, 'post_status' => 'publish' ) );
+	assert_same( 'publish', get_post_status( $course ) );
+} );
