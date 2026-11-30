@@ -4,12 +4,26 @@ declare(strict_types=1);
 
 namespace Pracownia\Portal;
 
+use Pracownia\Portal\Content\CatalogGuard;
+use Pracownia\Portal\Content\ContentGuard;
+use Pracownia\Portal\Content\Fields;
+use Pracownia\Portal\Content\LifecycleGuard;
+use Pracownia\Portal\Content\ModelChangeGuard;
+use Pracownia\Portal\Content\PostTypes;
+use Pracownia\Portal\Content\PurchaseGuard;
 use Pracownia\Portal\Database\Installer;
 
 final class Plugin {
 
 	public static function boot(): void {
 		Installer::maybe_upgrade();
+		add_action( 'init', array( PostTypes::class, 'register' ) );
+		add_action( 'init', array( Fields::class, 'register' ) );
+		ContentGuard::register();
+		CatalogGuard::register();
+		LifecycleGuard::register();
+		ModelChangeGuard::register();
+		PurchaseGuard::register();
 		// Kolejne moduły domenowe rejestrujemy tutaj, każdy w osobnym kroku.
 	}
 }

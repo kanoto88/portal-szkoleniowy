@@ -1,0 +1,71 @@
+<?php
+/**
+ * Typy treści i taksonomie. Punkt 2 §3.
+ *
+ * Taksonomie opisują ofertę (temat, format, grupa docelowa, poziom) i nie przechowują
+ * reguł finansowych ani dostępowych. Publikacja wynika z `post_status` (§6).
+ */
+
+declare(strict_types=1);
+
+namespace Pracownia\Portal\Content;
+
+final class PostTypes {
+
+	public const TRAINING = 'psz_training';
+	public const EVENT    = 'psz_event';
+	public const TRAINER  = 'psz_trainer';
+	public const LOCATION = 'psz_location';
+
+	public const TAXONOMIES = array(
+		'psz_topic'    => 'Temat',
+		'psz_format'   => 'Format',
+		'psz_audience' => 'Grupa docelowa',
+		'psz_level'    => 'Poziom',
+	);
+
+	public static function register(): void {
+		self::type( self::TRAINING, 'Szkolenia', 'Szkolenie', true, 'szkolenia', array( 'title', 'editor', 'excerpt', 'thumbnail' ), 'dashicons-welcome-learn-more' );
+		self::type( self::EVENT, 'Terminy', 'Termin', true, 'terminy', array( 'title' ), 'dashicons-calendar-alt' );
+		self::type( self::TRAINER, 'Prowadzący', 'Prowadzący', true, 'prowadzacy', array( 'title', 'editor', 'thumbnail' ), 'dashicons-id' );
+		// Lokalizacja nie ma własnej strony publicznej; jej dane wchodzą do widoku terminu.
+		self::type( self::LOCATION, 'Lokalizacje', 'Lokalizacja', false, '', array( 'title' ), 'dashicons-location' );
+
+		foreach ( self::TAXONOMIES as $slug => $label ) {
+			register_taxonomy(
+				$slug,
+				array( self::TRAINING ),
+				array(
+					'label'             => $label,
+					'public'            => true,
+					'hierarchical'      => false,
+					'show_in_rest'      => true,
+					'show_admin_column' => true,
+					'rewrite'           => array( 'slug' => str_replace( 'psz_', 'szkolenia-', $slug ), 'with_front' => false ),
+				)
+			);
+		}
+	}
+
+	/** @param list<string> $supports */
+	private static function type( string $type, string $plural, string $singular, bool $public, string $slug, array $supports, string $icon ): void {
+		register_post_type(
+			$type,
+			array(
+				'labels'       => array(
+					'name'          => $plural,
+					'singular_name' => $singular,
+				),
+				'public'       => $public,
+				'show_ui'      => true,
+				'show_in_rest' => true,
+				'has_archive'  => false,
+				'supports'     => array_merge( $supports, array( 'custom-fields' ) ),
+				'rewrite'      => $public ? array( 'slug' => $slug, 'with_front' => false ) : false,
+				'menu_icon'    => $icon,
+				// Własne uprawnienia (§27) wprowadzi osobny krok; do tego czasu domyślne `post`.
+				'map_meta_cap' => true,
+			)
+		);
+	}
+}
