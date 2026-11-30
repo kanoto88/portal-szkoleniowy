@@ -12,3 +12,42 @@ jobs:
         with:
           php-version: '8.3'
       - run: composer check
+
+  integration:
+    name: integration (WordPress + WooCommerce + MySQL)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wp
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      WP_DIR: /tmp/wordpress
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mysqli
+          tools: wp-cli
+      - name: Instalacja WordPressa i WooCommerce
+        run: |
+          wp core download --path="$WP_DIR"
+          wp config create --path="$WP_DIR" --dbname=wp --dbuser=root --dbpass=root --dbhost=127.0.0.1 --skip-check
+          wp core install --path="$WP_DIR" --url=http://localhost --title=test --admin_user=admin --admin_password=admin --admin_email=admin@example.com --skip-email
+          wp plugin install woocommerce --activate --path="$WP_DIR"
+          wp option update woocommerce_custom_orders_table_enabled yes --path="$WP_DIR"
+          ln -s "$GITHUB_WORKSPACE/wp-content/plugins/pracownia-portal" "$WP_DIR/wp-content/plugins/pracownia-portal"
+          wp plugin activate pracownia-portal --path="$WP_DIR"
+          wp plugin list --path="$WP_DIR"
+          wp core version --path="$WP_DIR"
+      - name: Testy integracyjne
+        run: wp eval-file "$WP_DIR/wp-content/plugins/pracownia-portal/tests/integration/run.php" --path="$WP_DIR"

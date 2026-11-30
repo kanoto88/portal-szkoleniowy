@@ -1,0 +1,162 @@
+<?php
+use Pracownia\Portal\Database\Installer;
+use Pracownia\Portal\Database\Schema;
+use Pracownia\Portal\Seat\SeatResult;
+use Pracownia\Portal\Seat\Wp\WpdbEventLog;
+use Pracownia\Portal\Seat\Wp\WpdbSeatStore;
+
+test( 'schemat: wszystkie tabele istnieją po aktywacji wtyczki', static function (): void {
+	global $wpdb;
+	foreach ( Schema::TABLES as $t ) {
+		$name = $wpdb->prefix . $t;
+		assert_same( $name, $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $name ) ), "brak tabeli {$t}" );
+	}
+	assert_same( Schema::VERSION, get_option( Schema::OPTION_VERSION ) );
+} );
+
+test( 'schemat: Installer::install() naprawia brakującą tabelę i zapisuje wersję dopiero po weryfikacji', static function (): void {
+	global $wpdb;
+	$wpdb->query( "DROP TABLE {$wpdb->prefix}psz_event_index" );
+	delete_option( Schema::OPTION_VERSION );
+
+	assert_same( true, Installer::install() );
+	assert_same( "{$wpdb->prefix}psz_event_index", $wpdb->get_var( "SHOW TABLES LIKE '{$wpdb->prefix}psz_event_index'" ) );
+	assert_same( Schema::VERSION, get_option( Schema::OPTION_VERSION ) );
+} );
+
+test( 'zajęcie i zwolnienie zmieniają prawdziwy stan WooCommerce, tworzą zapis i cykl', static function (): void {
+	$pid = it_make_product( 5 );
+	$svc = it_service();
+
+	$r = $svc->acquire( $pid, 'it-acq-1', it_registration() );
+	assert_same( SeatResult::DONE, $r->status, (string) $r->reason );
+	assert_same( 4, it_stock( $pid ) );
+	assert_same( 1, it_count( 'psz_seat_cycles', "event_id = {$pid} AND active_registration_id IS NOT NULL" ) );
+
+	$rel = $svc->release( $r->registrationId, 'it-rel-1', 'cancelled' );
+	assert_same( SeatResult::DONE, $rel->status, (string) $rel->reason );
+	assert_same( 5, it_stock( $pid ) );
+	assert_same( 0, it_count( 'psz_seat_cycles', "event_id = {$pid} AND active_registration_id IS NOT NULL" ) );
+} );
+
+test( 'idempotencja: ten sam klucz nie zmienia stanu drugi raz', static function (): void {
+	$pid = it_make_product( 5 );
+	$svc = it_service();
+
+	$first  = $svc->acquire( $pid, 'it-idem-1', it_registration() );
+	$second = $svc->acquire( $pid, 'it-idem-1', it_registration() );
+	assert_same( SeatResult::REPLAYED, $second->status );
+	assert_same( $first->registrationId, $second->registrationId );
+	assert_same( 4, it_stock( $pid ) );
+
+	$svc->release( $first->registrationId, 'it-idem-rel', 'x' );
+	assert_same( SeatResult::REPLAYED, $svc->release( $first->registrationId, 'it-idem-rel', 'x' )->status );
+	assert_same( 5, it_stock( $pid ) );
+} );
+
+test( 'ostatnie miejsce: drugi zapis dostaje UNAVAILABLE, stan nie jest ujemny', static function (): void {
+	$pid = it_make_product( 1 );
+	$svc = it_service();
+	assert_same( SeatResult::DONE, $svc->acquire( $pid, 'it-last-a', it_registration( 'a@example.com' ) )->status );
+	assert_same( SeatResult::UNAVAILABLE, $svc->acquire( $pid, 'it-last-b', it_registration( 'b@example.com' ) )->status );
+	assert_same( 0, it_stock( $pid ) );
+} );
+
+test( 'held stock WooCommerce zmniejsza dostępność (test 7)', static function (): void {
+	$pid     = it_make_product( 2 );
+	$product = wc_get_product( $pid );
+
+	$order = wc_create_order();
+	$order->add_product( $product, 1 );
+	$order->set_status( 'pending' );
+	$order->save();
+	( new Automattic\WooCommerce\Checkout\Helpers\ReserveStock() )->reserve_stock_for_order( $order, 10 );
+
+	$svc = it_service();
+	assert_same( SeatResult::DONE, $svc->acquire( $pid, 'it-hold-a', it_registration( 'a@example.com' ) )->status );
+	$second = $svc->acquire( $pid, 'it-hold-b', it_registration( 'b@example.com' ) );
+	assert_same( SeatResult::UNAVAILABLE, $second->status, 'stan 1 minus held 1 = 0' );
+	assert_same( 1, it_stock( $pid ) );
+} );
+
+test( 'transakcja zapisu: błąd cyklu wycofuje także zapis', static function (): void {
+	$pid   = it_make_product( 5 );
+	$store = new WpdbSeatStore();
+
+	$store->createDomainSeat( $pid, it_registration( 'a@example.com' ), 'it-tx-key' );
+	$before = it_count( 'psz_registrations', "event_id = {$pid}" );
+
+	$threw = false;
+	try {
+		$store->createDomainSeat( $pid, it_registration( 'b@example.com' ), 'it-tx-key' ); // ten sam stock_operation_key
+	} catch ( Throwable $e ) {
+		$threw = true;
+	}
+	assert_true( $threw, 'powinien rzucić wyjątek na unikalnym kluczu' );
+	assert_same( $before, it_count( 'psz_registrations', "event_id = {$pid}" ), 'zapis z nieudanego cyklu został wycofany' );
+} );
+
+test( 'zapis bez wymaganego pola nie zostawia śladów', static function (): void {
+	$pid  = it_make_product( 5 );
+	$data = it_registration();
+	unset( $data['participant_email'] );
+
+	$threw = false;
+	try {
+		( new WpdbSeatStore() )->createDomainSeat( $pid, $data, 'it-missing-field' );
+	} catch ( InvalidArgumentException $e ) {
+		$threw = true;
+	}
+	assert_true( $threw );
+	assert_same( 0, it_count( 'psz_registrations', "event_id = {$pid}" ) );
+} );
+
+test( 'dziennik zdarzeń: klucz idempotencji jest unikalny, hasUnresolved widzi started', static function (): void {
+	$log = new WpdbEventLog();
+	$key = 'it-log-' . wp_generate_password( 8, false );
+
+	assert_same( null, $log->begin( $key, 'registration', 424242, 'seat_release' ) );
+	assert_same( 'started', $log->begin( $key, 'registration', 424242, 'seat_release' ) );
+	assert_same( true, $log->hasUnresolved( 'registration', 424242, 'seat_release' ) );
+
+	$log->finish( $key, 'done' );
+	assert_same( 'done', $log->begin( $key, 'registration', 424242, 'seat_release' ) );
+	assert_same( false, $log->hasUnresolved( 'registration', 424242, 'seat_release' ) );
+} );
+
+test( 'współbieżność: 6 procesów walczy o ostatnie miejsce, dokładnie jedno wygrywa (test 1)', static function (): void {
+	$pid     = it_make_product( 1 );
+	$n       = 6;
+	$startAt = microtime( true ) + 4.0; // czas na uruchomienie procesów WP-CLI
+	$worker  = __DIR__ . '/worker.php';
+	$procs   = array();
+
+	for ( $i = 0; $i < $n; $i++ ) {
+		$cmd = sprintf(
+			'wp eval-file %s %d %s %F --path=%s 2>&1',
+			escapeshellarg( $worker ),
+			$pid,
+			escapeshellarg( "it-race-{$pid}-{$i}" ),
+			$startAt,
+			escapeshellarg( ABSPATH )
+		);
+		$procs[ $i ] = proc_open( $cmd, array( 1 => array( 'pipe', 'w' ) ), $pipes );
+		assert_true( is_resource( $procs[ $i ] ), 'nie udało się uruchomić procesu' );
+		$procs[ $i ] = array( $procs[ $i ], $pipes[1] );
+	}
+
+	$results = array();
+	foreach ( $procs as [ $proc, $pipe ] ) {
+		$out = stream_get_contents( $pipe );
+		fclose( $pipe );
+		proc_close( $proc );
+		assert_true( 1 === preg_match( '/RESULT:(\w+)/', $out, $m ), "brak wyniku procesu: {$out}" );
+		$results[] = $m[1];
+	}
+
+	$counts = array_count_values( $results );
+	assert_same( 1, $counts[ SeatResult::DONE ] ?? 0, 'wyniki: ' . implode( ',', $results ) );
+	assert_same( 0, it_stock( $pid ) );
+	assert_same( 1, it_count( 'psz_seat_cycles', "event_id = {$pid} AND active_registration_id IS NOT NULL" ) );
+	assert_same( 1, it_count( 'psz_registrations', "event_id = {$pid}" ) );
+} );

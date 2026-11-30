@@ -1,0 +1,73 @@
+<?php
+/**
+ * Stan sprzedażowy terminu z WooCommerce (Punkt 2 §9, §11, §12).
+ *
+ * - zmiana stanu: publiczna funkcja `wc_update_product_stock()`;
+ * - held stock: `ReserveStock::get_reserved_stock()`;
+ * - odczyt stanu: bezpośrednio z meta `_stock` produktu, żeby pod blokadą nie trafić na pamięć podręczną obiektu.
+ *
+ * Mapowanie terminu na produkt dostarcza wywołujący (`$productIdForEvent`), bo pole `product_id` terminu
+ * (§6) powstanie razem z typem treści `psz_event`.
+ */
+
+declare(strict_types=1);
+
+namespace Pracownia\Portal\Seat\Wp;
+
+use Closure;
+use Pracownia\Portal\Seat\StockGateway;
+
+final class WooStockGateway implements StockGateway {
+
+	/** @param Closure(int): int $productIdForEvent */
+	public function __construct( private readonly Closure $productIdForEvent ) {}
+
+	private function productId( int $eventId ): int {
+		$id = (int) ( $this->productIdForEvent )( $eventId );
+		if ( $id <= 0 ) {
+			throw new \RuntimeException( "Termin {$eventId} nie ma produktu WooCommerce." );
+		}
+		return $id;
+	}
+
+	public function productStock( int $eventId ): int {
+		global $wpdb;
+
+		$value = $wpdb->get_var( $wpdb->prepare( "SELECT meta_value FROM {$wpdb->postmeta} WHERE post_id = %d AND meta_key = '_stock'", $this->productId( $eventId ) ) );
+		if ( null === $value ) {
+			throw new \RuntimeException( "Produkt terminu {$eventId} nie zarządza stanem magazynowym." );
+		}
+		return (int) $value;
+	}
+
+	public function activeHolds( int $eventId ): int {
+		$product = wc_get_product( $this->productId( $eventId ) );
+		if ( ! $product ) {
+			throw new \RuntimeException( "Brak produktu terminu {$eventId}." );
+		}
+		if ( ! class_exists( \Automattic\WooCommerce\Checkout\Helpers\ReserveStock::class ) ) {
+			throw new \RuntimeException( 'Brak klasy ReserveStock: niewspierana wersja WooCommerce.' );
+		}
+		return (int) ( new \Automattic\WooCommerce\Checkout\Helpers\ReserveStock() )->get_reserved_stock( $product, 0 );
+	}
+
+	public function decrease( int $eventId, int $quantity ): int {
+		return $this->change( $eventId, $quantity, 'decrease' );
+	}
+
+	public function increase( int $eventId, int $quantity ): int {
+		return $this->change( $eventId, $quantity, 'increase' );
+	}
+
+	private function change( int $eventId, int $quantity, string $operation ): int {
+		$product = wc_get_product( $this->productId( $eventId ) );
+		if ( ! $product ) {
+			throw new \RuntimeException( "Brak produktu terminu {$eventId}." );
+		}
+		$new = wc_update_product_stock( $product, $quantity, $operation );
+		if ( false === $new || null === $new ) {
+			throw new \RuntimeException( "wc_update_product_stock({$operation}) nie zwróciło nowego stanu." );
+		}
+		return (int) $new;
+	}
+}
