@@ -43,3 +43,21 @@ function it_registration( string $email = 'it@example.com' ): array {
 		'currency_snapshot'      => 'PLN',
 	);
 }
+
+/**
+ * Nowe połączenie `wpdb` (podklasa z wstrzykniętą awarią) z tymi samymi nazwami tabel co globalny `$wpdb`.
+ * WooCommerce rejestruje własne tabele jako właściwości obiektu (np. `wc_reserved_stock`), więc same
+ * `set_prefix()` nie wystarczy: bez nich zapytania WooCommerce trafiają w nieistniejącą tabelę.
+ */
+function it_failing_wpdb( string $class ): wpdb {
+	global $wpdb;
+
+	$failing = new $class( DB_USER, DB_PASSWORD, DB_NAME, DB_HOST );
+	$failing->set_prefix( $wpdb->base_prefix );
+	foreach ( get_object_vars( $wpdb ) as $name => $value ) {
+		if ( is_string( $value ) && '' !== $wpdb->prefix && 0 === strpos( $value, $wpdb->prefix ) && ! isset( $failing->$name ) ) {
+			$failing->$name = $value;
+		}
+	}
+	return $failing;
+}

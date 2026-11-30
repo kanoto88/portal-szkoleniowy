@@ -210,8 +210,7 @@ test( 'transakcja: nieudany COMMIT rzuca wyjątek i niczego nie zapisuje (P2 Cod
 	global $wpdb;
 	$pid     = it_make_product( 5 );
 	$real    = $wpdb;
-	$failing = new FailCommitWpdb( DB_USER, DB_PASSWORD, DB_NAME, DB_HOST );
-	$failing->set_prefix( $real->base_prefix );
+	$failing = it_failing_wpdb( FailCommitWpdb::class );
 
 	$GLOBALS['wpdb'] = $failing;
 	$threw           = false;
@@ -246,8 +245,7 @@ test( 'stan WooCommerce: nieutrwalona zmiana stanu rzuca wyjątek, serwis zostaw
 	global $wpdb;
 	$pid     = it_make_product( 5 );
 	$real    = $wpdb;
-	$failing = new FailStockUpdateWpdb( DB_USER, DB_PASSWORD, DB_NAME, DB_HOST );
-	$failing->set_prefix( $real->base_prefix );
+	$failing = it_failing_wpdb( FailStockUpdateWpdb::class );
 
 	$GLOBALS['wpdb'] = $failing;
 	try {
@@ -281,8 +279,7 @@ test( 'held stock: błąd odczytu kończy zajęcie jako read_error bez zmiany st
 	global $wpdb;
 	$pid     = it_make_product( 1 );
 	$real    = $wpdb;
-	$failing = new FailHeldStockWpdb( DB_USER, DB_PASSWORD, DB_NAME, DB_HOST );
-	$failing->set_prefix( $real->base_prefix );
+	$failing = it_failing_wpdb( FailHeldStockWpdb::class );
 
 	$GLOBALS['wpdb'] = $failing;
 	try {
