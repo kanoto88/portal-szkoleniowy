@@ -84,6 +84,11 @@ final class DomainStockService {
 	/**
 	 * Zwalnia miejsce domenowe zapisu. `seat_released_at` i zamknięcie cyklu następują dopiero
 	 * po potwierdzonym przywróceniu stanu (§10.3).
+	 *
+	 * Zdarzenie zwolnienia powstaje dopiero pod blokadą terminu. Dzięki temu każde zdarzenie
+	 * `started` widoczne pod blokadą jest naprawdę niezakończone (poprzedni właściciel blokady
+	 * zakończył albo przerwał pracę), więc nie ma fałszywych alarmów ani wyścigu między sprawdzeniem
+	 * a utworzeniem zdarzenia.
 	 */
 	public function release( int $registrationId, string $releaseKey, string $reason ): SeatResult {
 		if ( $this->store->findRegistrationByReleaseKey( $releaseKey ) === $registrationId ) {
@@ -98,29 +103,28 @@ final class DomainStockService {
 		$eventId = $cycle['event_id'];
 		$logKey  = 'seat.release:' . $releaseKey;
 
-		// Poprzednie zwolnienie mogło przywrócić stan i nie zamknąć cyklu. Kolejne zwolnienie z innym
-		// kluczem przywróciłoby to samo miejsce drugi raz, więc czeka na ręczne uzgodnienie.
-		// Sprawdzenie jest przed utworzeniem własnego zdarzenia, żeby odrzucenie nie zostawiało śladu `started`.
-		if ( $this->log->hasUnresolved( 'registration', $registrationId, 'seat_release' ) ) {
-			return new SeatResult( SeatResult::NEEDS_RECONCILIATION, $registrationId, 'unresolved_release' );
-		}
-
-		$existing = $this->log->begin( $logKey, 'registration', $registrationId, 'seat_release' );
-
-		if ( null !== $existing ) {
-			return $this->replay( $existing, $registrationId );
-		}
-
 		if ( ! $this->tryLock( $eventId ) ) {
-			$this->log->finish( $logKey, EventLog::FAILED, 'lock_failed' );
 			return new SeatResult( SeatResult::LOCK_FAILED, $registrationId );
 		}
 
 		try {
 			// Pod blokadą cykl mógł zostać zwolniony przez równoległą operację.
+			if ( $this->store->findRegistrationByReleaseKey( $releaseKey ) === $registrationId ) {
+				return new SeatResult( SeatResult::REPLAYED, $registrationId );
+			}
 			if ( null === $this->store->activeCycle( $registrationId ) ) {
-				$this->log->finish( $logKey, EventLog::FAILED, 'not_owned' );
 				return new SeatResult( SeatResult::NOT_OWNED, $registrationId );
+			}
+
+			// Poprzednie zwolnienie mogło przywrócić stan i nie zamknąć cyklu. Kolejne zwolnienie
+			// z innym kluczem przywróciłoby to samo miejsce drugi raz, więc czeka na uzgodnienie.
+			if ( $this->log->hasUnresolved( 'registration', $registrationId, 'seat_release' ) ) {
+				return new SeatResult( SeatResult::NEEDS_RECONCILIATION, $registrationId, 'unresolved_release' );
+			}
+
+			$existing = $this->log->begin( $logKey, 'registration', $registrationId, 'seat_release' );
+			if ( null !== $existing ) {
+				return $this->replay( $existing, $registrationId );
 			}
 
 			try {

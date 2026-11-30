@@ -39,8 +39,15 @@ final class FakeLock implements EventLock {
 	/** @var array<int, bool> */
 	public array $held = array();
 	public bool $failToAcquire = false;
+	/** Wywoływane raz tuż przed przyznaniem blokady: pozwala wpleść równoległą operację (przeplot). */
+	public $beforeAcquire = null;
 
 	public function acquire( int $eventId ): bool {
+		if ( null !== $this->beforeAcquire ) {
+			$hook                = $this->beforeAcquire;
+			$this->beforeAcquire = null;
+			$hook();
+		}
 		if ( $this->failToAcquire || ! empty( $this->held[ $eventId ] ) ) {
 			return false;
 		}

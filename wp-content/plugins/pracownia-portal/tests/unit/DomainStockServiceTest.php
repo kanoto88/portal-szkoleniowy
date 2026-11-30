@@ -164,7 +164,7 @@ test( 'P1 Codex: niezakończone zwolnienie blokuje kolejne zwolnienia innym kluc
 	assert_same( 'unresolved_release', $r->reason );
 	assert_same( 5, $gw->stock, 'drugie zwolnienie nie podnosi stanu do 6' );
 	assert_same( 1, $gw->increaseCalls );
-	assert_true( ! isset( $log->events['seat.release:rel-2'] ), 'odrzucenie nie zostawia zdarzenia started' );
+	assert_true( ! isset( $log->events['seat.release:rel-2'] ), 'odrzucenie nie zostawia zdarzenia' );
 } );
 
 test( 'po ręcznym uzgodnieniu zwolnienia kolejne zwolnienie nie znajduje cyklu i nie zmienia stanu', static function (): void {
@@ -193,4 +193,36 @@ test( 'niezakończone zwolnienie jednego zapisu nie blokuje zwolnień innych zap
 
 	assert_same( SeatResult::DONE, $svc->release( $b, 'rel-b', 'expired' )->status );
 	assert_same( 5, $gw->stock, '5 - 2 zajęcia + 1 zwolnienie a (cykl otwarty) + 1 zwolnienie b' );
+} );
+
+test( 'P1 Codex (wyścig): dwa nakładające się zwolnienia różnymi kluczami nie przywracają miejsca dwa razy', static function (): void {
+	[ $svc, $log, $lock, $gw, $store ] = seat_world( 5 );
+	$id                                = $svc->acquire( 10, 'op-1', REG )->registrationId; // stan 4
+
+	// Zwolnienie B przeszło wstępne kontrole i czeka na blokadę. W tym czasie zwolnienie A
+	// przywraca stan (5) i przerywa się na closeCycle().
+	$lock->beforeAcquire = static function () use ( $svc, $store, $id ): void {
+		$store->failOnClose = true;
+		$svc->release( $id, 'rel-a', 'expired' );
+		$store->failOnClose = false;
+	};
+
+	$b = $svc->release( $id, 'rel-b', 'manual_cancel' );
+	assert_same( SeatResult::NEEDS_RECONCILIATION, $b->status );
+	assert_same( 'unresolved_release', $b->reason );
+	assert_same( 5, $gw->stock, 'stan przywrócony tylko raz' );
+	assert_same( 1, $gw->increaseCalls );
+	assert_same( array(), $lock->held );
+} );
+
+test( 'zwolnienie bez blokady nie tworzy zdarzenia i można ponowić tym samym kluczem', static function (): void {
+	[ $svc, $log, $lock, $gw ] = seat_world( 5 );
+	$id                        = $svc->acquire( 10, 'op-1', REG )->registrationId;
+	$lock->failToAcquire       = true;
+	assert_same( SeatResult::LOCK_FAILED, $svc->release( $id, 'rel-1', 'x' )->status );
+	assert_true( ! isset( $log->events['seat.release:rel-1'] ) );
+
+	$lock->failToAcquire = false;
+	assert_same( SeatResult::DONE, $svc->release( $id, 'rel-1', 'x' )->status );
+	assert_same( 5, $gw->stock );
 } );
