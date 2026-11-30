@@ -109,7 +109,14 @@ final class ContentGuard {
 		if ( array() === $training ) {
 			$errors['training_id'] = 'training_required';
 		}
-		return $errors + EventRules::validate( $training, $event, self::sessions( $post->ID ), $publishing );
+		$errors += EventRules::validate( $training, $event, self::sessions( $post->ID ), $publishing );
+		// Produkt z pola musi istnieć i wskazywać z powrotem na ten termin.
+		$productId = (int) ( $event['product_id'] ?? 0 );
+		if ( $publishing && $productId > 0 && ! isset( $errors['product_id'] )
+			&& ( 'product' !== get_post_type( $productId ) || (int) get_post_meta( $productId, ProductService::EVENT_LINK, true ) !== $post->ID ) ) {
+			$errors['product_id'] = 'product_not_linked';
+		}
+		return $errors;
 	}
 
 	/** @return list<array<string,mixed>> */

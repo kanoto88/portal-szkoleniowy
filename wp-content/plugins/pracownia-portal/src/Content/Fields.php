@@ -115,8 +115,10 @@ final class Fields {
 			case 'bool':
 				return in_array( $raw, array( true, 1, '1', 'true' ), true );
 			case 'datetime':
+				// Niepoprawna lub „znormalizowana” data (np. 2027-02-30) zostaje tekstem, żeby walidacja
+				// mogła ją odrzucić, a nie uznać za brak wartości.
 				$dt = DateTimeImmutable::createFromFormat( '!Y-m-d H:i:s', (string) $raw, new DateTimeZone( 'UTC' ) );
-				return false === $dt ? null : $dt;
+				return false !== $dt && $dt->format( 'Y-m-d H:i:s' ) === (string) $raw ? $dt : (string) $raw;
 			case 'json':
 				$decoded = json_decode( (string) $raw, true );
 				return is_array( $decoded ) ? $decoded : null;

@@ -9,6 +9,7 @@ function pz_ev( array $over = array() ): array {
 		array(
 			'domain_status'  => 'normal',
 			'capacity_total' => 24,
+			'product_id'     => 77,
 		),
 		$over
 	);
@@ -115,4 +116,20 @@ test( '§6: konfiguracja rat — pola wymagane i zamknięcie wniosków przed pie
 	assert_same( 'required', EventRules::validate( $pz_long, pz_inst( array( 'installment_schedule_template' => array() ) ), $sess, true )['installment_schedule_template'] );
 	assert_same( 'required', EventRules::validate( $pz_long, pz_inst( array( 'installment_request_closes_at' => null ) ), $sess, true )['installment_request_closes_at'] );
 	assert_same( 'must_be_before_first_session', EventRules::validate( $pz_long, pz_inst( array( 'installment_request_closes_at' => pz_dt( '2027-03-10 08:00:00' ) ) ), $sess, true )['installment_request_closes_at'] );
+} );
+
+test( '§6, §9: opublikowany termin wymaga produktu; wersja robocza nie', static function (): void {
+	global $pz_long;
+	assert_same( 'product_required', EventRules::validate( $pz_long, pz_ev( array( 'product_id' => null ) ), array( pz_sess() ), true )['product_id'] );
+	assert_same( 'product_required', EventRules::validate( $pz_long, pz_ev( array( 'product_id' => 0 ) ), array( pz_sess() ), true )['product_id'] );
+	assert_true( ! isset( EventRules::validate( $pz_long, pz_ev( array( 'product_id' => null ) ), array( pz_sess() ), false )['product_id'] ) );
+} );
+
+test( 'P2 Codex: niepoprawna data (tekst zamiast daty) jest błędem, a nie brakiem wartości', static function (): void {
+	global $pz_long;
+	$e = EventRules::validate( $pz_long, pz_ev( array( 'sale_end_utc' => 'not-a-date', 'sale_start_utc' => '2027-02-30 00:00:00' ) ), array( pz_sess() ), true );
+	assert_same( 'invalid_datetime', $e['sale_end_utc'] );
+	assert_same( 'invalid_datetime', $e['sale_start_utc'] );
+	$i = EventRules::validate( $pz_long, pz_inst( array( 'installment_request_closes_at' => 'jutro' ) ), array( pz_sess() ), true );
+	assert_same( 'invalid_datetime', $i['installment_request_closes_at'] );
 } );

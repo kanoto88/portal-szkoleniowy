@@ -81,6 +81,11 @@ test( '§6: poprawny termin zostaje opublikowany i czyści zapisane błędy', st
 	$event    = it_post( PostTypes::EVENT, 'draft', array( 'training_id' => $training, 'domain_status' => 'normal', 'capacity_total' => 12 ) );
 	it_session( $event );
 	wp_update_post( array( 'ID' => $event, 'post_status' => 'publish' ) );
+	assert_same( 'draft', get_post_status( $event ), 'bez produktu publikacja jest cofnięta' );
+	assert_same( 'product_required', json_decode( (string) get_post_meta( $event, ContentGuard::ERRORS_META, true ), true )['product_id'] );
+
+	it_products()->ensureForEvent( $event, '100' );
+	wp_update_post( array( 'ID' => $event, 'post_status' => 'publish' ) );
 	assert_same( 'publish', get_post_status( $event ), 'hak save_post nie cofnął poprawnego terminu' );
 	assert_same( '', (string) get_post_meta( $event, ContentGuard::ERRORS_META, true ) );
 } );
@@ -284,6 +289,7 @@ function it_inst_event( int $training, string $status ): int {
 	);
 	it_session( $event );
 	if ( 'publish' === $status ) {
+		it_products()->ensureForEvent( $event, '100' );
 		wp_update_post( array( 'ID' => $event, 'post_status' => 'publish' ) );
 	}
 	return $event;
@@ -320,4 +326,26 @@ test( 'zmiana modelu szkolenia bez terminów jest dozwolona', static function ()
 	$training = it_training();
 	update_post_meta( $training, 'psz_schedule_kind', 'single_session' );
 	assert_same( 'single_session', get_post_meta( $training, 'psz_schedule_kind', true ) );
+} );
+
+test( 'P2 Codex §6: zapisana niepoprawna data blokuje publikację terminu zamiast zdjąć ograniczenie sprzedaży', static function (): void {
+	$training = it_training();
+	$event    = it_post( PostTypes::EVENT, 'draft', array( 'training_id' => $training, 'domain_status' => 'normal', 'capacity_total' => 5, 'sale_end_utc' => 'not-a-date' ) );
+	it_session( $event );
+	it_products()->ensureForEvent( $event, '100' );
+	wp_update_post( array( 'ID' => $event, 'post_status' => 'publish' ) );
+	assert_same( 'draft', get_post_status( $event ) );
+	assert_same( 'invalid_datetime', json_decode( (string) get_post_meta( $event, ContentGuard::ERRORS_META, true ), true )['sale_end_utc'] );
+
+	$f = Fields::read( $event, Fields::EVENT );
+	assert_same( 'not-a-date', $f['sale_end_utc'], 'odczyt zachowuje surową wartość, a nie null' );
+} );
+
+test( 'P2 Codex §6: produkt przypisany do terminu musi wskazywać z powrotem na ten termin', static function (): void {
+	$training = it_training();
+	$event    = it_post( PostTypes::EVENT, 'draft', array( 'training_id' => $training, 'domain_status' => 'normal', 'capacity_total' => 5, 'product_id' => it_make_product( 5 ) ) );
+	it_session( $event );
+	wp_update_post( array( 'ID' => $event, 'post_status' => 'publish' ) );
+	assert_same( 'draft', get_post_status( $event ) );
+	assert_same( 'product_not_linked', json_decode( (string) get_post_meta( $event, ContentGuard::ERRORS_META, true ), true )['product_id'] );
 } );

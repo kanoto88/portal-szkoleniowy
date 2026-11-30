@@ -40,8 +40,18 @@ final class EventRules {
 			$e['capacity_total'] = 'positive_integer_required';
 		}
 
+		// §6, §9: opublikowany termin ma dokładnie jeden produkt; w wersji roboczej można go jeszcze nie mieć.
+		if ( $publishing && ( ! is_int( $event['product_id'] ?? null ) || $event['product_id'] < 1 ) ) {
+			$e['product_id'] = 'product_required';
+		}
+
 		$start = $event['sale_start_utc'] ?? null;
 		$end   = $event['sale_end_utc'] ?? null;
+		foreach ( array( 'sale_start_utc', 'sale_end_utc', 'installment_request_closes_at' ) as $f ) {
+			if ( null !== ( $event[ $f ] ?? null ) && ! $event[ $f ] instanceof DateTimeImmutable ) {
+				$e[ $f ] = 'invalid_datetime';
+			}
+		}
 		if ( $start instanceof DateTimeImmutable && $end instanceof DateTimeImmutable && $start >= $end ) {
 			$e['sale_end_utc'] = 'must_be_after_sale_start';
 		}
@@ -145,8 +155,10 @@ final class EventRules {
 			$e['installment_schedule_template'] = 'required';
 		}
 		$closes = $event['installment_request_closes_at'] ?? null;
-		if ( ! $closes instanceof DateTimeImmutable ) {
+		if ( null === $closes ) {
 			$e['installment_request_closes_at'] = 'required';
+		} elseif ( ! $closes instanceof DateTimeImmutable ) {
+			$e['installment_request_closes_at'] = 'invalid_datetime';
 		} elseif ( null !== $firstSession && $closes >= $firstSession ) {
 			$e['installment_request_closes_at'] = 'must_be_before_first_session';
 		}
