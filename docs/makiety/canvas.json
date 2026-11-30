@@ -1,0 +1,447 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-25T16:05:00Z"
+  },
+  "title": "Makiety: strona terminu i checkout",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 2600,
+      "title": "Strona terminu, desktop",
+      "expand": "fill"
+    },
+    "Termin-telefon.dc.html": {
+      "x": 1360,
+      "y": 0,
+      "w": 390,
+      "h": 2400,
+      "title": "Strona terminu, telefon"
+    },
+    "Termin-stany.dc.html": {
+      "x": 1830,
+      "y": 0,
+      "w": 1280,
+      "h": 1500,
+      "title": "Strona terminu, stany sprzedaży"
+    },
+    "Checkout.dc.html": {
+      "x": 0,
+      "y": 3000,
+      "w": 1280,
+      "h": 1500,
+      "title": "Checkout, desktop",
+      "expand": "fill"
+    },
+    "Checkout-telefon.dc.html": {
+      "x": 1360,
+      "y": 3000,
+      "w": 390,
+      "h": 1600,
+      "title": "Checkout, telefon"
+    },
+    "Checkout-bledy.dc.html": {
+      "x": 0,
+      "y": 5000,
+      "w": 1280,
+      "h": 1500,
+      "title": "Checkout, błędy walidacji",
+      "expand": "fill"
+    },
+    "Checkout-stany.dc.html": {
+      "x": 1360,
+      "y": 5000,
+      "w": 1280,
+      "h": 1500,
+      "title": "Checkout, stany systemowe"
+    },
+    "Wynik-platnosci.dc.html": {
+      "x": 2720,
+      "y": 5000,
+      "w": 1280,
+      "h": 1700,
+      "title": "Wynik płatności"
+    },
+    "Szkolenie.dc.html": {
+      "x": 0,
+      "y": 7300,
+      "w": 1280,
+      "h": 3100,
+      "title": "Strona szkolenia, desktop",
+      "expand": "fill"
+    },
+    "Szkolenie-telefon.dc.html": {
+      "x": 1360,
+      "y": 7300,
+      "w": 390,
+      "h": 3200,
+      "title": "Strona szkolenia, telefon"
+    },
+    "Szkolenie-stany.dc.html": {
+      "x": 1830,
+      "y": 7300,
+      "w": 1280,
+      "h": 1000,
+      "title": "Strona szkolenia, stany sekcji terminów"
+    },
+    "Kierunek-A-Gabinet.dc.html": {
+      "x": 0,
+      "y": 11200,
+      "w": 1280,
+      "h": 2000,
+      "title": "Kierunek A: Gabinet"
+    },
+    "Kierunek-B-Redakcja.dc.html": {
+      "x": 1360,
+      "y": 11200,
+      "w": 1280,
+      "h": 2000,
+      "title": "Kierunek B: Redakcja"
+    },
+    "Kierunek-C-Magazyn.dc.html": {
+      "x": 2720,
+      "y": 11200,
+      "w": 1280,
+      "h": 2000,
+      "title": "Kierunek C: Magazyn"
+    },
+    "Glowna-A-Gabinet.dc.html": {
+      "x": 0,
+      "y": 13700,
+      "w": 1280,
+      "h": 3000,
+      "title": "Strona główna, kierunek A: Gabinet"
+    },
+    "Glowna-B-Redakcja.dc.html": {
+      "x": 1360,
+      "y": 13700,
+      "w": 1280,
+      "h": 3100,
+      "title": "Strona główna, kierunek B: Redakcja"
+    },
+    "Glowna-C-Magazyn.dc.html": {
+      "x": 2720,
+      "y": 13700,
+      "w": 1280,
+      "h": 3100,
+      "title": "Strona główna, kierunek C: Magazyn"
+    },
+    "Pracownia-1-Kalendarz.dc.html": {
+      "x": 0,
+      "y": 17200,
+      "w": 1280,
+      "h": 2140,
+      "title": "Strona główna (wzór): wariant 1, Kalendarz"
+    },
+    "Pracownia-2-Wyszukiwarka.dc.html": {
+      "x": 1360,
+      "y": 17200,
+      "w": 1280,
+      "h": 2400,
+      "title": "Strona główna (wzór): wariant 2, Wyszukiwarka i karty"
+    },
+    "Pracownia-3-Sciezki.dc.html": {
+      "x": 2720,
+      "y": 17200,
+      "w": 1280,
+      "h": 2680,
+      "title": "Strona główna (wzór): wariant 3, Ścieżki zawodowe"
+    },
+    "Pracownia-4-Na-zywo-i-online.dc.html": {
+      "x": 0,
+      "y": 20400,
+      "w": 1280,
+      "h": 2160,
+      "title": "Strona główna (wzór): wariant 4, Na żywo i online"
+    },
+    "Pracownia-5-Kurs-online.dc.html": {
+      "x": 0,
+      "y": 23200,
+      "w": 1280,
+      "h": 2218,
+      "title": "Strona kursu online"
+    },
+    "Pracownia-6-Wniosek-ratalny.dc.html": {
+      "x": 1360,
+      "y": 23200,
+      "w": 1280,
+      "h": 1555,
+      "title": "Wniosek o raty (formularz wtyczki)"
+    },
+    "Pracownia-7-Wniosek-wynik-i-stany.dc.html": {
+      "x": 2720,
+      "y": 23200,
+      "w": 1280,
+      "h": 1462,
+      "title": "Wniosek o raty: wynik i stany"
+    },
+    "Pracownia-8-Szkolenie-1-dniowe.dc.html": {
+      "x": 0,
+      "y": 26400,
+      "w": 1280,
+      "h": 3213,
+      "title": "Szkolenie jednodniowe"
+    },
+    "Pracownia-9-Szkolenie-2-dniowe.dc.html": {
+      "x": 1360,
+      "y": 26400,
+      "w": 1280,
+      "h": 3465,
+      "title": "Szkolenie dwudniowe"
+    },
+    "Pracownia-10-Szkolenie-stany.dc.html": {
+      "x": 2720,
+      "y": 26400,
+      "w": 1280,
+      "h": 1462,
+      "title": "Stany sprzedaży terminu"
+    },
+    "Pracownia-11-Szkolenie-online-1-dniowe.dc.html": {
+      "x": 0,
+      "y": 29600,
+      "w": 1280,
+      "h": 3368,
+      "title": "Szkolenie online, jednodniowe"
+    },
+    "Pracownia-12-Szkolenie-online-2-dniowe.dc.html": {
+      "x": 1360,
+      "y": 29600,
+      "w": 1280,
+      "h": 3442,
+      "title": "Szkolenie online, dwudniowe"
+    },
+    "Pracownia-13-Fakty-A-Pasek.dc.html": {
+      "x": 0,
+      "y": 33400,
+      "w": 1280,
+      "h": 3437,
+      "title": "Szkolenie online: sekcja faktów, wariant A"
+    },
+    "Pracownia-14-Fakty-B-Plakietka-daty.dc.html": {
+      "x": 1360,
+      "y": 33400,
+      "w": 1280,
+      "h": 3437,
+      "title": "Szkolenie online: sekcja faktów, wariant B"
+    },
+    "Pracownia-15-Fakty-C-Typografia.dc.html": {
+      "x": 2720,
+      "y": 33400,
+      "w": 1280,
+      "h": 3437,
+      "title": "Szkolenie online: sekcja faktów, wariant C"
+    },
+    "Pracownia-16-Szkolenie-1-dniowe-mobile.dc.html": {
+      "x": 0,
+      "y": 37100,
+      "w": 390,
+      "h": 4202,
+      "title": "Szkolenie jednodniowe (mobile 390 px)"
+    },
+    "Pracownia-17-Cena-A-w-liscie.dc.html": {
+      "x": 0,
+      "y": 41000,
+      "w": 1280,
+      "h": 3421,
+      "title": "Cena jako wiersz listy"
+    },
+    "Pracownia-18-Cena-B-mniejsza.dc.html": {
+      "x": 1360,
+      "y": 41000,
+      "w": 1280,
+      "h": 3421,
+      "title": "Cena u góry, mniejsza czcionka"
+    },
+    "Pracownia-19-Plakietka-bez-ramek.dc.html": {
+      "x": 2720,
+      "y": 41000,
+      "w": 1280,
+      "h": 3414,
+      "title": "Plakietka daty, szczegóły bez ramek"
+    },
+    "Pracownia-20-Plakietka-na-tle.dc.html": {
+      "x": 4080,
+      "y": 41000,
+      "w": 1280,
+      "h": 3430,
+      "title": "Plakietka daty, szczegóły na beżowym tle"
+    },
+    "Pracownia-21-Strona-glowna-hero-przewijane.dc.html": {
+      "x": 0,
+      "y": 45000,
+      "w": 1280,
+      "h": 2160,
+      "title": "Strona główna: przewijane hero"
+    },
+    "Pracownia-22-Hero-kolejne-slajdy.dc.html": {
+      "x": 1360,
+      "y": 45000,
+      "w": 1280,
+      "h": 1979,
+      "title": "Hero: kolejne slajdy 2–4"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Termin-telefon.dc.html",
+    "Termin-stany.dc.html",
+    "Checkout.dc.html",
+    "Checkout-telefon.dc.html",
+    "Checkout-bledy.dc.html",
+    "Checkout-stany.dc.html",
+    "Wynik-platnosci.dc.html",
+    "Szkolenie.dc.html",
+    "Szkolenie-telefon.dc.html",
+    "Szkolenie-stany.dc.html",
+    "Kierunek-A-Gabinet.dc.html",
+    "Kierunek-B-Redakcja.dc.html",
+    "Kierunek-C-Magazyn.dc.html",
+    "Glowna-A-Gabinet.dc.html",
+    "Glowna-B-Redakcja.dc.html",
+    "Glowna-C-Magazyn.dc.html",
+    "Pracownia-1-Kalendarz.dc.html",
+    "Pracownia-2-Wyszukiwarka.dc.html",
+    "Pracownia-3-Sciezki.dc.html",
+    "Pracownia-4-Na-zywo-i-online.dc.html",
+    "Pracownia-5-Kurs-online.dc.html",
+    "Pracownia-6-Wniosek-ratalny.dc.html",
+    "Pracownia-7-Wniosek-wynik-i-stany.dc.html",
+    "Pracownia-8-Szkolenie-1-dniowe.dc.html",
+    "Pracownia-9-Szkolenie-2-dniowe.dc.html",
+    "Pracownia-10-Szkolenie-stany.dc.html",
+    "Pracownia-11-Szkolenie-online-1-dniowe.dc.html",
+    "Pracownia-12-Szkolenie-online-2-dniowe.dc.html",
+    "Pracownia-13-Fakty-A-Pasek.dc.html",
+    "Pracownia-14-Fakty-B-Plakietka-daty.dc.html",
+    "Pracownia-15-Fakty-C-Typografia.dc.html",
+    "Pracownia-16-Szkolenie-1-dniowe-mobile.dc.html",
+    "Pracownia-17-Cena-A-w-liscie.dc.html",
+    "Pracownia-18-Cena-B-mniejsza.dc.html",
+    "Pracownia-19-Plakietka-bez-ramek.dc.html",
+    "Pracownia-20-Plakietka-na-tle.dc.html",
+    "Pracownia-21-Strona-glowna-hero-przewijane.dc.html",
+    "Pracownia-22-Hero-kolejne-slajdy.dc.html"
+  ],
+  "notes": {
+    "n1": {
+      "x": 0,
+      "y": -300,
+      "text": "1. Strona terminu",
+      "kind": "title1",
+      "maxW": 3110
+    },
+    "n2": {
+      "x": 0,
+      "y": 2700,
+      "text": "2. Checkout",
+      "kind": "title1",
+      "maxW": 1750
+    },
+    "n3": {
+      "x": 0,
+      "y": 4700,
+      "text": "3. Błędy checkoutu i wynik płatności",
+      "kind": "title1",
+      "maxW": 4000
+    },
+    "s1": {
+      "x": 3190,
+      "y": 0,
+      "w": 400,
+      "fill": "orange",
+      "text": "Makiety niskiej szczegółowości. Ceny, daty, nazwy, adresy i metody płatności są przykładowe lub w [nawiasach]. Do uzupełnienia po decyzjach: operator płatności, VAT, czas rezerwacji, próg „ostatnich miejsc”."
+    },
+    "n4": {
+      "x": 0,
+      "y": 7000,
+      "text": "4. Strona szkolenia",
+      "kind": "title1",
+      "maxW": 3110
+    },
+    "n5": {
+      "x": 0,
+      "y": 10900,
+      "text": "5. Kierunki wizualne (ta sama strona terminu w trzech stylach)",
+      "kind": "title1",
+      "maxW": 4000
+    },
+    "n6": {
+      "x": 0,
+      "y": 13400,
+      "text": "6. Strona główna: rozbudowany układ w trzech kierunkach",
+      "kind": "title1",
+      "maxW": 4000
+    },
+    "n7": {
+      "x": 0,
+      "y": 16900,
+      "text": "7. Strona główna wg nowego wzoru: cztery wariacje układu",
+      "kind": "title1",
+      "maxW": 4000
+    },
+    "n8": {
+      "x": 0,
+      "y": 22900,
+      "text": "8. Strona kursu online i wniosek o raty (styl wariantu 4)",
+      "kind": "title1",
+      "maxW": 4000
+    },
+    "n9": {
+      "x": 0,
+      "y": 26100,
+      "text": "9. Strona terminu: szkolenie jednodniowe i dwudniowe (styl wariantu 4)",
+      "kind": "title1",
+      "maxW": 4000
+    },
+    "n10": {
+      "x": 0,
+      "y": 29300,
+      "text": "10. Strona terminu: szkolenia online, jednodniowe i dwudniowe (styl wariantu 4)",
+      "kind": "title1",
+      "maxW": 4000
+    },
+    "n11": {
+      "x": 0,
+      "y": 33100,
+      "text": "11. Szkolenie online: trzy warianty sekcji faktów (termin, czas, forma, certyfikat)",
+      "kind": "title1",
+      "maxW": 4000
+    },
+    "n12": {
+      "x": 0,
+      "y": 36800,
+      "text": "12. Wersja mobilna strony szkolenia jednodniowego (390 px)",
+      "kind": "title1",
+      "maxW": 4000
+    },
+    "n13": {
+      "x": 0,
+      "y": 40700,
+      "text": "13. Panel zakupu: dwa warianty prezentacji ceny (strona online 1-dniowa)",
+      "kind": "title1",
+      "maxW": 4000
+    },
+    "n14": {
+      "x": 2720,
+      "y": 40700,
+      "text": "14. Plakietka daty: szczegóły bez ramek / na tle",
+      "kind": "title1",
+      "maxW": 4000
+    },
+    "n15": {
+      "x": 0,
+      "y": 44700,
+      "text": "15. Strona główna z przewijanym hero (wariant 4)",
+      "kind": "title1",
+      "maxW": 4000
+    }
+  },
+  "designSystems": []
+}
