@@ -374,3 +374,24 @@ test( 'P2 Codex: przestarzałe id sesji odrzucone przed zapisem, a awaria zapisu
 	assert_same( 'Szkolenie FV', (string) get_post_meta( $event, 'psz_invoice_label', true ), 'pola terminu nie zostały zmienione mimo awarii' );
 	assert_same( $existing[0]['ends_local'], SessionRepository::list( $event )[0]['ends_local'], 'sesja cofnięta razem z transakcją' );
 } );
+
+test( 'P2 Codex §4: zmiana modelu blokowana przez terminy jest odrzucana w całości, bez stanu pośredniego', static function (): void {
+	ed_tz();
+	$training = it_training();
+	wp_update_post( array( 'ID' => $training, 'post_status' => 'publish' ) );
+	assert_same( 'publish', get_post_status( $training ) );
+	$event = it_post( PostTypes::EVENT );
+	assert_same( array(), EventForm::save( $event, ed_event_input( $training ) ) ); // termin bez rat
+
+	$in     = array( 'delivery_model' => 'self_paced', 'access_duration_mode' => 'indefinite', 'course_price' => '299' );
+	$errors = TrainingForm::save( $training, $in );
+	assert_same( 'model_change_rejected_by_events', $errors['delivery_model'] );
+	assert_same( 'scheduled', get_post_meta( $training, 'psz_delivery_model', true ) );
+	assert_same( 'long_program', get_post_meta( $training, 'psz_schedule_kind', true ), 'schedule_kind nie został skasowany' );
+	assert_same( 'publish', get_post_status( $training ), 'szkolenie zostaje opublikowane' );
+	assert_same( '', (string) get_post_meta( $training, 'psz_course_product_id', true ), 'produkt kursu nie powstał' );
+
+	// Zmiana, która nie unieważnia terminów (bez rat), jest dozwolona.
+	assert_same( array(), TrainingForm::save( $training, array( 'delivery_model' => 'scheduled', 'schedule_kind' => 'short_program' ) ) );
+	assert_same( 'short_program', get_post_meta( $training, 'psz_schedule_kind', true ) );
+} );

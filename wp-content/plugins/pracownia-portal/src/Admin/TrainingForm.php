@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Pracownia\Portal\Admin;
 
 use Pracownia\Portal\Content\ContentGuard;
+use Pracownia\Portal\Content\ModelChangeGuard;
 use Pracownia\Portal\Content\Fields;
 use Pracownia\Portal\Content\PostTypes;
 use Pracownia\Portal\Content\ProductService;
@@ -81,6 +82,15 @@ final class TrainingForm {
 		}
 		if ( array() !== $e ) {
 			return $e;
+		}
+
+		// Zmianę modelu sprawdzamy w całości, zanim zapiszemy którekolwiek z pól: zapis pole po polu
+		// mógłby przepuścić stan pośredni (np. scheduled z pustym schedule_kind), którego nie ma w macierzy §4.
+		$current  = Fields::read( $trainingId, Fields::TRAINING );
+		$proposed = array_merge( $current, array( 'delivery_model' => $values['delivery_model'], 'schedule_kind' => $values['schedule_kind'] ) );
+		if ( array() !== ModelChangeGuard::invalidatedEvents( $trainingId, $proposed ) ) {
+			$field = (string) ( $current['delivery_model'] ?? '' ) !== (string) ( $values['delivery_model'] ?? '' ) ? 'delivery_model' : 'schedule_kind';
+			return array( $field => 'model_change_rejected_by_events' );
 		}
 
 		foreach ( $values as $field => $value ) {
