@@ -9,13 +9,25 @@ use Pracownia\Portal\Seat\StockGateway;
 final class FakeEventLog implements EventLog {
 	/** @var array<string, string> */
 	public array $events = array();
+	/** @var array<string, array{0:string,1:int,2:string}> */
+	public array $meta = array();
 
 	public function begin( string $idempotencyKey, string $entityType, int $entityId, string $eventType ): ?string {
 		if ( isset( $this->events[ $idempotencyKey ] ) ) {
 			return $this->events[ $idempotencyKey ];
 		}
 		$this->events[ $idempotencyKey ] = self::STARTED;
+		$this->meta[ $idempotencyKey ]   = array( $entityType, $entityId, $eventType );
 		return null;
+	}
+
+	public function hasUnresolved( string $entityType, int $entityId, string $eventType ): bool {
+		foreach ( $this->meta as $key => $m ) {
+			if ( $m === array( $entityType, $entityId, $eventType ) && in_array( $this->events[ $key ], array( self::STARTED, self::NEEDS_RECONCILIATION ), true ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public function finish( string $idempotencyKey, string $status, ?string $reason = null ): void {

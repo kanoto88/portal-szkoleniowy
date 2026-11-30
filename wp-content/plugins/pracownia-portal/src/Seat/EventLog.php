@@ -24,4 +24,11 @@ interface EventLog {
 
 	/** Ustawia stan końcowy zdarzenia: `done` albo `failed`. */
 	public function finish( string $idempotencyKey, string $status, ?string $reason = null ): void;
+
+	/**
+	 * Czy dla encji istnieje niezakończone zdarzenie danego typu (`started` albo `needs_reconciliation`)
+	 * (dowolnym kluczu). Niezakończone zwolnienie blokuje kolejne zwolnienia tej encji
+	 * niezależnie od klucza, dopóki nie zostanie ręcznie uzgodnione (Punkt 2 §10.3, §12).
+	 */
+	public function hasUnresolved( string $entityType, int $entityId, string $eventType ): bool;
 }

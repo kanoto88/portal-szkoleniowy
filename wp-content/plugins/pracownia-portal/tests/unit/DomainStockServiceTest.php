@@ -151,3 +151,46 @@ test( '§13: audyt pojemności zgodny po serii zajęć i zwolnień', static func
 	assert_same( 3, $store->activeCount() );
 	assert_same( 3, $gw->stock );
 } );
+
+test( 'P1 Codex: niezakończone zwolnienie blokuje kolejne zwolnienia innym kluczem (stan nie rośnie dwa razy)', static function (): void {
+	[ $svc, $log, , $gw, $store ] = seat_world( 5 );
+	$id                           = $svc->acquire( 10, 'op-1', REG )->registrationId;
+	$store->failOnClose           = true;
+	$svc->release( $id, 'rel-1', 'expired' ); // stan przywrócony (5), cykl nadal aktywny
+	$store->failOnClose = false;
+
+	$r = $svc->release( $id, 'rel-2', 'manual_cancel' );
+	assert_same( SeatResult::NEEDS_RECONCILIATION, $r->status );
+	assert_same( 'unresolved_release', $r->reason );
+	assert_same( 5, $gw->stock, 'drugie zwolnienie nie podnosi stanu do 6' );
+	assert_same( 1, $gw->increaseCalls );
+	assert_true( ! isset( $log->events['seat.release:rel-2'] ), 'odrzucenie nie zostawia zdarzenia started' );
+} );
+
+test( 'po ręcznym uzgodnieniu zwolnienia kolejne zwolnienie nie znajduje cyklu i nie zmienia stanu', static function (): void {
+	[ $svc, $log, , $gw, $store ] = seat_world( 5 );
+	$id                           = $svc->acquire( 10, 'op-1', REG )->registrationId;
+	$store->failOnClose           = true;
+	$svc->release( $id, 'rel-1', 'expired' );
+	$store->failOnClose = false;
+
+	// Operator uzgadnia: zamyka cykl ręcznie i oznacza zdarzenie jako zakończone.
+	$store->closeCycle( $id, 'rel-1', 'reconciled' );
+	$log->finish( 'seat.release:rel-1', EventLog::DONE );
+
+	assert_same( SeatResult::REPLAYED, $svc->release( $id, 'rel-1', 'x' )->status );
+	assert_same( SeatResult::NOT_OWNED, $svc->release( $id, 'rel-2', 'x' )->status );
+	assert_same( 5, $gw->stock );
+} );
+
+test( 'niezakończone zwolnienie jednego zapisu nie blokuje zwolnień innych zapisów', static function (): void {
+	[ $svc, , , $gw, $store ] = seat_world( 5 );
+	$a                        = $svc->acquire( 10, 'op-a', REG )->registrationId;
+	$b                        = $svc->acquire( 10, 'op-b', REG )->registrationId;
+	$store->failOnClose       = true;
+	$svc->release( $a, 'rel-a', 'expired' );
+	$store->failOnClose = false;
+
+	assert_same( SeatResult::DONE, $svc->release( $b, 'rel-b', 'expired' )->status );
+	assert_same( 5, $gw->stock, '5 - 2 zajęcia + 1 zwolnienie a (cykl otwarty) + 1 zwolnienie b' );
+} );

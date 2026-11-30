@@ -95,8 +95,16 @@ final class DomainStockService {
 			return new SeatResult( SeatResult::NOT_OWNED, $registrationId );
 		}
 
-		$eventId  = $cycle['event_id'];
-		$logKey   = 'seat.release:' . $releaseKey;
+		$eventId = $cycle['event_id'];
+		$logKey  = 'seat.release:' . $releaseKey;
+
+		// Poprzednie zwolnienie mogło przywrócić stan i nie zamknąć cyklu. Kolejne zwolnienie z innym
+		// kluczem przywróciłoby to samo miejsce drugi raz, więc czeka na ręczne uzgodnienie.
+		// Sprawdzenie jest przed utworzeniem własnego zdarzenia, żeby odrzucenie nie zostawiało śladu `started`.
+		if ( $this->log->hasUnresolved( 'registration', $registrationId, 'seat_release' ) ) {
+			return new SeatResult( SeatResult::NEEDS_RECONCILIATION, $registrationId, 'unresolved_release' );
+		}
+
 		$existing = $this->log->begin( $logKey, 'registration', $registrationId, 'seat_release' );
 
 		if ( null !== $existing ) {
