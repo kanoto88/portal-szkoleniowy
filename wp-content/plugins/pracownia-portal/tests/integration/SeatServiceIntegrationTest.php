@@ -164,3 +164,33 @@ test( 'współbieżność: 3 rundy po 6 procesów walczą o ostatnie miejsce, w 
 		assert_same( 1, it_count( 'psz_registrations', "event_id = {$pid}" ), $label );
 	}
 } );
+
+test( 'dziennik zdarzeń: za długi klucz jest odrzucany zamiast po cichu obcinany (P2 Codexa)', static function (): void {
+	$log   = new WpdbEventLog();
+	$threw = false;
+	try {
+		$log->begin( str_repeat( 'k', WpdbEventLog::MAX_KEY_LENGTH + 1 ), 'registration', 1, 'seat_release' );
+	} catch ( InvalidArgumentException $e ) {
+		$threw = true;
+	}
+	assert_true( $threw );
+
+	// Klucz domenowy o maksymalnej długości zmieści się w dzienniku razem z prefiksem.
+	$svc = it_service();
+	$pid = it_make_product( 2 );
+	$key = str_repeat( 'k', Pracownia\Portal\Seat\DomainStockService::MAX_KEY_LENGTH );
+	$r   = $svc->acquire( $pid, $key, it_registration() );
+	assert_same( SeatResult::DONE, $r->status, (string) $r->reason );
+	assert_same( SeatResult::REPLAYED, $svc->acquire( $pid, $key, it_registration() )->status );
+	assert_same( 1, it_stock( $pid ), 'stan 2 minus jedno zajęcie' );
+} );
+
+test( 'dziennik zdarzeń: finish() na nieistniejącym zdarzeniu rzuca wyjątek zamiast kończyć po cichu (P2 Codexa)', static function (): void {
+	$threw = false;
+	try {
+		( new WpdbEventLog() )->finish( 'it-nie-istnieje-' . wp_generate_password( 8, false ), 'done' );
+	} catch ( RuntimeException $e ) {
+		$threw = true;
+	}
+	assert_true( $threw );
+} );

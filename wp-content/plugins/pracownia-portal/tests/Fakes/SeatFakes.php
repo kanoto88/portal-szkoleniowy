@@ -11,6 +11,7 @@ final class FakeEventLog implements EventLog {
 	public array $events = array();
 	/** @var array<string, array{0:string,1:int,2:string}> */
 	public array $meta = array();
+	public bool $failOnUnresolvedCheck = false;
 
 	public function begin( string $idempotencyKey, string $entityType, int $entityId, string $eventType ): ?string {
 		if ( isset( $this->events[ $idempotencyKey ] ) ) {
@@ -22,6 +23,9 @@ final class FakeEventLog implements EventLog {
 	}
 
 	public function hasUnresolved( string $entityType, int $entityId, string $eventType ): bool {
+		if ( $this->failOnUnresolvedCheck ) {
+			throw new RuntimeException( 'awaria odczytu dziennika' );
+		}
 		foreach ( $this->meta as $key => $m ) {
 			if ( $m === array( $entityType, $entityId, $eventType ) && in_array( $this->events[ $key ], array( self::STARTED, self::NEEDS_RECONCILIATION ), true ) ) {
 				return true;
