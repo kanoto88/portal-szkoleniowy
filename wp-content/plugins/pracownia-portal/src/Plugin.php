@@ -10,6 +10,7 @@ use Pracownia\Portal\Content\Fields;
 use Pracownia\Portal\Content\LifecycleGuard;
 use Pracownia\Portal\Content\ModelChangeGuard;
 use Pracownia\Portal\Content\PostTypes;
+use Pracownia\Portal\Content\PurchaseGuard;
 use Pracownia\Portal\Database\Installer;
 
 final class Plugin {
@@ -22,6 +23,7 @@ final class Plugin {
 		CatalogGuard::register();
 		LifecycleGuard::register();
 		ModelChangeGuard::register();
+		PurchaseGuard::register();
 		// Kolejne moduły domenowe rejestrujemy tutaj, każdy w osobnym kroku.
 	}
 }

@@ -381,3 +381,79 @@ test( 'P2 Codex §4, §9: produkt kursu musi należeć do tego szkolenia, nie do
 	wp_update_post( array( 'ID' => $course, 'post_status' => 'publish' ) );
 	assert_same( 'publish', get_post_status( $course ) );
 } );
+
+function it_open_event( array $meta = array() ): array {
+	$training = it_training();
+	$event    = it_post( PostTypes::EVENT, 'draft', array_merge( array( 'training_id' => $training, 'domain_status' => 'normal', 'capacity_total' => 5 ), $meta ) );
+	it_session( $event );
+	$pid = it_products()->ensureForEvent( $event, '100' );
+	return array( $event, $pid );
+}
+
+function it_buyable( int $pid ): bool {
+	return (bool) wc_get_product( $pid )->is_purchasable();
+}
+
+test( 'P1 Codex §6, §9: produkt terminu jest kupowalny tylko dla opublikowanego terminu w oknie sprzedaży', static function (): void {
+	list( $event, $pid ) = it_open_event();
+	assert_same( false, it_buyable( $pid ), 'termin w wersji roboczej' );
+
+	wp_update_post( array( 'ID' => $event, 'post_status' => 'publish' ) );
+	assert_same( 'publish', get_post_status( $event ) );
+	assert_same( true, it_buyable( $pid ), 'opublikowany, normal, bez okna' );
+
+	foreach ( array( 'cancelled', 'postponed' ) as $st ) {
+		update_post_meta( $event, 'psz_domain_status', $st );
+		assert_same( false, it_buyable( $pid ), $st );
+	}
+	update_post_meta( $event, 'psz_domain_status', 'normal' );
+
+	update_post_meta( $event, 'psz_sale_end_utc', '2000-01-01 00:00:00' );
+	assert_same( false, it_buyable( $pid ), 'po końcu sprzedaży' );
+	update_post_meta( $event, 'psz_sale_end_utc', '2099-01-01 00:00:00' );
+	update_post_meta( $event, 'psz_sale_start_utc', '2098-01-01 00:00:00' );
+	assert_same( false, it_buyable( $pid ), 'przed startem sprzedaży' );
+	update_post_meta( $event, 'psz_sale_start_utc', '2000-01-01 00:00:00' );
+	assert_same( true, it_buyable( $pid ), 'w oknie sprzedaży' );
+
+	update_post_meta( $event, 'psz_sale_end_utc', 'not-a-date' );
+	assert_same( false, it_buyable( $pid ), 'niepoprawna data nie otwiera sprzedaży' );
+	update_post_meta( $event, 'psz_sale_end_utc', '2099-01-01 00:00:00' );
+
+	wp_update_post( array( 'ID' => $event, 'post_status' => LifecycleGuard::ARCHIVED ) );
+	assert_same( false, it_buyable( $pid ), 'zarchiwizowany' );
+} );
+
+test( 'P1 Codex §9: dodanie produktu zamkniętego terminu do koszyka jest odrzucone', static function (): void {
+	list( $event, $pid ) = it_open_event();
+	wc_load_cart();
+	WC()->cart->empty_cart();
+	assert_same( false, (bool) WC()->cart->add_to_cart( $pid, 1 ), 'termin w wersji roboczej' );
+
+	wp_update_post( array( 'ID' => $event, 'post_status' => 'publish' ) );
+	WC()->cart->empty_cart();
+	assert_true( (bool) WC()->cart->add_to_cart( $pid, 1 ), 'otwarty termin można dodać' );
+	WC()->cart->empty_cart();
+	wc_clear_notices();
+} );
+
+test( 'P1 Codex §9: produkt kursu jest kupowalny tylko dla opublikowanego szkolenia', static function (): void {
+	$course = it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'self_paced', 'access_duration_mode' => 'indefinite' ) );
+	$pid    = it_products()->ensureForCourse( $course, '100' );
+	assert_same( false, it_buyable( $pid ) );
+	wp_update_post( array( 'ID' => $course, 'post_status' => 'publish' ) );
+	assert_same( true, it_buyable( $pid ) );
+} );
+
+test( 'P2 Codex: nieudany zapis pól w REST nie zostawia opublikowanego, niepoprawnego szkolenia', static function (): void {
+	wp_set_current_user( 1 );
+	$training = it_training( array( 'completion_rule' => 'bogus' ) );
+	it_inst_event( $training, 'publish' ); // termin z ratami: zmiana na short_program zostanie odrzucona
+
+	$request = new WP_REST_Request( 'POST', '/wp/v2/psz_training/' . $training );
+	$request->set_body_params( array( 'status' => 'publish', 'meta' => array( 'psz_schedule_kind' => 'short_program' ) ) );
+	rest_do_request( $request );
+
+	assert_same( 'long_program', get_post_meta( $training, 'psz_schedule_kind', true ), 'zmiana modelu odrzucona' );
+	assert_same( 'draft', get_post_status( $training ), 'szkolenie z błędną regułą ukończenia nie zostaje opublikowane' );
+} );
