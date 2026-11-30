@@ -17,7 +17,7 @@ Portal szkoleniowy „Pracownia Rozwoju”: WordPress (motyw blokowy Gutenberg) 
 composer check
 ```
 
-Uruchamia lint PHP i test dymny wtyczki. Testy z WordPressem dojdą wraz z modelem danych.
+Uruchamia lint PHP, test dymny i testy jednostkowe czystej logiki domenowej (bez WordPressa i bazy). Testy z WordPressem i bazą dojdą wraz z warstwą dostępu do danych.
 
 ## Zasady pracy
 
