@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pl">
+<head><meta charset="utf-8"><title>Stany sprzedaży terminu</title><script src="./support.js"></script></head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#141414}
+*{box-sizing:border-box}
+h1,h2,h3,h4,.sf{font-family:'Source Serif 4',Georgia,serif;font-weight:500;margin:0;color:#141414}
+a{color:inherit;text-decoration:none}
+.red{color:#d6202c}
+.lab{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid #141414;font-size:13px;font-weight:500;background:#fff;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;background:#d6202c;color:#fff;font:600 14px 'Inter',sans-serif}
+.btnk{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;background:#141414;color:#fff;font:600 14px 'Inter',sans-serif}
+.btno{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;background:#fff;color:#141414;border:1px solid #141414;font:600 14px 'Inter',sans-serif}
+.tag{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.rule{border-top:3px solid #141414}
+.sel{padding:10px 14px;border:1px solid #141414;font-size:14px;background:#fff;min-width:130px}
+.fb{padding:8px 14px;border:1px solid #141414;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:#fff}
+.fb.on{background:#141414;color:#fff}
+.dt{font-family:'Source Serif 4',Georgia,serif;font-weight:500;line-height:1}
+</style>
+</helmet>
+<div style="width:1280px;min-height:0px;background:#fff;font-size:16px;line-height:1.5">
+<div style="background:#f3efe9;border-bottom:1px solid #d8d4cf;padding:14px 56px;font-size:13px;color:#4a4642"><strong>Stany sprzedaży terminu.</strong> Cztery stany panelu zakupu oraz komunikaty przy zakupie. Progi i teksty w [nawiasach] do ustalenia.</div>
+<header style="display:flex;align-items:flex-start;gap:36px;padding:0 56px"><div style="background:#141414;color:#fff;width:122px;height:80px;padding:12px;font:500 22px/1.05 'Inter',sans-serif;display:flex;align-items:flex-end;flex:none">pracownia<br>rozwoju</div><nav aria-label="Główna" style="flex:1;display:flex;gap:28px;padding-top:26px;font-size:14px;border-bottom:1px solid #d8d4cf;height:60px"><a href="#">szkolenia</a><a href="#">prowadzący</a><a href="#">kalendarz</a><a href="#">czytelnia</a><a href="#">o nas</a></nav><a href="#" class="btno" style="margin-top:12px;min-height:40px;padding:0 20px;font-weight:500">☺ Panel uczestnika</a></header>
+<section style="padding:36px 56px 56px"><div class="rule" style="padding-top:14px;margin-bottom:8px"><h1 style="font-size:40px">Stany panelu zakupu</h1></div><p style="margin:0 0 24px;color:#3a3733;max-width:700px">Ten sam panel na stronie terminu (jedno- i dwudniowego) w czterech stanach sprzedaży.</p>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:20px">
+<div style="border:1px solid #141414;background:#fff;padding:22px 24px"><div class="sf" style="font-size:36px">890 zł</div><div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:12px 0 4px"><span>Miejsca</span><span class="pill"><span aria-hidden="true">✓</span>Dostępne miejsca</span></div><div style="font-size:13px;color:#5a5651;padding-bottom:12px">Zostało [12] z [24] miejsc.</div><span class="btn" style="width:100%">Kup miejsce →</span><div style="font-size:12px;color:#5a5651;margin-top:10px"></div></div>
+<div style="border:1px solid #141414;background:#fff;padding:22px 24px"><div class="sf" style="font-size:36px">490 zł</div><div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:12px 0 4px"><span>Miejsca</span><span class="pill"><span aria-hidden="true">!</span>Ostatnie miejsca</span></div><div style="font-size:13px;color:#5a5651;padding-bottom:12px">Zostało [4] z [20] miejsc.</div><span class="btn" style="width:100%">Kup miejsce →</span><div style="font-size:12px;color:#5a5651;margin-top:10px">Pokazujemy liczbę, gdy zostaje mniej niż [próg].</div></div>
+<div style="border:1px solid #141414;background:#fff;padding:22px 24px"><div class="sf" style="font-size:36px">890 zł</div><div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:12px 0 4px"><span>Miejsca</span><span class="pill"><span aria-hidden="true">×</span>Brak miejsc</span></div><div style="font-size:13px;color:#5a5651;padding-bottom:12px">Wszystkie miejsca zostały sprzedane.</div><span class="btno" style="width:100%">Powiadom o kolejnym terminie</span><div style="font-size:12px;color:#5a5651;margin-top:10px">Zapis na powiadomienie tylko e-mailem, bez konta.</div></div>
+<div style="border:1px solid #141414;background:#fff;padding:22px 24px"><div class="sf" style="font-size:36px">690 zł</div><div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:12px 0 4px"><span>Miejsca</span><span class="pill"><span aria-hidden="true">○</span>Sprzedaż wkrótce</span></div><div style="font-size:13px;color:#5a5651;padding-bottom:12px">Sprzedaż rusza [data].</div><span class="btnk" style="width:100%">Powiadom mnie</span><div style="font-size:12px;color:#5a5651;margin-top:10px">Przycisk zakupu nieaktywny do chwili otwarcia sprzedaży.</div></div>
+</div>
+<div class="rule" style="padding-top:14px;margin:44px 0 18px"><h2 style="font-size:28px">Komunikaty przy zakupie</h2></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+<div style="border:1px solid #141414;background:#fff;padding:24px 26px"><div class="tag" style="color:#d6202c">rezerwacja wygasła</div><h3 style="font-size:24px;margin:8px 0 8px">Czas rezerwacji minął</h3><p style="margin:0 0 14px;font-size:14px;color:#3a3733">Miejsce wróciło do puli. Jeśli jest jeszcze wolne, możesz spróbować ponownie.</p><span class="btn">Wróć do terminu →</span></div>
+<div style="border:1px solid #141414;background:#fff;padding:24px 26px"><div class="tag" style="color:#d6202c">ostatnie miejsce zajęte</div><h3 style="font-size:24px;margin:8px 0 8px">Ktoś był szybszy</h3><p style="margin:0 0 14px;font-size:14px;color:#3a3733">Ostatnie miejsce zostało zajęte, zanim zakończyła się Twoja płatność. Zwrócimy pieniądze, jeśli zostały pobrane.</p><span class="btno">Zobacz inne terminy</span></div>
+<div style="border:1px solid #141414;background:#fff;padding:24px 26px"><div class="tag" style="color:#141414">termin rozpoczęty</div><h3 style="font-size:24px;margin:8px 0 8px">Sprzedaż tego terminu jest zamknięta</h3><p style="margin:0 0 14px;font-size:14px;color:#3a3733">Szkolenie już się rozpoczęło, więc nie przyjmujemy zapisów.</p><span class="btno">Zobacz kalendarz</span></div>
+<div style="border:1px solid #141414;background:#fff;padding:24px 26px"><div class="tag" style="color:#141414">szkolenie odwołane</div><h3 style="font-size:24px;margin:8px 0 8px">Ten termin został odwołany</h3><p style="margin:0 0 14px;font-size:14px;color:#3a3733">Poinformowaliśmy uczestników i zwracamy płatności. Zapraszamy na kolejny termin.</p><span class="btnk">Kolejny termin →</span></div>
+</div></section>
+<footer style="background:#141414;color:#fff;padding:44px 56px 24px;margin-top:0"><div style="display:flex;gap:40px;align-items:flex-start"><div style="width:200px;font:500 24px/1.05 'Inter',sans-serif">pracownia<br>rozwoju</div><div style="flex:1;font-size:13px;line-height:1.6;color:#cfcac4;border-left:1px solid #444;padding-left:28px">Szkolenia i rozwój dla psychoterapeutów, psychologów, nauczycieli, rodziców i zespołów. Wiedza, relacja, praktyka.</div><div style="flex:1;font-size:13px;line-height:1.8;border-left:1px solid #444;padding-left:28px"><strong class="sf" style="font-size:15px">Kontakt</strong><br>+48 000 000 000<br>kontakt@przyklad.pl<br>ul. Przykładowa 1, Warszawa</div><div style="flex:1.2;font-size:13px;border-left:1px solid #444;padding-left:28px"><strong class="sf" style="font-size:15px">Newsletter</strong><br><span style="color:#cfcac4">Bądź na bieżąco z nowymi szkoleniami.</span><div style="display:flex;margin-top:10px"><span style="flex:1;background:#fff;color:#6b6762;padding:10px 12px">Twój adres e-mail</span><span style="background:#d6202c;padding:10px 16px;font-weight:600">Zapisz się →</span></div></div></div><div style="margin-top:30px;border-top:1px solid #444;padding-top:16px;display:flex;justify-content:space-between;font-size:12px;color:#cfcac4"><span>© 2027 Pracownia Rozwoju (przykład). Wszystkie nazwy i ceny są makietą.</span><span>Polityka prywatności &nbsp;|&nbsp; Regulamin &nbsp;|&nbsp; Pliki cookies</span></div></footer>
+</div>
+</x-dc>
+</body>
+</html>

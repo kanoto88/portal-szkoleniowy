@@ -1,0 +1,11 @@
+{
+  "name": "kanoto88/portal-szkoleniowy",
+  "description": "Portal szkoleniowy: motyw blokowy i wtyczka domenowa",
+  "type": "project",
+  "require": { "php": ">=8.1" },
+  "scripts": {
+    "lint": "find wp-content -name '*.php' -print0 | xargs -0 -n1 php -l",
+    "test:smoke": "php wp-content/plugins/pracownia-portal/tests/smoke.php",
+    "check": ["@lint", "@test:smoke"]
+  }
+}
