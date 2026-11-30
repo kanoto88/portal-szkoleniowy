@@ -7,6 +7,7 @@ namespace Pracownia\Portal;
 use Pracownia\Portal\Content\CatalogGuard;
 use Pracownia\Portal\Content\ContentGuard;
 use Pracownia\Portal\Content\Fields;
+use Pracownia\Portal\Content\LifecycleGuard;
 use Pracownia\Portal\Content\PostTypes;
 use Pracownia\Portal\Database\Installer;
 
@@ -18,6 +19,7 @@ final class Plugin {
 		add_action( 'init', array( Fields::class, 'register' ) );
 		ContentGuard::register();
 		CatalogGuard::register();
+		LifecycleGuard::register();
 		// Kolejne moduły domenowe rejestrujemy tutaj, każdy w osobnym kroku.
 	}
 }

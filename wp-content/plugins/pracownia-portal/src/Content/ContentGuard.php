@@ -20,18 +20,40 @@ final class ContentGuard {
 
 	private static bool $busy = false;
 
+	/** True od rest_pre_insert do rest_after_insert: pola z żądania nie są jeszcze zapisane. */
+	private static bool $restWrite = false;
+
 	public static function register(): void {
 		foreach ( array( PostTypes::TRAINING, PostTypes::EVENT ) as $type ) {
 			add_action( "save_post_{$type}", array( self::class, 'on_save' ), 99, 1 );
 			add_action( "rest_after_insert_{$type}", array( self::class, 'on_rest' ), 99, 1 );
+			add_filter( "rest_pre_insert_{$type}", array( self::class, 'mark_rest_write' ), 10, 1 );
 		}
+		add_filter( 'rest_post_dispatch', array( self::class, 'clear_rest_write' ), 10, 1 );
 	}
 
 	public static function on_save( int $postId ): void {
+		// Zapis przez REST: pola trafiają do bazy dopiero po save_post, więc walidujemy w rest_after_insert.
+		if ( self::$restWrite ) {
+			return;
+		}
 		self::enforce( $postId );
 	}
 
+	/** @param mixed $prepared */
+	public static function mark_rest_write( $prepared ) {
+		self::$restWrite = true;
+		return $prepared;
+	}
+
+	/** @param mixed $response */
+	public static function clear_rest_write( $response ) {
+		self::$restWrite = false;
+		return $response;
+	}
+
 	public static function on_rest( \WP_Post $post ): void {
+		self::$restWrite = false;
 		self::enforce( $post->ID );
 	}
 

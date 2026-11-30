@@ -1,4 +1,5 @@
 <?php
+use Pracownia\Portal\Content\LifecycleGuard;
 use Pracownia\Portal\Content\ContentGuard;
 use Pracownia\Portal\Content\Fields;
 use Pracownia\Portal\Content\PostTypes;
@@ -199,4 +200,67 @@ test( '§9: Store API nie zwraca ukrytego produktu terminu w liście katalogu', 
 	assert_same( 200, $response->get_status() );
 	$ids = array_map( static fn( $row ) => (int) $row['id'], (array) $response->get_data() );
 	assert_true( ! in_array( $pid, $ids, true ), 'ukryty produkt terminu pojawił się na liście Store API' );
+} );
+
+test( 'P1 Codex §6: termin z produktem nie idzie do kosza ani nie jest usuwany; można go zarchiwizować', static function (): void {
+	$training = it_training();
+	$event    = it_post( PostTypes::EVENT, 'draft', array( 'training_id' => $training, 'capacity_total' => 5 ) );
+	$pid      = it_products()->ensureForEvent( $event, '100' );
+
+	assert_true( ! wp_trash_post( $event ), 'kosz zablokowany' );
+	assert_true( ! wp_delete_post( $event, true ), 'usunięcie zablokowane' );
+	assert_true( get_post( $event ) instanceof WP_Post );
+	assert_same( 'draft', get_post_status( $event ) );
+	assert_same( $event, (int) get_post_meta( $pid, ProductService::EVENT_LINK, true ), 'produkt nie jest osierocony' );
+
+	wp_update_post( array( 'ID' => $event, 'post_status' => LifecycleGuard::ARCHIVED ) );
+	assert_same( LifecycleGuard::ARCHIVED, get_post_status( $event ) );
+} );
+
+test( 'P1 Codex §6: termin bez powiązań można usunąć', static function (): void {
+	$training = it_training();
+	$event    = it_post( PostTypes::EVENT, 'draft', array( 'training_id' => $training, 'capacity_total' => 5 ) );
+	assert_true( (bool) wp_delete_post( $event, true ), 'usunięcie powiodło się' );
+	assert_same( null, get_post( $event ) );
+} );
+
+test( 'P1 Codex §5, §7: szkolenie z terminem, prowadzący w relacji i użyta lokalizacja nie są usuwane', static function (): void {
+	global $wpdb;
+	$training = it_training();
+	$loc      = it_post( PostTypes::LOCATION, 'publish', array( 'is_active' => true ) );
+	$event    = it_post( PostTypes::EVENT, 'draft', array( 'training_id' => $training, 'capacity_total' => 5, 'location_id' => $loc ) );
+	$trainer  = it_post( PostTypes::TRAINER );
+	$wpdb->insert( $wpdb->prefix . 'psz_training_trainers', array( 'training_id' => $training, 'trainer_id' => $trainer, 'sort_order' => 0 ) );
+
+	assert_true( ! wp_delete_post( $training, true ), 'szkolenie z terminem' );
+	assert_true( ! wp_delete_post( $trainer, true ), 'prowadzący w relacji' );
+	assert_true( ! wp_delete_post( $loc, true ), 'lokalizacja użyta w terminie' );
+
+	$free = it_post( PostTypes::LOCATION );
+	assert_true( false !== wp_delete_post( $free, true ), 'nieużyta lokalizacja da się usunąć' );
+} );
+
+test( 'P2 Codex: zapis przez REST waliduje dopiero po zapisie pól, więc poprawna publikacja zostaje', static function (): void {
+	wp_set_current_user( 1 );
+	$request = new WP_REST_Request( 'POST', '/wp/v2/psz_training' );
+	$request->set_body_params(
+		array(
+			'title'  => 'REST kurs',
+			'status' => 'publish',
+			'meta'   => array(
+				'psz_delivery_model'       => 'scheduled',
+				'psz_schedule_kind'        => 'short_program',
+			),
+		)
+	);
+	$response = rest_do_request( $request );
+	assert_same( 201, $response->get_status(), wp_json_encode( $response->get_data() ) );
+	$id = (int) $response->get_data()['id'];
+	assert_same( 'publish', get_post_status( $id ), 'poprawny wpis z REST nie może zostać cofnięty do wersji roboczej' );
+
+	$bad = new WP_REST_Request( 'POST', '/wp/v2/psz_training' );
+	$bad->set_body_params( array( 'title' => 'REST zły', 'status' => 'publish', 'meta' => array( 'psz_delivery_model' => 'hybrid' ) ) );
+	$resp = rest_do_request( $bad );
+	$bid  = (int) $resp->get_data()['id'];
+	assert_same( 'draft', get_post_status( $bid ), 'niepoprawny wpis z REST wraca do wersji roboczej' );
 } );
