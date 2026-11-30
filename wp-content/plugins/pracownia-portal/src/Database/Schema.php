@@ -16,13 +16,15 @@ namespace Pracownia\Portal\Database;
 final class Schema {
 
 	/** Podnieść przy każdej zmianie struktury. Installer porównuje z zapisaną wersją. */
-	public const VERSION = '1';
+	public const VERSION = '2';
 
 	public const OPTION_VERSION = 'pracownia_portal_db_version';
 
 	/** Nazwy tabel bez prefiksu WordPressa. */
 	public const TABLES = array(
 		'psz_sessions',
+		'psz_training_trainers',
+		'psz_event_trainers',
 		'psz_event_index',
 		'psz_registrations',
 		'psz_seat_cycles',
@@ -53,6 +55,25 @@ final class Schema {
   PRIMARY KEY  (id),
   KEY event_sort (event_id, sort_order),
   KEY starts_at_utc (starts_at_utc)
+) {$c};",
+
+			// §5 Prowadzący: relacje wielu-do-wielu. Termin bez własnych relacji dziedziczy listę szkolenia.
+			'psz_training_trainers' => "CREATE TABLE {$p}psz_training_trainers (
+  training_id BIGINT(20) UNSIGNED NOT NULL,
+  trainer_id BIGINT(20) UNSIGNED NOT NULL,
+  sort_order INT(11) NOT NULL DEFAULT 0,
+  role_label VARCHAR(128) NULL,
+  PRIMARY KEY  (training_id, trainer_id),
+  KEY trainer_id (trainer_id)
+) {$c};",
+
+			'psz_event_trainers' => "CREATE TABLE {$p}psz_event_trainers (
+  event_id BIGINT(20) UNSIGNED NOT NULL,
+  trainer_id BIGINT(20) UNSIGNED NOT NULL,
+  sort_order INT(11) NOT NULL DEFAULT 0,
+  role_label VARCHAR(128) NULL,
+  PRIMARY KEY  (event_id, trainer_id),
+  KEY trainer_id (trainer_id)
 ) {$c};",
 
 			// §14 Odbudowywalny model odczytu. Bez trwałego sale_state i bez liczby miejsc.

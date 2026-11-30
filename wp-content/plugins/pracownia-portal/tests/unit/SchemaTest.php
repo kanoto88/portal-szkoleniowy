@@ -58,6 +58,6 @@ test( 'schemat: columnNames zwraca kolumny bez kluczy (używane do weryfikacji p
 	assert_same( 11, count( $cols ) );
 
 	foreach ( $sql as $name => $stmt ) {
-		assert_true( count( Schema::columnNames( $stmt ) ) >= 8, "{$name}: parser powinien znaleźć kolumny" );
+		assert_true( count( Schema::columnNames( $stmt ) ) >= 4, "{$name}: parser powinien znaleźć kolumny" );
 	}
 } );

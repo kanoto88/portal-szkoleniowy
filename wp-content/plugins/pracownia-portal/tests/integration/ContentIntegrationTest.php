@@ -1,0 +1,203 @@
+<?php
+use Pracownia\Portal\Content\ContentGuard;
+use Pracownia\Portal\Content\Fields;
+use Pracownia\Portal\Content\PostTypes;
+use Pracownia\Portal\Content\ProductService;
+use Pracownia\Portal\Seat\Wp\MysqlEventLock;
+
+function it_post( string $type, string $status = 'draft', array $meta = array(), string $title = 'Test' ): int {
+	$id = wp_insert_post( array( 'post_type' => $type, 'post_status' => $status, 'post_title' => $title ), true );
+	if ( is_wp_error( $id ) ) {
+		throw new RuntimeException( $id->get_error_message() );
+	}
+	foreach ( $meta as $k => $v ) {
+		update_post_meta( $id, Fields::PREFIX . $k, $v );
+	}
+	return (int) $id;
+}
+
+function it_training( array $meta = array() ): int {
+	return it_post( PostTypes::TRAINING, 'draft', array_merge( array( 'delivery_model' => 'scheduled', 'schedule_kind' => 'long_program' ), $meta ) );
+}
+
+function it_session( int $eventId, string $status = 'scheduled' ): void {
+	global $wpdb;
+	$wpdb->insert(
+		$wpdb->prefix . 'psz_sessions',
+		array(
+			'event_id'       => $eventId,
+			'starts_local'   => '2037-03-10 09:00:00',
+			'ends_local'     => '2037-03-10 16:00:00',
+			'timezone'       => 'Europe/Warsaw',
+			'starts_at_utc'  => '2037-03-10 08:00:00',
+			'ends_at_utc'    => '2037-03-10 15:00:00',
+			'session_status' => $status,
+			'is_required'    => 1,
+			'sort_order'     => 0,
+		)
+	);
+}
+
+function it_products(): ProductService {
+	return new ProductService( new MysqlEventLock( 5 ) );
+}
+
+test( '§3: zarejestrowane typy treści i taksonomie', static function (): void {
+	foreach ( array( PostTypes::TRAINING, PostTypes::EVENT, PostTypes::TRAINER, PostTypes::LOCATION ) as $t ) {
+		assert_true( post_type_exists( $t ), "brak typu {$t}" );
+	}
+	foreach ( array_keys( PostTypes::TAXONOMIES ) as $tax ) {
+		assert_true( taxonomy_exists( $tax ), "brak taksonomii {$tax}" );
+	}
+	assert_true( ! is_post_type_viewable( PostTypes::LOCATION ), 'lokalizacja nie ma strony publicznej' );
+} );
+
+test( '§4: pola szkolenia zapisują się i odczytują z właściwymi typami', static function (): void {
+	$id = it_training( array( 'access_duration_value' => '6', 'completion_threshold' => 80 ) );
+	$f  = Fields::read( $id, Fields::TRAINING );
+	assert_same( 'scheduled', $f['delivery_model'] );
+	assert_same( 6, $f['access_duration_value'] );
+	assert_same( null, $f['course_product_id'] );
+
+	$loc = it_post( PostTypes::LOCATION, 'publish', array( 'is_active' => false, 'city' => 'Kraków' ) );
+	$l   = Fields::read( $loc, Fields::LOCATION );
+	assert_same( false, $l['is_active'], 'lokalizacja jednorazowa ma is_active = 0' );
+	assert_same( 'Kraków', $l['city'] );
+} );
+
+test( '§6: niepoprawny opublikowany termin wraca do wersji roboczej z kodami błędów', static function (): void {
+	$training = it_training();
+	$event    = it_post( PostTypes::EVENT, 'publish', array( 'training_id' => $training, 'domain_status' => 'normal', 'capacity_total' => 12 ) );
+	// Brak sesji scheduled => nie może pozostać opublikowany.
+	$errors = ContentGuard::enforce( $event );
+	assert_same( 'at_least_one_scheduled_required', $errors['sessions'] );
+	assert_same( 'draft', get_post_status( $event ) );
+	$stored = json_decode( (string) get_post_meta( $event, ContentGuard::ERRORS_META, true ), true );
+	assert_same( 'at_least_one_scheduled_required', $stored['sessions'] );
+} );
+
+test( '§6: poprawny termin zostaje opublikowany i czyści zapisane błędy', static function (): void {
+	$training = it_training();
+	$event    = it_post( PostTypes::EVENT, 'draft', array( 'training_id' => $training, 'domain_status' => 'normal', 'capacity_total' => 12 ) );
+	it_session( $event );
+	wp_update_post( array( 'ID' => $event, 'post_status' => 'publish' ) );
+	assert_same( 'publish', get_post_status( $event ), 'hak save_post nie cofnął poprawnego terminu' );
+	assert_same( '', (string) get_post_meta( $event, ContentGuard::ERRORS_META, true ) );
+} );
+
+test( '§4: raty włączone na szkoleniu innym niż long_program blokują publikację terminu', static function (): void {
+	$training = it_training( array( 'schedule_kind' => 'short_program' ) );
+	$event    = it_post( PostTypes::EVENT, 'draft', array( 'training_id' => $training, 'domain_status' => 'normal', 'capacity_total' => 12, 'installments_enabled' => true ) );
+	it_session( $event );
+	wp_update_post( array( 'ID' => $event, 'post_status' => 'publish' ) );
+	assert_same( 'draft', get_post_status( $event ) );
+	$stored = json_decode( (string) get_post_meta( $event, ContentGuard::ERRORS_META, true ), true );
+	assert_same( 'allowed_only_for_long_program', $stored['installments_enabled'] );
+} );
+
+test( '§4: kurs self_paced bez produktu nie może zostać opublikowany; z produktem może', static function (): void {
+	$course = it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'self_paced', 'access_duration_mode' => 'indefinite' ) );
+	wp_update_post( array( 'ID' => $course, 'post_status' => 'publish' ) );
+	assert_same( 'draft', get_post_status( $course ) );
+
+	it_products()->ensureForCourse( $course, '199.00' );
+	wp_update_post( array( 'ID' => $course, 'post_status' => 'publish' ) );
+	assert_same( 'publish', get_post_status( $course ) );
+} );
+
+test( '§9: produkt terminu — ukryty, prosty, stan = pojemność, sprzedaż pojedyncza', static function (): void {
+	$training = it_training();
+	$event    = it_post( PostTypes::EVENT, 'draft', array( 'training_id' => $training, 'capacity_total' => 24, 'invoice_label' => 'Szkolenie testowe FV' ), 'Termin' );
+	$pid      = it_products()->ensureForEvent( $event, '1200.00' );
+
+	$p = wc_get_product( $pid );
+	assert_true( $p instanceof WC_Product_Simple );
+	assert_same( true, $p->get_manage_stock() );
+	assert_same( 24, it_stock( $pid ) );
+	assert_same( true, $p->is_sold_individually() );
+	assert_same( 'hidden', $p->get_catalog_visibility() );
+	assert_same( 'Szkolenie testowe FV', $p->get_name(), 'nazwa z invoice_label' );
+	assert_same( '1200.00', $p->get_regular_price() );
+	assert_same( $pid, (int) get_post_meta( $event, Fields::PREFIX . 'product_id', true ) );
+	assert_same( $event, (int) get_post_meta( $pid, ProductService::EVENT_LINK, true ) );
+	assert_true( ! $p->is_visible(), 'produkt nie jest widoczny w katalogu' );
+	assert_same( array(), wc_get_products( array( 'include' => array( $pid ), 'visibility' => 'catalog', 'return' => 'ids' ) ), 'zapytanie katalogowe go nie zwraca' );
+} );
+
+test( '§9: ensureForEvent jest idempotentne i nie dotyka stanu zmienionego przez serwis miejsc', static function (): void {
+	$training = it_training();
+	$event    = it_post( PostTypes::EVENT, 'draft', array( 'training_id' => $training, 'capacity_total' => 10 ) );
+	$svc      = it_products();
+	$pid      = $svc->ensureForEvent( $event, '100' );
+
+	$seat = it_service()->acquire( $pid, 'ct-1', it_registration() );
+	assert_same( 'done', $seat->status, (string) $seat->reason );
+	assert_same( 9, it_stock( $pid ) );
+
+	assert_same( $pid, $svc->ensureForEvent( $event, '100' ), 'ten sam produkt' );
+	assert_same( 9, it_stock( $pid ), 'stan nie wraca do pojemności' );
+} );
+
+test( '§9: przerwana operacja (brak powiązania w terminie) nie tworzy drugiego produktu', static function (): void {
+	global $wpdb;
+	$training = it_training();
+	$event    = it_post( PostTypes::EVENT, 'draft', array( 'training_id' => $training, 'capacity_total' => 10 ) );
+	$svc      = it_products();
+	$pid      = $svc->ensureForEvent( $event, '100' );
+
+	delete_post_meta( $event, Fields::PREFIX . 'product_id' ); // jak po awarii między zapisem produktu a powiązaniem
+	assert_same( $pid, $svc->ensureForEvent( $event, '100' ) );
+	assert_same( $pid, (int) get_post_meta( $event, Fields::PREFIX . 'product_id', true ), 'powiązanie przywrócone' );
+	$count = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value = %d", ProductService::EVENT_LINK, $event ) );
+	assert_same( 1, $count );
+} );
+
+test( '§9: produkt wymaga poprawnej pojemności i ceny; niepoprawne dane nic nie tworzą', static function (): void {
+	$training = it_training();
+	$noCap    = it_post( PostTypes::EVENT, 'draft', array( 'training_id' => $training ) );
+	$event    = it_post( PostTypes::EVENT, 'draft', array( 'training_id' => $training, 'capacity_total' => 5 ) );
+	foreach ( array( array( $noCap, '100' ), array( $event, '12,50' ), array( $event, '-5' ), array( $event, '' ), array( $training, '100' ) ) as $c ) {
+		$thrown = false;
+		try {
+			it_products()->ensureForEvent( $c[0], $c[1] );
+		} catch ( RuntimeException $e ) {
+			$thrown = true;
+		}
+		assert_true( $thrown, 'powinien rzucić dla ' . json_encode( $c ) );
+	}
+	assert_same( 0, (int) get_post_meta( $event, Fields::PREFIX . 'product_id', true ) );
+} );
+
+test( '§9: produkt kursu — bez stanu magazynowego, sprzedaż pojedyncza, ukryty; nie jest produktem terminu', static function (): void {
+	$course = it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'self_paced', 'access_duration_mode' => 'indefinite' ), 'Kurs online' );
+	$pid    = it_products()->ensureForCourse( $course, '299.00' );
+	$p      = wc_get_product( $pid );
+	assert_same( false, $p->get_manage_stock() );
+	assert_same( true, $p->is_sold_individually() );
+	assert_same( 'hidden', $p->get_catalog_visibility() );
+	assert_same( $pid, (int) get_post_meta( $course, Fields::PREFIX . 'course_product_id', true ) );
+	assert_same( '', (string) get_post_meta( $pid, ProductService::EVENT_LINK, true ), 'to nie jest produkt terminu' );
+	assert_same( $pid, it_products()->ensureForCourse( $course, '299.00' ) );
+
+	$sched  = it_training();
+	$thrown = false;
+	try {
+		it_products()->ensureForCourse( $sched, '100' );
+	} catch ( RuntimeException $e ) {
+		$thrown = true;
+	}
+	assert_true( $thrown, 'szkolenie terminowe nie ma produktu kursu' );
+} );
+
+test( '§9: Store API nie zwraca ukrytego produktu terminu w liście katalogu', static function (): void {
+	$training = it_training();
+	$event    = it_post( PostTypes::EVENT, 'draft', array( 'training_id' => $training, 'capacity_total' => 3 ) );
+	$pid      = it_products()->ensureForEvent( $event, '100' );
+
+	$request  = new WP_REST_Request( 'GET', '/wc/store/v1/products' );
+	$request->set_param( 'per_page', 100 );
+	$response = rest_do_request( $request );
+	assert_same( 200, $response->get_status() );
+	$ids = array_map( static fn( $row ) => (int) $row['id'], (array) $response->get_data() );
+	assert_true( ! in_array( $pid, $ids, true ), 'ukryty produkt terminu pojawił się na liście Store API' );
+} );
