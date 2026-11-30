@@ -34,8 +34,9 @@ final class SessionRepository {
 	 * wiersz bez `id` dodaje nową, sesje nieobecne na liście są usuwane.
 	 *
 	 * @param list<array<string,mixed>> $sessions wiersze zwalidowane przez EventRules::validateSession
+	 * @param bool                      $ownTransaction false, gdy wywołujący już otworzył transakcję (i sam ją zatwierdza lub cofa)
 	 */
-	public static function sync( int $eventId, array $sessions ): void {
+	public static function sync( int $eventId, array $sessions, bool $ownTransaction = true ): void {
 		global $wpdb;
 		$table = $wpdb->prefix . 'psz_sessions';
 
@@ -64,7 +65,7 @@ final class SessionRepository {
 			);
 		}
 
-		if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
+		if ( $ownTransaction && false === $wpdb->query( 'START TRANSACTION' ) ) {
 			throw new RuntimeException( 'Nie udało się rozpocząć transakcji sesji.' );
 		}
 		try {
@@ -93,11 +94,13 @@ final class SessionRepository {
 					throw new RuntimeException( 'Nie udało się usunąć sesji.' );
 				}
 			}
-			if ( false === $wpdb->query( 'COMMIT' ) ) {
+			if ( $ownTransaction && false === $wpdb->query( 'COMMIT' ) ) {
 				throw new RuntimeException( 'Nie udało się zatwierdzić sesji.' );
 			}
 		} catch ( \Throwable $e ) {
-			$wpdb->query( 'ROLLBACK' );
+			if ( $ownTransaction ) {
+				$wpdb->query( 'ROLLBACK' );
+			}
 			throw $e instanceof RuntimeException ? $e : new RuntimeException( $e->getMessage(), 0, $e );
 		}
 	}

@@ -39,8 +39,8 @@ final class TrainerRelations {
 	}
 
 	/** @param list<array{trainer_id:int, role_label:string}> $list pusta lista = termin dziedziczy ze szkolenia */
-	public static function setForEvent( int $eventId, array $list ): void {
-		self::write( 'psz_event_trainers', 'event_id', $eventId, $list );
+	public static function setForEvent( int $eventId, array $list, bool $ownTransaction = true ): void {
+		self::write( 'psz_event_trainers', 'event_id', $eventId, $list, $ownTransaction );
 	}
 
 	private static function read( string $table, string $column, int $id ): array {
@@ -62,7 +62,7 @@ final class TrainerRelations {
 		);
 	}
 
-	private static function write( string $table, string $column, int $id, array $list ): void {
+	private static function write( string $table, string $column, int $id, array $list, bool $ownTransaction = true ): void {
 		global $wpdb;
 		foreach ( $list as $row ) {
 			if ( PostTypes::TRAINER !== get_post_type( (int) $row['trainer_id'] ) ) {
@@ -70,7 +70,7 @@ final class TrainerRelations {
 			}
 		}
 		$full = $wpdb->prefix . $table;
-		if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
+		if ( $ownTransaction && false === $wpdb->query( 'START TRANSACTION' ) ) {
 			throw new RuntimeException( 'Nie udało się rozpocząć transakcji prowadzących.' );
 		}
 		try {
@@ -91,11 +91,13 @@ final class TrainerRelations {
 					throw new RuntimeException( 'Nie udało się zapisać prowadzącego.' );
 				}
 			}
-			if ( false === $wpdb->query( 'COMMIT' ) ) {
+			if ( $ownTransaction && false === $wpdb->query( 'COMMIT' ) ) {
 				throw new RuntimeException( 'Nie udało się zatwierdzić prowadzących.' );
 			}
 		} catch ( \Throwable $e ) {
-			$wpdb->query( 'ROLLBACK' );
+			if ( $ownTransaction ) {
+				$wpdb->query( 'ROLLBACK' );
+			}
 			throw $e instanceof RuntimeException ? $e : new RuntimeException( $e->getMessage(), 0, $e );
 		}
 	}

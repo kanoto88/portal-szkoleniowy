@@ -35,6 +35,16 @@ final class EventForm {
 	 * @return array<string,string>
 	 */
 	public static function save( int $eventId, array $in, ?bool $wasPublished = null ): array {
+		try {
+			return self::run( $eventId, $in, $wasPublished );
+		} catch ( RuntimeException $ex ) {
+			// Odczyt lub zapis bazy się nie powiódł: kończymy bez zmian, błąd trafia do edytora.
+			return array( 'save' => 'save_failed' );
+		}
+	}
+
+	/** @param array<string,mixed> $in @return array<string,string> */
+	private static function run( int $eventId, array $in, ?bool $wasPublished ): array {
 		if ( PostTypes::EVENT !== get_post_type( $eventId ) ) {
 			return array( 'event' => 'not_an_event' );
 		}
@@ -90,6 +100,14 @@ final class EventForm {
 			}
 			if ( null !== $s['location_id'] && PostTypes::LOCATION !== get_post_type( $s['location_id'] ) ) {
 				$e[ "sessions.$i.location_id" ] = 'invalid';
+			}
+		}
+
+		// Id sesji z przestarzałego formularza (np. usuniętej przez inną osobę) odrzucamy przed jakimkolwiek zapisem.
+		$known = array_map( static fn( array $r ): int => (int) $r['id'], SessionRepository::list( $eventId ) );
+		foreach ( $sessions as $i => $s ) {
+			if ( null !== $s['id'] && ! in_array( (int) $s['id'], $known, true ) ) {
+				$e[ "sessions.$i.id" ] = 'stale_session';
 			}
 		}
 
@@ -191,6 +209,23 @@ final class EventForm {
 	 * @param list<array<string,mixed>>          $trainers
 	 */
 	private static function persist( int $eventId, int $trainingId, int|null|false $locationId, string $status, int $capacity, array $in, array $sale, array $sessions, array $trainers ): void {
+		// Najpierw tabele własne w jednej transakcji (sesje i prowadzący); dopiero po jej zatwierdzeniu pola.
+		// Błąd cofa całość, więc nieudany zapis nie zostawia częściowo zmienionego terminu.
+		global $wpdb;
+		if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
+			throw new RuntimeException( 'Nie udało się rozpocząć transakcji terminu.' );
+		}
+		try {
+			SessionRepository::sync( $eventId, $sessions, false );
+			TrainerRelations::setForEvent( $eventId, $trainers, false );
+			if ( false === $wpdb->query( 'COMMIT' ) ) {
+				throw new RuntimeException( 'Nie udało się zatwierdzić terminu.' );
+			}
+		} catch ( \Throwable $ex ) {
+			$wpdb->query( 'ROLLBACK' );
+			throw $ex instanceof RuntimeException ? $ex : new RuntimeException( $ex->getMessage(), 0, $ex );
+		}
+
 		self::set( $eventId, 'training_id', $trainingId );
 		self::set( $eventId, 'location_id', is_int( $locationId ) && $locationId > 0 ? $locationId : null );
 		self::set( $eventId, 'domain_status', $status );
@@ -201,8 +236,6 @@ final class EventForm {
 			$dt = $sale[ $k ] ?? null;
 			self::set( $eventId, $meta, $dt instanceof DateTimeImmutable ? $dt->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' ) : null );
 		}
-		SessionRepository::sync( $eventId, $sessions );
-		TrainerRelations::setForEvent( $eventId, $trainers );
 	}
 
 	private static function set( int $postId, string $field, mixed $value ): void {

@@ -348,3 +348,29 @@ test( 'P2 Codex §6: opublikowany termin zostaje w ostatniej poprawnej wersji, n
 	assert_same( '12', (string) get_post_meta( $fresh, 'psz_capacity_total', true ), 'edycje nie przepadły' );
 	assert_true( isset( $e2['sessions'] ) || isset( $e2['product_id'] ), 'powód cofnięcia zgłoszony' );
 } );
+
+test( 'P2 Codex: przestarzałe id sesji odrzucone przed zapisem, a awaria zapisu nie zostawia częściowo zmienionego terminu', static function (): void {
+	ed_tz();
+	$training = it_training();
+	$event    = it_post( PostTypes::EVENT );
+	assert_same( array(), EventForm::save( $event, ed_event_input( $training ) ) );
+	$sessionId = (int) SessionRepository::list( $event )[0]['id'];
+
+	// Formularz wskazuje sesję, która już nie istnieje (usunięta przez inną osobę).
+	$stale = array( array( 'id' => (string) ( $sessionId + 999 ), 'starts_local' => '2037-03-10T09:00', 'ends_local' => '2037-03-10T16:00' ) );
+	$e     = EventForm::save( $event, ed_event_input( $training, array( 'capacity_total' => '12', 'invoice_label' => 'Zmieniona', 'sessions' => $stale ) ) );
+	assert_same( 'stale_session', $e['sessions.0.id'] );
+	assert_same( 'Szkolenie FV', (string) get_post_meta( $event, 'psz_invoice_label', true ), 'pola terminu nietknięte' );
+	assert_same( 1, count( SessionRepository::list( $event ) ) );
+
+	// Awaria bazy po zapisie sesji, a przed prowadzącymi: sesje wracają do poprzedniego stanu, pola terminu nietknięte.
+	global $wpdb;
+	$existing = SessionRepository::list( $event );
+	$wpdb->query( "ALTER TABLE {$wpdb->prefix}psz_event_trainers RENAME TO {$wpdb->prefix}psz_event_trainers_x" );
+	$shift  = array( array( 'id' => (string) $sessionId, 'starts_local' => '2037-03-10T09:00', 'ends_local' => '2037-03-10T17:00' ) );
+	$failed = EventForm::save( $event, ed_event_input( $training, array( 'invoice_label' => 'Po awarii', 'sessions' => $shift ) ) );
+	$wpdb->query( "ALTER TABLE {$wpdb->prefix}psz_event_trainers_x RENAME TO {$wpdb->prefix}psz_event_trainers" );
+	assert_same( 'save_failed', $failed['save'] ?? '', json_encode( $failed ) );
+	assert_same( 'Szkolenie FV', (string) get_post_meta( $event, 'psz_invoice_label', true ), 'pola terminu nie zostały zmienione mimo awarii' );
+	assert_same( $existing[0]['ends_local'], SessionRepository::list( $event )[0]['ends_local'], 'sesja cofnięta razem z transakcją' );
+} );

@@ -64,6 +64,7 @@ final class ErrorMessages {
 		'invalid_datetime'                => 'zapisana data jest niepoprawna',
 		'store_timezone_must_be_iana'     => 'ustaw w WordPressie strefę czasową jako miasto (np. Europe/Warsaw), a nie przesunięcie UTC',
 		'not_a_trainer'                   => 'wskazany wpis nie jest prowadzącym',
+		'stale_session'                   => 'ta sesja została usunięta w międzyczasie (odśwież stronę i zapisz ponownie)',
 		'save_failed'                     => 'zapis do bazy się nie powiódł, spróbuj ponownie',
 	);
 
