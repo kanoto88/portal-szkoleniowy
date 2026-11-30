@@ -20,6 +20,12 @@ use Throwable;
 
 final class DomainStockService {
 
+	/**
+	 * Najdłuższy klucz operacji. Klucz dziennika to klucz operacji z prefiksem (`seat.acquire:` albo
+	 * `seat.release:`, 13 znaków) i musi się zmieścić w kolumnie `idempotency_key` (190 bajtów).
+	 */
+	public const MAX_KEY_LENGTH = 160;
+
 	public function __construct(
 		private readonly EventLog $log,
 		private readonly EventLock $lock,
@@ -33,6 +39,8 @@ final class DomainStockService {
 	 * @param array<string, mixed> $registration pola nowego zapisu
 	 */
 	public function acquire( int $eventId, string $operationKey, array $registration ): SeatResult {
+		self::assertKey( $operationKey );
+
 		$logKey   = 'seat.acquire:' . $operationKey;
 		$existing = $this->log->begin( $logKey, 'event', $eventId, 'seat_acquire' );
 
@@ -91,6 +99,8 @@ final class DomainStockService {
 	 * a utworzeniem zdarzenia.
 	 */
 	public function release( int $registrationId, string $releaseKey, string $reason ): SeatResult {
+		self::assertKey( $releaseKey );
+
 		if ( $this->store->findRegistrationByReleaseKey( $releaseKey ) === $registrationId ) {
 			return new SeatResult( SeatResult::REPLAYED, $registrationId );
 		}
@@ -118,7 +128,13 @@ final class DomainStockService {
 
 			// Poprzednie zwolnienie mogło przywrócić stan i nie zamknąć cyklu. Kolejne zwolnienie
 			// z innym kluczem przywróciłoby to samo miejsce drugi raz, więc czeka na uzgodnienie.
-			if ( $this->log->hasUnresolved( 'registration', $registrationId, 'seat_release' ) ) {
+			// Jeśli nie da się sprawdzić, nie zwalniamy: lepiej odmówić niż przywrócić miejsce dwa razy.
+			try {
+				$unresolved = $this->log->hasUnresolved( 'registration', $registrationId, 'seat_release' );
+			} catch ( Throwable $e ) {
+				return new SeatResult( SeatResult::FAILED, $registrationId, 'read_error' );
+			}
+			if ( $unresolved ) {
 				return new SeatResult( SeatResult::NEEDS_RECONCILIATION, $registrationId, 'unresolved_release' );
 			}
 
@@ -138,6 +154,12 @@ final class DomainStockService {
 			}
 		} finally {
 			$this->lock->release( $eventId );
+		}
+	}
+
+	private static function assertKey( string $key ): void {
+		if ( '' === $key || strlen( $key ) > self::MAX_KEY_LENGTH ) {
+			throw new \InvalidArgumentException( 'Klucz operacji musi mieć od 1 do ' . self::MAX_KEY_LENGTH . ' bajtów.' );
 		}
 	}
 

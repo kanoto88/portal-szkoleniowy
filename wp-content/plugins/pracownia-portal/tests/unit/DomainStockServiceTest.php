@@ -226,3 +226,47 @@ test( 'zwolnienie bez blokady nie tworzy zdarzenia i można ponowić tym samym k
 	assert_same( SeatResult::DONE, $svc->release( $id, 'rel-1', 'x' )->status );
 	assert_same( 5, $gw->stock );
 } );
+
+test( 'P1 Codex: błąd odczytu niezakończonych zdarzeń kończy zwolnienie bez zmiany stanu (fail closed)', static function (): void {
+	[ $svc, $log, $lock, $gw, $store ] = seat_world( 5 );
+	$id                                = $svc->acquire( 10, 'op-1', REG )->registrationId;
+	$log->failOnUnresolvedCheck        = true;
+
+	$r = $svc->release( $id, 'rel-1', 'x' );
+	assert_same( SeatResult::FAILED, $r->status );
+	assert_same( 'read_error', $r->reason );
+	assert_same( 4, $gw->stock, 'stan nie został przywrócony' );
+	assert_same( 1, $store->activeCount(), 'cykl nadal aktywny' );
+	assert_true( ! isset( $log->events['seat.release:rel-1'] ) );
+	assert_same( array(), $lock->held );
+
+	$log->failOnUnresolvedCheck = false;
+	assert_same( SeatResult::DONE, $svc->release( $id, 'rel-1', 'x' )->status, 'po naprawie odczytu ten sam klucz działa' );
+} );
+
+test( 'P2 Codex: za długi lub pusty klucz operacji jest odrzucany przed jakąkolwiek zmianą', static function (): void {
+	[ $svc, $log, , $gw ] = seat_world( 5 );
+	foreach ( array( '', str_repeat( 'k', DomainStockService::MAX_KEY_LENGTH + 1 ) ) as $bad ) {
+		$threw = false;
+		try {
+			$svc->acquire( 10, $bad, REG );
+		} catch ( InvalidArgumentException $e ) {
+			$threw = true;
+		}
+		assert_true( $threw, 'acquire powinien odrzucić klucz' );
+	}
+	$threw = false;
+	try {
+		$svc->release( 1, str_repeat( 'k', 161 ), 'x' );
+	} catch ( InvalidArgumentException $e ) {
+		$threw = true;
+	}
+	assert_true( $threw, 'release powinien odrzucić klucz' );
+	assert_same( 5, $gw->stock );
+	assert_same( array(), $log->events );
+
+	// Klucz o maksymalnej długości z prefiksem mieści się w kolumnie dziennika (190 bajtów).
+	assert_true( strlen( 'seat.acquire:' ) + DomainStockService::MAX_KEY_LENGTH <= 190 );
+	$ok = $svc->acquire( 10, str_repeat( 'k', DomainStockService::MAX_KEY_LENGTH ), REG );
+	assert_same( SeatResult::DONE, $ok->status );
+} );
