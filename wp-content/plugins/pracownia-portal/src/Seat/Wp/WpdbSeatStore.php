@@ -45,10 +45,20 @@ final class WpdbSeatStore implements SeatStore {
 		}
 	}
 
+	/** Odczyt, który zawiódł, nie może wyglądać jak „brak wyniku” (get_var/get_row zwracają wtedy null). */
+	private function assertReadOk(): void {
+		global $wpdb;
+
+		if ( '' !== $wpdb->last_error ) {
+			throw new \RuntimeException( 'Błąd odczytu: ' . $wpdb->last_error );
+		}
+	}
+
 	public function findRegistrationByAcquireKey( string $stockOperationKey ): ?int {
 		global $wpdb;
 
 		$id = $wpdb->get_var( $wpdb->prepare( "SELECT registration_id FROM {$this->cycles()} WHERE stock_operation_key = %s", $stockOperationKey ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$this->assertReadOk();
 		return null === $id ? null : (int) $id;
 	}
 
@@ -56,6 +66,7 @@ final class WpdbSeatStore implements SeatStore {
 		global $wpdb;
 
 		$id = $wpdb->get_var( $wpdb->prepare( "SELECT registration_id FROM {$this->cycles()} WHERE stock_release_key = %s", $stockReleaseKey ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$this->assertReadOk();
 		return null === $id ? null : (int) $id;
 	}
 
@@ -131,6 +142,7 @@ final class WpdbSeatStore implements SeatStore {
 			$wpdb->prepare( "SELECT id, event_id FROM {$this->cycles()} WHERE registration_id = %d AND active_registration_id = %d", $registrationId, $registrationId ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			ARRAY_A
 		);
+		$this->assertReadOk();
 		return $row ? array(
 			'cycle_id' => (int) $row['id'],
 			'event_id' => (int) $row['event_id'],

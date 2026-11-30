@@ -262,3 +262,38 @@ test( 'stan WooCommerce: nieutrwalona zmiana stanu rzuca wyjątek, serwis zostaw
 	assert_same( 0, it_count( 'psz_registrations', "event_id = {$pid}" ), 'zapis nie powstał' );
 	assert_same( 'started', $real->get_var( $real->prepare( "SELECT status FROM {$real->prefix}psz_events WHERE idempotency_key = %s", 'seat.acquire:it-stock-fail' ) ) );
 } );
+
+/** Połączenie, w którym odczyt held stock (`wc_reserved_stock`) zawodzi. */
+final class FailHeldStockWpdb extends wpdb {
+	public int $blocked = 0;
+
+	public function query( $query ) {
+		if ( is_string( $query ) && false !== strpos( $query, 'wc_reserved_stock' ) ) {
+			++$this->blocked;
+			$this->last_error = 'symulowana awaria odczytu held stock';
+			return false;
+		}
+		return parent::query( $query );
+	}
+}
+
+test( 'held stock: błąd odczytu kończy zajęcie jako read_error bez zmiany stanu (P2 Codexa)', static function (): void {
+	global $wpdb;
+	$pid     = it_make_product( 1 );
+	$real    = $wpdb;
+	$failing = new FailHeldStockWpdb( DB_USER, DB_PASSWORD, DB_NAME, DB_HOST );
+	$failing->set_prefix( $real->base_prefix );
+
+	$GLOBALS['wpdb'] = $failing;
+	try {
+		$result = it_service()->acquire( $pid, 'it-held-fail', it_registration() );
+	} finally {
+		$GLOBALS['wpdb'] = $real;
+	}
+
+	assert_true( $failing->blocked > 0, 'test nie zablokował odczytu held stock: zły wzorzec zapytania' );
+	assert_same( SeatResult::FAILED, $result->status );
+	assert_same( 'read_error', $result->reason );
+	assert_same( 1, it_stock( $pid ), 'stan nie został zmieniony' );
+	assert_same( 0, it_count( 'psz_registrations', "event_id = {$pid}" ) );
+} );

@@ -48,7 +48,16 @@ final class WooStockGateway implements StockGateway {
 		if ( ! class_exists( \Automattic\WooCommerce\Checkout\Helpers\ReserveStock::class ) ) {
 			throw new \RuntimeException( 'Brak klasy ReserveStock: niewspierana wersja WooCommerce.' );
 		}
-		return (int) ( new \Automattic\WooCommerce\Checkout\Helpers\ReserveStock() )->get_reserved_stock( $product, 0 );
+		global $wpdb;
+
+		// get_reserved_stock() nie sprawdza błędów bazy: nieudane zapytanie wyglądałoby jak „brak blokad”.
+		// flush() zeruje last_error, a zapytanie jest jedyne w tej metodzie, więc po nim błąd jest jednoznaczny.
+		$wpdb->flush();
+		$holds = (int) ( new \Automattic\WooCommerce\Checkout\Helpers\ReserveStock() )->get_reserved_stock( $product, 0 );
+		if ( '' !== $wpdb->last_error ) {
+			throw new \RuntimeException( 'Błąd odczytu held stock: ' . $wpdb->last_error );
+		}
+		return $holds;
 	}
 
 	public function decrease( int $eventId, int $quantity ): int {
