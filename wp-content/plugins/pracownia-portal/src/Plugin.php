@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pracownia\Portal;
 
+use Pracownia\Portal\Content\CatalogGuard;
 use Pracownia\Portal\Content\ContentGuard;
 use Pracownia\Portal\Content\Fields;
 use Pracownia\Portal\Content\PostTypes;
@@ -16,6 +17,7 @@ final class Plugin {
 		add_action( 'init', array( PostTypes::class, 'register' ) );
 		add_action( 'init', array( Fields::class, 'register' ) );
 		ContentGuard::register();
+		CatalogGuard::register();
 		// Kolejne moduły domenowe rejestrujemy tutaj, każdy w osobnym kroku.
 	}
 }

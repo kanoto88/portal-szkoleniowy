@@ -67,10 +67,9 @@ test( '§4: pola szkolenia zapisują się i odczytują z właściwymi typami', s
 
 test( '§6: niepoprawny opublikowany termin wraca do wersji roboczej z kodami błędów', static function (): void {
 	$training = it_training();
-	$event    = it_post( PostTypes::EVENT, 'publish', array( 'training_id' => $training, 'domain_status' => 'normal', 'capacity_total' => 12 ) );
-	// Brak sesji scheduled => nie może pozostać opublikowany.
-	$errors = ContentGuard::enforce( $event );
-	assert_same( 'at_least_one_scheduled_required', $errors['sessions'] );
+	$event    = it_post( PostTypes::EVENT, 'draft', array( 'training_id' => $training, 'domain_status' => 'normal', 'capacity_total' => 12 ) );
+	// Brak sesji scheduled => publikacja jest cofnięta przez hak save_post.
+	wp_update_post( array( 'ID' => $event, 'post_status' => 'publish' ) );
 	assert_same( 'draft', get_post_status( $event ) );
 	$stored = json_decode( (string) get_post_meta( $event, ContentGuard::ERRORS_META, true ), true );
 	assert_same( 'at_least_one_scheduled_required', $stored['sessions'] );
