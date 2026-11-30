@@ -124,39 +124,43 @@ test( 'dziennik zdarzeń: klucz idempotencji jest unikalny, hasUnresolved widzi 
 	assert_same( false, $log->hasUnresolved( 'registration', 424242, 'seat_release' ) );
 } );
 
-test( 'współbieżność: 6 procesów walczy o ostatnie miejsce, dokładnie jedno wygrywa (test 1)', static function (): void {
-	$pid     = it_make_product( 1 );
-	$n       = 6;
-	$startAt = microtime( true ) + 4.0; // czas na uruchomienie procesów WP-CLI
-	$worker  = __DIR__ . '/worker.php';
-	$procs   = array();
+test( 'współbieżność: 3 rundy po 6 procesów walczą o ostatnie miejsce, w każdej dokładnie jedno wygrywa (test 1)', static function (): void {
+	$n      = 6;
+	$worker = __DIR__ . '/worker.php';
 
-	for ( $i = 0; $i < $n; $i++ ) {
-		$cmd = sprintf(
-			'wp eval-file %s %d %s %F --path=%s 2>&1',
-			escapeshellarg( $worker ),
-			$pid,
-			escapeshellarg( "it-race-{$pid}-{$i}" ),
-			$startAt,
-			escapeshellarg( ABSPATH )
-		);
-		$procs[ $i ] = proc_open( $cmd, array( 1 => array( 'pipe', 'w' ) ), $pipes );
-		assert_true( is_resource( $procs[ $i ] ), 'nie udało się uruchomić procesu' );
-		$procs[ $i ] = array( $procs[ $i ], $pipes[1] );
+	for ( $round = 1; $round <= 3; $round++ ) {
+		$pid     = it_make_product( 1 );
+		$startAt = microtime( true ) + 4.0; // czas na uruchomienie procesów WP-CLI
+		$procs   = array();
+
+		for ( $i = 0; $i < $n; $i++ ) {
+			$cmd = sprintf(
+				'wp eval-file %s %d %s %F --path=%s 2>&1',
+				escapeshellarg( $worker ),
+				$pid,
+				escapeshellarg( "it-race-{$pid}-{$i}" ),
+				$startAt,
+				escapeshellarg( ABSPATH )
+			);
+			$proc = proc_open( $cmd, array( 1 => array( 'pipe', 'w' ) ), $pipes );
+			assert_true( is_resource( $proc ), 'nie udało się uruchomić procesu' );
+			$procs[] = array( $proc, $pipes[1] );
+		}
+
+		$results = array();
+		foreach ( $procs as [ $proc, $pipe ] ) {
+			$out = stream_get_contents( $pipe );
+			fclose( $pipe );
+			proc_close( $proc );
+			assert_true( 1 === preg_match( '/RESULT:(\w+)/', $out, $m ), "brak wyniku procesu: {$out}" );
+			$results[] = $m[1];
+		}
+
+		$counts = array_count_values( $results );
+		$label  = "runda {$round}, wyniki: " . implode( ',', $results );
+		assert_same( 1, $counts[ SeatResult::DONE ] ?? 0, $label );
+		assert_same( 0, it_stock( $pid ), $label );
+		assert_same( 1, it_count( 'psz_seat_cycles', "event_id = {$pid} AND active_registration_id IS NOT NULL" ), $label );
+		assert_same( 1, it_count( 'psz_registrations', "event_id = {$pid}" ), $label );
 	}
-
-	$results = array();
-	foreach ( $procs as [ $proc, $pipe ] ) {
-		$out = stream_get_contents( $pipe );
-		fclose( $pipe );
-		proc_close( $proc );
-		assert_true( 1 === preg_match( '/RESULT:(\w+)/', $out, $m ), "brak wyniku procesu: {$out}" );
-		$results[] = $m[1];
-	}
-
-	$counts = array_count_values( $results );
-	assert_same( 1, $counts[ SeatResult::DONE ] ?? 0, 'wyniki: ' . implode( ',', $results ) );
-	assert_same( 0, it_stock( $pid ) );
-	assert_same( 1, it_count( 'psz_seat_cycles', "event_id = {$pid} AND active_registration_id IS NOT NULL" ) );
-	assert_same( 1, it_count( 'psz_registrations', "event_id = {$pid}" ) );
 } );
