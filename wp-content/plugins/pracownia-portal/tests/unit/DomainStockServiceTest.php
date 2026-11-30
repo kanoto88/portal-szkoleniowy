@@ -1,0 +1,153 @@
+<?php
+require_once dirname( __DIR__ ) . '/Fakes/SeatFakes.php';
+
+use Pracownia\Portal\Domain\Capacity;
+use Pracownia\Portal\Seat\DomainStockService;
+use Pracownia\Portal\Seat\EventLog;
+use Pracownia\Portal\Seat\SeatResult;
+
+function seat_world( int $stock = 5 ): array {
+	$log   = new FakeEventLog();
+	$lock  = new FakeLock();
+	$gw    = new FakeStock( $stock );
+	$store = new FakeSeatStore();
+	return array( new DomainStockService( $log, $lock, $gw, $store ), $log, $lock, $gw, $store );
+}
+const REG = array( 'participant_email' => 'a@example.com', 'status' => 'installment_requested' );
+
+test( '§12: zajęcie miejsca zmniejsza stan o 1, tworzy zapis i aktywny cykl, zdarzenie done', static function (): void {
+	[ $svc, $log, $lock, $gw, $store ] = seat_world( 5 );
+	$r = $svc->acquire( 10, 'op-1', REG );
+	assert_same( SeatResult::DONE, $r->status );
+	assert_same( 4, $gw->stock );
+	assert_same( 1, $store->activeCount() );
+	assert_same( EventLog::DONE, $log->events['seat.acquire:op-1'] );
+	assert_same( array(), $lock->held, 'blokada zwolniona' );
+} );
+
+test( '§10.3: ponowienie z tym samym kluczem zwraca wcześniejszy wynik bez zmiany stanu', static function (): void {
+	[ $svc, , , $gw, $store ] = seat_world( 5 );
+	$first  = $svc->acquire( 10, 'op-1', REG );
+	$second = $svc->acquire( 10, 'op-1', REG );
+	assert_same( SeatResult::REPLAYED, $second->status );
+	assert_same( $first->registrationId, $second->registrationId );
+	assert_same( 4, $gw->stock );
+	assert_same( 1, $gw->decreaseCalls );
+	assert_same( 1, count( $store->registrations ) );
+} );
+
+test( '§11/§12: held stock zmniejsza dostępność, więc zapis ręczny jest odrzucony bez zmiany stanu (test 7)', static function (): void {
+	[ $svc, , $lock, $gw, $store ] = seat_world( 2 );
+	$gw->holds = 2;
+	$r         = $svc->acquire( 10, 'op-1', REG );
+	assert_same( SeatResult::UNAVAILABLE, $r->status );
+	assert_same( 2, $gw->stock );
+	assert_same( 0, $store->activeCount() );
+	assert_same( array(), $lock->held );
+} );
+
+test( 'ostatnie miejsce: drugi zapis dostaje UNAVAILABLE, stan nie spada poniżej zera (test 1)', static function (): void {
+	[ $svc, , , $gw, $store ] = seat_world( 1 );
+	assert_same( SeatResult::DONE, $svc->acquire( 10, 'a', REG )->status );
+	assert_same( SeatResult::UNAVAILABLE, $svc->acquire( 10, 'b', REG )->status );
+	assert_same( 0, $gw->stock );
+	assert_same( 1, $store->activeCount() );
+} );
+
+test( 'brak blokady: nic nie zmieniono, a ten klucz nie jest ponawiany', static function (): void {
+	[ $svc, $log, , $gw, $store ] = seat_world( 3 );
+	// Atrapa: blokada zajęta przez kogoś innego.
+	$ref = new ReflectionProperty( $svc, 'lock' );
+	$ref->getValue( $svc )->failToAcquire = true;
+
+	$r = $svc->acquire( 10, 'op-1', REG );
+	assert_same( SeatResult::LOCK_FAILED, $r->status );
+	assert_same( 3, $gw->stock );
+	assert_same( 0, count( $store->registrations ) );
+	assert_same( EventLog::FAILED, $log->events['seat.acquire:op-1'] );
+
+	$again = $svc->acquire( 10, 'op-1', REG );
+	assert_same( SeatResult::FAILED, $again->status, 'ten sam klucz po błędzie: nowy klucz potrzebny' );
+} );
+
+test( '§12: awaria po redukcji, przed done: zdarzenie zostaje started, brak ślepego ponowienia (test 8)', static function (): void {
+	[ $svc, $log, $lock, $gw, $store ] = seat_world( 5 );
+	$store->failOnCreate = true;
+
+	$r = $svc->acquire( 10, 'op-1', REG );
+	assert_same( SeatResult::NEEDS_RECONCILIATION, $r->status );
+	assert_same( 4, $gw->stock, 'stan zmniejszony, wynik nieznany' );
+	assert_same( EventLog::STARTED, $log->events['seat.acquire:op-1'] );
+	assert_same( array(), $lock->held, 'blokada zwolniona mimo awarii' );
+
+	$store->failOnCreate = false;
+	$retry               = $svc->acquire( 10, 'op-1', REG );
+	assert_same( SeatResult::NEEDS_RECONCILIATION, $retry->status );
+	assert_same( 1, $gw->decreaseCalls, 'brak drugiej redukcji stanu' );
+	assert_same( 0, count( $store->registrations ) );
+} );
+
+test( '§12 pkt 6: stan ujemny po redukcji jest wycofany i kończy operację błędem', static function (): void {
+	[ $svc, $log, , $gw, $store ] = seat_world( 3 );
+	$gw->forcedDecreaseResult     = -1;
+
+	$r = $svc->acquire( 10, 'op-1', REG );
+	assert_same( SeatResult::FAILED, $r->status );
+	assert_same( 'negative_stock', $r->reason );
+	assert_same( 3, $gw->stock, 'redukcja wycofana' );
+	assert_same( 0, count( $store->registrations ) );
+	assert_same( EventLog::FAILED, $log->events['seat.acquire:op-1'] );
+} );
+
+test( '§10.3: zwolnienie przywraca stan i zamyka cykl dopiero po przywróceniu', static function (): void {
+	[ $svc, , , $gw, $store ] = seat_world( 5 );
+	$id = $svc->acquire( 10, 'op-1', REG )->registrationId;
+
+	$r = $svc->release( $id, 'rel-1', 'expired' );
+	assert_same( SeatResult::DONE, $r->status );
+	assert_same( 5, $gw->stock );
+	assert_same( 0, $store->activeCount() );
+	assert_same( 'rel-1', $store->registrations[ $id ]['release_key'] );
+} );
+
+test( 'test 34: zwolnienie jest jednokrotne: ten sam klucz i inny klucz nie podnoszą stanu drugi raz', static function (): void {
+	[ $svc, , , $gw ] = seat_world( 5 );
+	$id               = $svc->acquire( 10, 'op-1', REG )->registrationId;
+	$svc->release( $id, 'rel-1', 'cancelled' );
+
+	assert_same( SeatResult::REPLAYED, $svc->release( $id, 'rel-1', 'cancelled' )->status );
+	assert_same( SeatResult::NOT_OWNED, $svc->release( $id, 'rel-2', 'cancelled' )->status );
+	assert_same( 1, $gw->increaseCalls );
+	assert_same( 5, $gw->stock );
+} );
+
+test( 'zwolnienie: awaria po przywróceniu stanu zostawia started i nie podnosi stanu ponownie', static function (): void {
+	[ $svc, $log, $lock, $gw, $store ] = seat_world( 5 );
+	$id                                = $svc->acquire( 10, 'op-1', REG )->registrationId;
+	$store->failOnClose                = true;
+
+	$r = $svc->release( $id, 'rel-1', 'expired' );
+	assert_same( SeatResult::NEEDS_RECONCILIATION, $r->status );
+	assert_same( 5, $gw->stock );
+	assert_same( EventLog::STARTED, $log->events['seat.release:rel-1'] );
+	assert_same( array(), $lock->held );
+
+	$store->failOnClose = false;
+	assert_same( SeatResult::NEEDS_RECONCILIATION, $svc->release( $id, 'rel-1', 'expired' )->status );
+	assert_same( 1, $gw->increaseCalls );
+	assert_same( 1, $store->activeCount(), 'cykl nadal aktywny do ręcznego uzgodnienia' );
+} );
+
+test( '§13: audyt pojemności zgodny po serii zajęć i zwolnień', static function (): void {
+	[ $svc, , , $gw, $store ] = seat_world( 6 );
+	$ids = array();
+	foreach ( array( 'a', 'b', 'c', 'd' ) as $k ) {
+		$ids[] = $svc->acquire( 10, $k, REG )->registrationId;
+	}
+	$svc->release( $ids[1], 'r-b', 'cancelled' );
+
+	$audit = Capacity::audit( 6, $gw->stock, 0, $store->activeCount() );
+	assert_same( true, $audit['balanced'] );
+	assert_same( 3, $store->activeCount() );
+	assert_same( 3, $gw->stock );
+} );
