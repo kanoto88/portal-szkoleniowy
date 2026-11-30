@@ -3,7 +3,7 @@
  * Plugin Name: Pracownia Portal
  * Description: Warstwa domenowa portalu szkoleniowego: terminy, kursy, raty, statusy zamówień.
  * Version: 0.1.0
- * Requires at least: 6.5
+ * Requires at least: 6.6
  * Requires PHP: 8.1
  * Text Domain: pracownia-portal
  */

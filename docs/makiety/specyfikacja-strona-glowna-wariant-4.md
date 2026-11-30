@@ -29,9 +29,12 @@ Makieta: desktop, 1280 px szerokości. Wszystkie nazwy, ceny, daty i opinie są 
 
 ## 3. Sekcje
 
-1. **Hero.** Etykieta „wiedza · relacja · praktyka”, H1 „Ucz się na żywo albo we własnym tempie” (maks. szerokość 760 px). Pod spodem dwa równe kafle (siatka 1fr/1fr, odstęp 24 px, min. wysokość 300 px, kolumna na grafikę 200 px):
-   - lewy czarny: „Szkolenia na żywo”, nagłówek „Spotkaj się z prowadzącym”, najbliższy termin, czerwony przycisk „Zobacz terminy →”;
-   - prawy beżowy: „Kursy online”, nagłówek „Uczysz się, kiedy chcesz”, informacja o dostępie, czarny przycisk „Zobacz kursy →”.
+1. **Hero przewijane (decyzja z 30 listopada 2026 r., zastępuje dwa równorzędne kafle „Szkolenia na żywo” i „Kursy online”).** Etykieta „wiedza · relacja · praktyka”, H1 „Ucz się na żywo albo we własnym tempie” (maks. szerokość 760 px). Pod spodem przewijany blok z wybranymi szkoleniami i kursami (makiety: plansze 21 i 22). Układ slajdu: siatka 1,18fr / 1fr, min. wysokość 470 px, tło `#f3efe9`.
+   - lewa kolumna: zdjęcie (miejsce 640×470 px; w makiecie ilustracja);
+   - prawa kolumna: znacznik rodzaju („na żywo” czarny albo „online” z obrysem) i etykieta, tytuł 38 px, krótki opis 16 px, trzy fakty z ikonami 18 px (termin lub moduły, miejsce lub czas dostępu, status miejsc lub certyfikat), przycisk („Zobacz termin →” czerwony albo „Zobacz kurs →” czarny) i cena 24 px;
+   - pod blokiem pasek pozycji 01–04 z nazwą skróconą; aktywna pozycja ma linię 3 px `#141414`. Pasek pełni rolę nawigacji, dlatego strzałki poprzedni/następny zostały usunięte;
+   - 4 slajdy w makiecie: „Regulacja emocji” (na żywo, stacjonarnie), „Praca z traumą” (kurs), „Bliskość i dialog” (na żywo, online), „Regulacja w klasie” (kurs). Wybór pozycji do potwierdzenia przez użytkownika;
+   - dostępność (propozycja): automatyczne przewijanie zatrzymuje się po najechaniu i po fokusie, jest wyłączone przy `prefers-reduced-motion`, ma widoczny przycisk wstrzymania.
 2. **Dwie kolumny (odstęp 56 px).**
    - „Najbliższe terminy”: kolumna daty 78 px, tag (grupa · forma), tytuł 21 px, miejsce i cena, pill statusu.
    - „Kursy online”: miniatura 120×96 px, tag „kurs online”, tytuł, liczba modułów i lekcji, pill dostępu, cena po prawej.
@@ -46,8 +49,7 @@ W makiecie w tych miejscach są abstrakcyjne ilustracje i inicjały.
 
 | Miejsce | Wymiar w makiecie (px) | Uwagi |
 |---|---|---|
-| Hero, kafel „na żywo” | 200 × 300 (kolumna, min.) | Pionowe kadrowanie, `object-fit: cover` |
-| Hero, kafel „online” | 200 × 300 (kolumna, min.) | j.w. |
+| Hero, zdjęcie slajdu (po 1 na slajd, 4 slajdy) | 640 × 470 | `object-fit: cover`; ważny obiekt w środku kadru, bo na węższych ekranach kolumna się zwęża |
 | Miniatura kursu online | 120 × 96 | Proporcja 5:4 |
 | Portret prowadzącego | ok. 280 × 190 | Proporcja ok. 3:2; twarz w górnej połowie kadru, bo kadrowanie `cover` obcina dół |
 

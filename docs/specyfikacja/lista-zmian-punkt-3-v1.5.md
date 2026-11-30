@@ -42,6 +42,17 @@ Wszystkie pozycje poniżej to decyzje wizualne i układowe, które użytkownik z
 - [ ] §20: dopisać pasek zakupu do listy zachowań responsywnych.
 - [ ] §19 (dostępność): pasek nie może zasłaniać pól i komunikatów po zbliżeniu tekstu.
 
+### A5. Liczba wolnych miejsc na stronie terminu
+
+**Decyzja użytkownika (30 listopada 2026 r.):** makiety strony terminu pokazują „Zostało X z Y miejsc” (plansze 8, 9, 11, 12 i warianty). Decyzja jest świadomym odstępstwem od §8.1 v1.4, który mówi, że dokładna liczba miejsc nie jest pokazywana publicznie.
+
+- [ ] §8.1: zakres zakazu zawęzić do karty terminu na listach i w kalendarzu (tam zostają komunikaty „dostępne”, „ostatnie miejsca”, „brak miejsc”, „sprzedaż zakończona”).
+- [ ] §10.1 lub §10.3: dopuścić na stronie terminu zapis „Zostało X z Y miejsc”, obok statusu tekstowego. Status tekstowy zostaje źródłem prawdy dla stanu sprzedaży.
+- [ ] §10.3 i Punkt 2: zdefiniować, z czego liczy się X: pojemność minus miejsca zajęte (`active_wc_owned_seats` i `active_domain_owned_seats`) oraz miejsca chwilowo zarezerwowane. Bez tego liczba na stronie rozjedzie się z checkoutem.
+- [ ] §10.3: przy stanie „chwilowa rezerwacja ostatnich miejsc przez innych kupujących” liczba nie może pokazywać miejsc, które są tylko zarezerwowane, jako wolnych.
+- [ ] Zdecydować, czy Y (pojemność) jest pokazywana, czy tylko X. Makieta pokazuje oba.
+- [ ] §24/§25: strona z liczbą miejsc nie może być cachowana dłużej niż stan sprzedaży albo liczba jest dociągana po załadowaniu strony.
+
 ---
 
 ## B. Strona główna (§6)
