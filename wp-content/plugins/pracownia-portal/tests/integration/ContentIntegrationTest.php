@@ -264,3 +264,60 @@ test( 'P2 Codex: zapis przez REST waliduje dopiero po zapisie pól, więc popraw
 	$bid  = (int) $resp->get_data()['id'];
 	assert_same( 'draft', get_post_status( $bid ), 'niepoprawny wpis z REST wraca do wersji roboczej' );
 } );
+
+function it_inst_event( int $training, string $status ): int {
+	$event = it_post(
+		PostTypes::EVENT,
+		'draft',
+		array(
+			'training_id'                           => $training,
+			'domain_status'                         => 'normal',
+			'capacity_total'                        => 10,
+			'installments_enabled'                  => true,
+			'installment_reservation_business_days' => 3,
+			'installment_grace_business_days'       => 5,
+			'installment_business_calendar_id'      => 1,
+			'installment_reservation_cap_count'     => 5,
+			'installment_schedule_template'         => '[{"amount":"500.00","due":"2037-03-01"}]',
+			'installment_request_closes_at'         => '2037-03-01 00:00:00',
+		)
+	);
+	it_session( $event );
+	if ( 'publish' === $status ) {
+		wp_update_post( array( 'ID' => $event, 'post_status' => 'publish' ) );
+	}
+	return $event;
+}
+
+test( 'P2 Codex §4: zmiana modelu szkolenia nie może unieważnić terminów z ratami', static function (): void {
+	$training = it_training();
+	$event    = it_inst_event( $training, 'publish' );
+	assert_same( 'publish', get_post_status( $event ), 'poprawny termin z ratami jest opublikowany' );
+
+	update_post_meta( $training, 'psz_schedule_kind', 'short_program' );
+	assert_same( 'long_program', get_post_meta( $training, 'psz_schedule_kind', true ), 'zmiana odrzucona' );
+	assert_same( 'publish', get_post_status( $event ) );
+
+	assert_true( ! delete_post_meta( $training, 'psz_schedule_kind' ), 'usunięcie pola też odrzucone' );
+	assert_same( 'long_program', get_post_meta( $training, 'psz_schedule_kind', true ) );
+
+	// Po wyłączeniu rat w terminie zmiana jest dozwolona.
+	update_post_meta( $event, 'psz_installments_enabled', false );
+	update_post_meta( $training, 'psz_schedule_kind', 'short_program' );
+	assert_same( 'short_program', get_post_meta( $training, 'psz_schedule_kind', true ) );
+} );
+
+test( 'P2 Codex §4: przejście na single_session jest odrzucone, gdy termin ma kilka sesji scheduled', static function (): void {
+	$training = it_training();
+	$event    = it_post( PostTypes::EVENT, 'draft', array( 'training_id' => $training, 'domain_status' => 'normal', 'capacity_total' => 5 ) );
+	it_session( $event );
+	it_session( $event );
+	update_post_meta( $training, 'psz_schedule_kind', 'single_session' );
+	assert_same( 'long_program', get_post_meta( $training, 'psz_schedule_kind', true ) );
+} );
+
+test( 'zmiana modelu szkolenia bez terminów jest dozwolona', static function (): void {
+	$training = it_training();
+	update_post_meta( $training, 'psz_schedule_kind', 'single_session' );
+	assert_same( 'single_session', get_post_meta( $training, 'psz_schedule_kind', true ) );
+} );
