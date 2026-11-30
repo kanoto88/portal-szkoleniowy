@@ -1,7 +1,6 @@
 <?php
 // Proces roboczy testu współbieżności: wp eval-file worker.php <event_id> <operation_key> <start_at_microtime>
 // Czeka do wspólnego momentu startu, wykonuje acquire() i wypisuje "RESULT:<status>".
-declare(strict_types=1);
 
 require_once __DIR__ . '/support.php';
 

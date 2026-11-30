@@ -1,7 +1,7 @@
 <?php
 // Testy integracyjne na prawdziwym WordPressie, WooCommerce i MySQL.
+// Bez declare(strict_types): wp eval-file wykonuje plik przez eval(), co tego nie dopuszcza.
 // Uruchomienie (z katalogu WordPressa): wp eval-file wp-content/plugins/pracownia-portal/tests/integration/run.php
-declare(strict_types=1);
 
 if ( ! defined( 'ABSPATH' ) ) {
 	fwrite( STDERR, "Uruchom przez: wp eval-file\n" );
