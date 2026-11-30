@@ -27,10 +27,14 @@ use RuntimeException;
 final class EventForm {
 
 	/**
-	 * @param array<string,mixed> $in surowe dane formularza
+	 * @param array<string,mixed> $in           surowe dane formularza
+	 * @param bool|null           $wasPublished czy termin był opublikowany przed tym zapisem (null = wg bieżącego statusu).
+	 *                                          Opublikowany termin jest walidowany jak do publikacji i odrzucany w całości,
+	 *                                          żeby zostać w ostatniej poprawnej wersji; nieopublikowany zapisuje się,
+	 *                                          a publikację cofa ContentGuard.
 	 * @return array<string,string>
 	 */
-	public static function save( int $eventId, array $in ): array {
+	public static function save( int $eventId, array $in, ?bool $wasPublished = null ): array {
 		if ( PostTypes::EVENT !== get_post_type( $eventId ) ) {
 			return array( 'event' => 'not_an_event' );
 		}
@@ -79,7 +83,7 @@ final class EventForm {
 			}
 		}
 
-		$sessions = FormInput::sessions( $in['sessions'] ?? array(), $tz );
+		$sessions = self::sessionsWithTimezones( $eventId, FormInput::sessions( $in['sessions'] ?? array(), $tz ), $tz, ! empty( $in['confirm_timezone'] ) );
 		foreach ( $sessions as $i => $s ) {
 			foreach ( EventRules::validateSession( $s ) as $field => $code ) {
 				$e[ "sessions.$i.$field" ] = $code;
@@ -106,6 +110,13 @@ final class EventForm {
 			return $e;
 		}
 
+		// Reguły dotyczące całego terminu sprawdzamy na proponowanych danych przed zapisem (§6).
+		$wasPublished ??= in_array( get_post_status( $eventId ), array( 'publish', 'future' ), true );
+		$e             = self::crossFieldErrors( $eventId, (int) $trainingId, $locationId, $status, (int) $capacity, $sale, $sessions, null !== $price || $productId > 0, $wasPublished );
+		if ( array() !== $e ) {
+			return $e;
+		}
+
 		try {
 			self::persist( $eventId, (int) $trainingId, $locationId, $status, (int) $capacity, $in, $sale, $sessions, $trainers );
 		} catch ( RuntimeException $ex ) {
@@ -121,6 +132,56 @@ final class EventForm {
 			}
 		}
 		return $errors + ContentGuard::enforce( $eventId );
+	}
+
+	/**
+	 * Istniejące sesje zachowują swoją strefę, dopóki edytor jawnie nie potwierdzi przeliczenia
+	 * na strefę sklepu (§8); nowe sesje dostają strefę sklepu.
+	 *
+	 * @param list<array<string,mixed>> $sessions
+	 * @return list<array<string,mixed>>
+	 */
+	private static function sessionsWithTimezones( int $eventId, array $sessions, string $storeTz, bool $confirmChange ): array {
+		if ( $confirmChange ) {
+			return $sessions;
+		}
+		$stored = array();
+		foreach ( SessionRepository::list( $eventId ) as $row ) {
+			$stored[ (int) $row['id'] ] = (string) $row['timezone'];
+		}
+		foreach ( $sessions as $i => $s ) {
+			if ( null !== $s['id'] && isset( $stored[ (int) $s['id'] ] ) ) {
+				$sessions[ $i ]['timezone'] = $stored[ (int) $s['id'] ];
+			}
+		}
+		return $sessions;
+	}
+
+	/**
+	 * @param array<string,?DateTimeImmutable> $sale
+	 * @param list<array<string,mixed>>        $sessions
+	 * @return array<string,string>
+	 */
+	private static function crossFieldErrors( int $eventId, int $trainingId, int|null|false $locationId, string $status, int $capacity, array $sale, array $sessions, bool $hasProduct, bool $publishing ): array {
+		$event = Fields::read( $eventId, Fields::EVENT );
+		$event = array_merge(
+			$event,
+			array(
+				'training_id'    => $trainingId,
+				'location_id'    => is_int( $locationId ) ? $locationId : null,
+				'domain_status'  => $status,
+				'capacity_total' => $capacity,
+				'sale_start_utc' => $sale['sale_start'] ?? null,
+				'sale_end_utc'   => $sale['sale_end'] ?? null,
+			)
+		);
+		if ( $hasProduct && empty( $event['product_id'] ) ) {
+			$event['product_id'] = 1; // produkt powstanie z podanej ceny po zapisie
+		}
+		$training = Fields::read( $trainingId, Fields::TRAINING );
+		$errors   = EventRules::validate( $training, $event, $sessions, $publishing );
+		unset( $errors['training_id'] ); // „szkolenie musi być terminowe” zgłasza ContentGuard przy publikacji
+		return $errors;
 	}
 
 	/**

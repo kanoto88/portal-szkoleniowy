@@ -42,14 +42,14 @@ final class Metaboxes {
 	// ---------------------------------------------------------------- zapis
 
 	public static function save_training( int $postId ): void {
-		self::handle( $postId, PostTypes::TRAINING, static fn( array $in ): array => TrainingForm::save( $postId, $in ) );
+		self::handle( $postId, PostTypes::TRAINING, static fn( array $in, bool $was ): array => TrainingForm::save( $postId, $in, $was ) );
 	}
 
 	public static function save_event( int $postId ): void {
-		self::handle( $postId, PostTypes::EVENT, static fn( array $in ): array => EventForm::save( $postId, $in ) );
+		self::handle( $postId, PostTypes::EVENT, static fn( array $in, bool $was ): array => EventForm::save( $postId, $in, $was ) );
 	}
 
-	/** @param callable(array<string,mixed>): array<string,string> $save */
+	/** @param callable(array<string,mixed>, bool): array<string,string> $save */
 	private static function handle( int $postId, string $type, callable $save ): void {
 		if ( self::$saving || ! isset( $_POST['psz_nonce'] ) ) {
 			return;
@@ -62,9 +62,11 @@ final class Metaboxes {
 			return;
 		}
 		$raw   = isset( $_POST['psz'] ) && is_array( $_POST['psz'] ) ? wp_unslash( $_POST['psz'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- normalizuje FormInput
+		// Status sprzed tego zapisu: opublikowany wpis jest walidowany jak do publikacji i zostaje w ostatniej poprawnej wersji.
+		$was          = in_array( sanitize_key( wp_unslash( (string) ( $_POST['original_post_status'] ?? '' ) ) ), array( 'publish', 'future' ), true );
 		self::$saving = true;
 		try {
-			$errors = $save( $raw );
+			$errors = $save( $raw, $was );
 		} catch ( Throwable $e ) {
 			$errors = array( 'save' => 'save_failed' );
 		} finally {
@@ -176,8 +178,22 @@ final class Metaboxes {
 			echo '</tr>';
 		}
 		echo '</tbody></table>';
+		foreach ( $sessions as $s ) {
+			if ( isset( $s['timezone'] ) && $s['timezone'] !== $tz ) {
+				echo '<p><label><input type="checkbox" name="psz[confirm_timezone]" value="1"> Przelicz istniejące sesje na strefę sklepu (' . esc_html( $tz ) . ') — zmieni to ich czas UTC. Bez zaznaczenia sesje zachowują swoją strefę.</label></p>';
+				break;
+			}
+		}
 
-		$own = TrainerRelations::forEvent( $post->ID );
+		// Edytujemy wyłącznie własne relacje terminu; odziedziczonych nie zamieniamy w nadpisanie przy zwykłym zapisie (§5).
+		$own = TrainerRelations::ownForEvent( $post->ID );
+		if ( array() === $own ) {
+			$names = array();
+			foreach ( TrainerRelations::forEvent( $post->ID ) as $row ) {
+				$names[] = get_the_title( $row['trainer_id'] );
+			}
+			echo '<p><em>Termin dziedziczy prowadzących ze szkolenia: ' . esc_html( array() === $names ? 'brak' : implode( ', ', $names ) ) . '. Wybierz poniżej, aby ustawić własną listę.</em></p>';
+		}
 		self::render_trainers( $own, 'Prowadzący terminu (pusta lista = dziedziczy ze szkolenia)' );
 	}
 

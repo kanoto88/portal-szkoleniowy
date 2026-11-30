@@ -19,6 +19,11 @@ final class TrainerRelations {
 		return self::read( 'psz_training_trainers', 'training_id', $trainingId );
 	}
 
+	/** Wyłącznie własne relacje terminu (bez dziedziczenia); do edycji. */
+	public static function ownForEvent( int $eventId ): array {
+		return self::read( 'psz_event_trainers', 'event_id', $eventId );
+	}
+
 	/** Własna lista terminu, a gdy jej brak: lista szkolenia (§5). */
 	public static function forEvent( int $eventId ): array {
 		$own = self::read( 'psz_event_trainers', 'event_id', $eventId );

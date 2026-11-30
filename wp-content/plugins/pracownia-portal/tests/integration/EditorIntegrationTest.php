@@ -255,3 +255,96 @@ test( 'edytor: metaboxy renderują pola formularza', static function (): void {
 		assert_true( false !== strpos( $t, $needle ), "brak {$needle}" );
 	}
 } );
+
+test( 'P2 Codex §5: zwykły zapis terminu nie zamienia odziedziczonych prowadzących w nadpisanie', static function (): void {
+	ed_tz();
+	wp_set_current_user( 1 );
+	$training = it_training();
+	$t1       = it_post( PostTypes::TRAINER, 'publish', array(), 'Anna' );
+	$t2       = it_post( PostTypes::TRAINER, 'publish', array(), 'Bartek' );
+	TrainerRelations::setForTraining( $training, array( array( 'trainer_id' => $t1, 'role_label' => '' ) ) );
+	$event = it_post( PostTypes::EVENT );
+	assert_same( array(), EventForm::save( $event, ed_event_input( $training ) ) );
+
+	ob_start();
+	Metaboxes::render_event( get_post( $event ) );
+	$html = ob_get_clean();
+	assert_true( false !== strpos( $html, 'dziedziczy prowadzących ze szkolenia: Anna' ), 'odziedziczeni pokazani osobno' );
+	assert_true( false === strpos( $html, 'value="' . $t1 . '" selected' ), 'odziedziczeni nie są w polach edycji' );
+
+	// Zapis z pustymi polami prowadzących (jak z renderu) nie tworzy nadpisania.
+	$_POST = array( 'psz_nonce' => wp_create_nonce( 'psz_save_' . PostTypes::EVENT ), 'psz' => ed_event_input( $training, array( 'price' => '1300', 'trainers' => array( array( 'trainer_id' => '', 'role_label' => '' ) ) ) ) );
+	Metaboxes::save_event( $event );
+	$_POST = array();
+	assert_same( array(), TrainerRelations::ownForEvent( $event ) );
+
+	TrainerRelations::setForTraining( $training, array( array( 'trainer_id' => $t2, 'role_label' => '' ) ) );
+	assert_same( array( $t2 ), array_column( TrainerRelations::forEvent( $event ), 'trainer_id' ), 'zmiana szkolenia nadal propaguje się do terminu' );
+} );
+
+test( 'P2 Codex §8: zmiana strefy sklepu nie przesuwa istniejących sesji bez potwierdzenia', static function (): void {
+	global $wpdb;
+	ed_tz( 'Europe/Warsaw' );
+	$training = it_training();
+	$event    = it_post( PostTypes::EVENT );
+	assert_same( array(), EventForm::save( $event, ed_event_input( $training, array( 'sessions' => array( array( 'starts_local' => '2037-07-10T09:00', 'ends_local' => '2037-07-10T16:00' ) ) ) ) ) );
+	$row = SessionRepository::list( $event )[0];
+	$utc = fn() => $wpdb->get_var( $wpdb->prepare( "SELECT starts_at_utc FROM {$wpdb->prefix}psz_sessions WHERE id = %d", $row['id'] ) );
+	assert_same( '2037-07-10 07:00:00', $utc() );
+
+	ed_tz( 'Europe/London' );
+	$same = array( array( 'id' => (string) $row['id'], 'starts_local' => '2037-07-10T09:00', 'ends_local' => '2037-07-10T16:00' ) );
+	assert_same( array(), EventForm::save( $event, ed_event_input( $training, array( 'price' => '1300', 'sessions' => $same ) ) ) );
+	assert_same( '2037-07-10 07:00:00', $utc(), 'cena zmieniona, sesja nietknięta' );
+	assert_same( 'Europe/Warsaw', SessionRepository::list( $event )[0]['timezone'] );
+
+	assert_same( array(), EventForm::save( $event, ed_event_input( $training, array( 'sessions' => $same, 'confirm_timezone' => '1' ) ) ) );
+	assert_same( '2037-07-10 08:00:00', $utc(), 'po potwierdzeniu przeliczone na strefę sklepu' );
+	assert_same( 'Europe/London', SessionRepository::list( $event )[0]['timezone'] );
+	ed_tz();
+} );
+
+test( 'P2 Codex §6: reguły całego terminu są sprawdzane przed zapisem', static function (): void {
+	ed_tz();
+	$training = it_training();
+	$event    = it_post( PostTypes::EVENT );
+	assert_same( array(), EventForm::save( $event, ed_event_input( $training ) ) );
+
+	$e = EventForm::save( $event, ed_event_input( $training, array( 'capacity_total' => '12', 'sale_start_local' => '2037-03-05T10:00', 'sale_end_local' => '2037-03-01T10:00' ) ) );
+	assert_same( 'must_be_after_sale_start', $e['sale_end_utc'] );
+	assert_same( '', (string) get_post_meta( $event, 'psz_sale_end_utc', true ), 'nic nie zapisano' );
+
+	$single = it_training( array( 'schedule_kind' => 'single_session' ) );
+	$ev2    = it_post( PostTypes::EVENT );
+	$two    = array( array( 'starts_local' => '2037-03-10T09:00', 'ends_local' => '2037-03-10T16:00' ), array( 'starts_local' => '2037-03-11T09:00', 'ends_local' => '2037-03-11T16:00' ) );
+	$e2     = EventForm::save( $ev2, ed_event_input( $single, array( 'sessions' => $two ) ) );
+	assert_same( 'single_session_allows_one', $e2['sessions'] );
+	assert_same( 0, count( SessionRepository::list( $ev2 ) ) );
+} );
+
+test( 'P2 Codex §6: opublikowany termin zostaje w ostatniej poprawnej wersji, nieopublikowany zapisuje się i wraca do wersji roboczej', static function (): void {
+	ed_tz();
+	$training = it_training();
+	$event    = it_post( PostTypes::EVENT );
+	assert_same( array(), EventForm::save( $event, ed_event_input( $training ) ) );
+	wp_update_post( array( 'ID' => $event, 'post_status' => 'publish' ) );
+	assert_same( 'publish', get_post_status( $event ) );
+
+	// Usunięcie wszystkich sesji z opublikowanego terminu jest odrzucone, termin zostaje w sprzedaży.
+	$e = EventForm::save( $event, ed_event_input( $training, array( 'sessions' => array() ) ), true );
+	assert_same( 'at_least_one_scheduled_required', $e['sessions'] );
+	assert_same( 'publish', get_post_status( $event ) );
+	assert_same( 1, count( SessionRepository::list( $event ) ) );
+
+	// Publikacja nowego terminu z brakami: zmiany zostają zapisane, a wpis wraca do wersji roboczej.
+	// Odtwarzamy kliknięcie „Opublikuj”: status jest już publish, gdy zapisuje się metabox.
+	$fresh = it_post( PostTypes::EVENT );
+	remove_action( 'save_post_' . PostTypes::EVENT, array( ContentGuard::class, 'on_save' ), 99 );
+	wp_update_post( array( 'ID' => $fresh, 'post_status' => 'publish' ) );
+	add_action( 'save_post_' . PostTypes::EVENT, array( ContentGuard::class, 'on_save' ), 99, 1 );
+	assert_same( 'publish', get_post_status( $fresh ), 'punkt wyjścia: wpis opublikowany bez walidacji' );
+	$e2    = EventForm::save( $fresh, ed_event_input( $training, array( 'sessions' => array(), 'price' => '' ) ), false );
+	assert_same( 'draft', get_post_status( $fresh ) );
+	assert_same( '12', (string) get_post_meta( $fresh, 'psz_capacity_total', true ), 'edycje nie przepadły' );
+	assert_true( isset( $e2['sessions'] ) || isset( $e2['product_id'] ), 'powód cofnięcia zgłoszony' );
+} );

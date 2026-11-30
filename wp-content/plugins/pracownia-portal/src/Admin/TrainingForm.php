@@ -27,9 +27,11 @@ final class TrainingForm {
 
 	/**
 	 * @param array<string,mixed> $in
+	 * @param bool|null           $wasPublished czy szkolenie było opublikowane przed zapisem (null = wg bieżącego statusu);
+	 *                                          opublikowane jest walidowane jak do publikacji i odrzucane w całości.
 	 * @return array<string,string>
 	 */
-	public static function save( int $trainingId, array $in ): array {
+	public static function save( int $trainingId, array $in, ?bool $wasPublished = null ): array {
 		if ( PostTypes::TRAINING !== get_post_type( $trainingId ) ) {
 			return array( 'training' => 'not_a_training' );
 		}
@@ -70,7 +72,11 @@ final class TrainingForm {
 		}
 
 		// Reguły domenowe sprawdzamy na proponowanych wartościach przed zapisem czegokolwiek.
-		foreach ( TrainingRules::validate( $values, false ) as $field => $code ) {
+		$wasPublished ??= in_array( get_post_status( $trainingId ), array( 'publish', 'future' ), true );
+		// Produkt kursu nie jest polem formularza; do walidacji bierzemy zapisany albo taki, który powstanie z ceny.
+		$existing = (int) get_post_meta( $trainingId, Fields::PREFIX . 'course_product_id', true );
+		$forRules = $values + array( 'course_product_id' => $existing > 0 ? $existing : ( null !== $price ? 1 : null ) );
+		foreach ( TrainingRules::validate( $forRules, $wasPublished ) as $field => $code ) {
 			$e[ $field ] = $code;
 		}
 		if ( array() !== $e ) {
