@@ -59,15 +59,29 @@ final class WooStockGateway implements StockGateway {
 		return $this->change( $eventId, $quantity, 'increase' );
 	}
 
+	/**
+	 * `wc_update_product_stock()` zwraca policzony stan i nie zgłasza błędu nieudanego UPDATE-u, więc sam wynik
+	 * nie potwierdza zmiany. Pod blokadą terminu porównujemy stan zapisany w bazie przed i po operacji:
+	 * stan bez zmiany oznacza, że mutacja nie została utrwalona, i kończy operację wyjątkiem (serwis zostawia
+	 * wtedy zdarzenie do uzgodnienia zamiast raportować sukces). Zbieg okoliczności, w którym równoległa operacja
+	 * WooCommerce dokładnie zniweluje naszą zmianę w tej samej chwili, daje fałszywy alarm, nie fałszywy sukces.
+	 */
 	private function change( int $eventId, int $quantity, string $operation ): int {
 		$product = wc_get_product( $this->productId( $eventId ) );
 		if ( ! $product ) {
 			throw new \RuntimeException( "Brak produktu terminu {$eventId}." );
 		}
-		$new = wc_update_product_stock( $product, $quantity, $operation );
+
+		$before = $this->productStock( $eventId );
+		$new    = wc_update_product_stock( $product, $quantity, $operation );
 		if ( false === $new || null === $new ) {
 			throw new \RuntimeException( "wc_update_product_stock({$operation}) nie zwróciło nowego stanu." );
 		}
-		return (int) $new;
+
+		$after = $this->productStock( $eventId );
+		if ( $after === $before ) {
+			throw new \RuntimeException( "wc_update_product_stock({$operation}) nie zmieniło stanu zapisanego w bazie (stan {$before})." );
+		}
+		return $after;
 	}
 }

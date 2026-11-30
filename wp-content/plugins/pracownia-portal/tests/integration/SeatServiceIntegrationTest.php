@@ -227,3 +227,38 @@ test( 'transakcja: nieudany COMMIT rzuca wyjątek i niczego nie zapisuje (P2 Cod
 	assert_same( 0, it_count( 'psz_registrations', "event_id = {$pid}" ), 'zapis nie został zatwierdzony' );
 	assert_same( 0, it_count( 'psz_seat_cycles', "event_id = {$pid}" ), 'cykl nie został zatwierdzony' );
 } );
+
+/** Połączenie, w którym UPDATE stanu (`_stock`) zawodzi po cichu: symulacja awarii zapisu stanu. */
+final class FailStockUpdateWpdb extends wpdb {
+	public int $blocked = 0;
+
+	public function query( $query ) {
+		if ( is_string( $query ) && false !== stripos( $query, 'UPDATE' ) && false !== strpos( $query, '_stock' ) && false === strpos( $query, '_stock_status' ) ) {
+			++$this->blocked;
+			$this->last_error = 'symulowana awaria UPDATE stanu';
+			return false;
+		}
+		return parent::query( $query );
+	}
+}
+
+test( 'stan WooCommerce: nieutrwalona zmiana stanu rzuca wyjątek, serwis zostawia zdarzenie started (P2 Codexa)', static function (): void {
+	global $wpdb;
+	$pid     = it_make_product( 5 );
+	$real    = $wpdb;
+	$failing = new FailStockUpdateWpdb( DB_USER, DB_PASSWORD, DB_NAME, DB_HOST );
+	$failing->set_prefix( $real->base_prefix );
+
+	$GLOBALS['wpdb'] = $failing;
+	try {
+		$result = it_service()->acquire( $pid, 'it-stock-fail', it_registration() );
+	} finally {
+		$GLOBALS['wpdb'] = $real;
+	}
+
+	assert_true( $failing->blocked > 0, 'test nie zablokował żadnego UPDATE-u stanu: zły wzorzec zapytania' );
+	assert_same( SeatResult::NEEDS_RECONCILIATION, $result->status, 'stan nieutrwalony, więc brak sukcesu' );
+	assert_same( 5, it_stock( $pid ), 'stan w bazie bez zmiany' );
+	assert_same( 0, it_count( 'psz_registrations', "event_id = {$pid}" ), 'zapis nie powstał' );
+	assert_same( 'started', $real->get_var( $real->prepare( "SELECT status FROM {$real->prefix}psz_events WHERE idempotency_key = %s", 'seat.acquire:it-stock-fail' ) ) );
+} );
