@@ -1,0 +1,154 @@
+<?php
+/**
+ * Zapis formularza terminu: pola, sesje, prowadzący i produkt. Punkt 2 §5, §6, §8, §9.
+ *
+ * Najpierw waliduje całość i dopiero potem zapisuje, więc błąd w polu nie zostawia terminu
+ * częściowo zmienionego. Zwraca kody błędów (pusta lista = zapisano). Uprawnienia i nonce
+ * sprawdza wywołujący (metabox); ta klasa nie czyta `$_POST`.
+ */
+
+declare(strict_types=1);
+
+namespace Pracownia\Portal\Admin;
+
+use DateTimeImmutable;
+use DateTimeZone;
+use Pracownia\Portal\Content\ContentGuard;
+use Pracownia\Portal\Content\Fields;
+use Pracownia\Portal\Content\PostTypes;
+use Pracownia\Portal\Content\ProductService;
+use Pracownia\Portal\Content\SessionRepository;
+use Pracownia\Portal\Content\TrainerRelations;
+use Pracownia\Portal\Domain\EventRules;
+use Pracownia\Portal\Domain\StoreTimezone;
+use Pracownia\Portal\Seat\Wp\MysqlEventLock;
+use RuntimeException;
+
+final class EventForm {
+
+	/**
+	 * @param array<string,mixed> $in surowe dane formularza
+	 * @return array<string,string>
+	 */
+	public static function save( int $eventId, array $in ): array {
+		if ( PostTypes::EVENT !== get_post_type( $eventId ) ) {
+			return array( 'event' => 'not_an_event' );
+		}
+		$tz = wp_timezone_string();
+		if ( ! StoreTimezone::isIana( $tz ) ) {
+			return array( 'timezone' => 'store_timezone_must_be_iana' );
+		}
+
+		$e = array();
+
+		$trainingId = FormInput::int( $in['training_id'] ?? null );
+		if ( ! is_int( $trainingId ) || PostTypes::TRAINING !== get_post_type( $trainingId ) ) {
+			$e['training_id'] = 'training_required';
+		}
+		$locationId = FormInput::int( $in['location_id'] ?? null );
+		if ( false === $locationId || ( is_int( $locationId ) && $locationId > 0 && PostTypes::LOCATION !== get_post_type( $locationId ) ) ) {
+			$e['location_id'] = 'invalid';
+		}
+		$status = FormInput::text( $in['domain_status'] ?? 'normal', 16 );
+		if ( ! in_array( $status, EventRules::DOMAIN_STATUSES, true ) ) {
+			$e['domain_status'] = 'invalid';
+		}
+		$capacity = FormInput::int( $in['capacity_total'] ?? null );
+		if ( ! is_int( $capacity ) || $capacity < 1 ) {
+			$e['capacity_total'] = 'positive_integer_required';
+		}
+		$price = FormInput::price( $in['price'] ?? null );
+		if ( false === $price ) {
+			$e['price'] = 'invalid_price';
+		}
+
+		$sale = array();
+		foreach ( array( 'sale_start', 'sale_end' ) as $k ) {
+			$local = FormInput::localDateTime( $in[ $k . '_local' ] ?? null );
+			if ( false === $local ) {
+				$e[ $k . '_utc' ] = 'invalid_local_time';
+			} elseif ( null === $local ) {
+				$sale[ $k ] = null;
+			} else {
+				$r = StoreTimezone::localToUtc( $local, $tz );
+				if ( null !== $r['error'] ) {
+					$e[ $k . '_utc' ] = $r['error'];
+				} else {
+					$sale[ $k ] = $r['utc'];
+				}
+			}
+		}
+
+		$sessions = FormInput::sessions( $in['sessions'] ?? array(), $tz );
+		foreach ( $sessions as $i => $s ) {
+			foreach ( EventRules::validateSession( $s ) as $field => $code ) {
+				$e[ "sessions.$i.$field" ] = $code;
+			}
+			if ( null !== $s['location_id'] && PostTypes::LOCATION !== get_post_type( $s['location_id'] ) ) {
+				$e[ "sessions.$i.location_id" ] = 'invalid';
+			}
+		}
+
+		$trainers = FormInput::trainers( $in['trainers'] ?? array() );
+		foreach ( $trainers as $t ) {
+			if ( PostTypes::TRAINER !== get_post_type( $t['trainer_id'] ) ) {
+				$e['trainers'] = 'not_a_trainer';
+			}
+		}
+
+		// Stan zmienia wyłącznie serwis miejsc (§12): pojemności istniejącego produktu nie edytujemy tutaj.
+		$productId = (int) get_post_meta( $eventId, Fields::PREFIX . 'product_id', true );
+		if ( $productId > 0 && is_int( $capacity ) && $capacity !== (int) get_post_meta( $eventId, Fields::PREFIX . 'capacity_total', true ) ) {
+			$e['capacity_total'] = 'capacity_locked_after_product';
+		}
+
+		if ( array() !== $e ) {
+			return $e;
+		}
+
+		try {
+			self::persist( $eventId, (int) $trainingId, $locationId, $status, (int) $capacity, $in, $sale, $sessions, $trainers );
+		} catch ( RuntimeException $ex ) {
+			return array( 'save' => 'save_failed' );
+		}
+
+		$errors = array();
+		if ( null !== $price ) {
+			try {
+				( new ProductService( new MysqlEventLock( 5 ) ) )->ensureForEvent( $eventId, $price );
+			} catch ( RuntimeException $ex ) {
+				$errors['product'] = 'product_failed';
+			}
+		}
+		return $errors + ContentGuard::enforce( $eventId );
+	}
+
+	/**
+	 * @param array<string,mixed>                $in
+	 * @param array<string,?DateTimeImmutable>   $sale
+	 * @param list<array<string,mixed>>          $sessions
+	 * @param list<array<string,mixed>>          $trainers
+	 */
+	private static function persist( int $eventId, int $trainingId, int|null|false $locationId, string $status, int $capacity, array $in, array $sale, array $sessions, array $trainers ): void {
+		self::set( $eventId, 'training_id', $trainingId );
+		self::set( $eventId, 'location_id', is_int( $locationId ) && $locationId > 0 ? $locationId : null );
+		self::set( $eventId, 'domain_status', $status );
+		self::set( $eventId, 'capacity_total', $capacity );
+		$label = FormInput::text( $in['invoice_label'] ?? '' );
+		self::set( $eventId, 'invoice_label', '' === $label ? null : $label );
+		foreach ( array( 'sale_start' => 'sale_start_utc', 'sale_end' => 'sale_end_utc' ) as $k => $meta ) {
+			$dt = $sale[ $k ] ?? null;
+			self::set( $eventId, $meta, $dt instanceof DateTimeImmutable ? $dt->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' ) : null );
+		}
+		SessionRepository::sync( $eventId, $sessions );
+		TrainerRelations::setForEvent( $eventId, $trainers );
+	}
+
+	private static function set( int $postId, string $field, mixed $value ): void {
+		if ( null === $value ) {
+			delete_post_meta( $postId, Fields::PREFIX . $field );
+		} else {
+			update_post_meta( $postId, Fields::PREFIX . $field, $value );
+		}
+	}
+}

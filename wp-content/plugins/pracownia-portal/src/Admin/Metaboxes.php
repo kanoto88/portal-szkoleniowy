@@ -1,0 +1,257 @@
+<?php
+/**
+ * Metaboxy edytora szkolenia i terminu. Cienka warstwa: renderuje pola, sprawdza nonce i uprawnienia,
+ * a zapis oddaje do TrainingForm / EventForm, które mają testy.
+ *
+ * Sesje i prowadzących edytuje się w stałej liczbie wierszy (istniejące + puste); kolejne puste
+ * wiersze pojawiają się po zapisie. Raty (§16.2) mają osobny krok.
+ */
+
+declare(strict_types=1);
+
+namespace Pracownia\Portal\Admin;
+
+use DateTimeImmutable;
+use DateTimeZone;
+use Pracownia\Portal\Content\ContentGuard;
+use Pracownia\Portal\Content\Fields;
+use Pracownia\Portal\Content\PostTypes;
+use Pracownia\Portal\Content\SessionRepository;
+use Pracownia\Portal\Content\TrainerRelations;
+use Throwable;
+
+final class Metaboxes {
+
+	public const FORM_ERRORS_META = '_psz_form_errors';
+	private const EXTRA_ROWS      = 3;
+
+	private static bool $saving = false;
+
+	public static function register(): void {
+		add_action( 'add_meta_boxes', array( self::class, 'add' ) );
+		add_action( 'save_post_' . PostTypes::TRAINING, array( self::class, 'save_training' ), 10, 1 );
+		add_action( 'save_post_' . PostTypes::EVENT, array( self::class, 'save_event' ), 10, 1 );
+		add_action( 'admin_notices', array( self::class, 'notices' ) );
+	}
+
+	public static function add(): void {
+		add_meta_box( 'psz_training_box', 'Ustawienia szkolenia', array( self::class, 'render_training' ), PostTypes::TRAINING, 'normal', 'high' );
+		add_meta_box( 'psz_event_box', 'Ustawienia terminu', array( self::class, 'render_event' ), PostTypes::EVENT, 'normal', 'high' );
+	}
+
+	// ---------------------------------------------------------------- zapis
+
+	public static function save_training( int $postId ): void {
+		self::handle( $postId, PostTypes::TRAINING, static fn( array $in ): array => TrainingForm::save( $postId, $in ) );
+	}
+
+	public static function save_event( int $postId ): void {
+		self::handle( $postId, PostTypes::EVENT, static fn( array $in ): array => EventForm::save( $postId, $in ) );
+	}
+
+	/** @param callable(array<string,mixed>): array<string,string> $save */
+	private static function handle( int $postId, string $type, callable $save ): void {
+		if ( self::$saving || ! isset( $_POST['psz_nonce'] ) ) {
+			return;
+		}
+		$nonce = sanitize_text_field( wp_unslash( (string) $_POST['psz_nonce'] ) );
+		if ( ! wp_verify_nonce( $nonce, 'psz_save_' . $type ) || wp_is_post_autosave( $postId ) || wp_is_post_revision( $postId ) ) {
+			return;
+		}
+		if ( ! current_user_can( 'edit_post', $postId ) ) {
+			return;
+		}
+		$raw   = isset( $_POST['psz'] ) && is_array( $_POST['psz'] ) ? wp_unslash( $_POST['psz'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- normalizuje FormInput
+		self::$saving = true;
+		try {
+			$errors = $save( $raw );
+		} catch ( Throwable $e ) {
+			$errors = array( 'save' => 'save_failed' );
+		} finally {
+			self::$saving = false;
+		}
+		if ( array() === $errors ) {
+			delete_post_meta( $postId, self::FORM_ERRORS_META );
+		} else {
+			update_post_meta( $postId, self::FORM_ERRORS_META, wp_json_encode( $errors ) );
+		}
+	}
+
+	public static function notices(): void {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || ! in_array( $screen->post_type, array( PostTypes::TRAINING, PostTypes::EVENT ), true ) ) {
+			return;
+		}
+		$postId = isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( $postId < 1 ) {
+			return;
+		}
+		$errors = array();
+		foreach ( array( self::FORM_ERRORS_META, ContentGuard::ERRORS_META ) as $key ) {
+			$decoded = json_decode( (string) get_post_meta( $postId, $key, true ), true );
+			if ( is_array( $decoded ) ) {
+				$errors += $decoded;
+			}
+		}
+		if ( array() === $errors ) {
+			return;
+		}
+		echo '<div class="notice notice-error"><p><strong>Zapis wymaga poprawek:</strong></p><ul style="list-style:disc;margin-left:20px">';
+		foreach ( $errors as $field => $code ) {
+			echo '<li>' . esc_html( ErrorMessages::label( (string) $field, (string) $code ) ) . '</li>';
+		}
+		echo '</ul></div>';
+	}
+
+	// ------------------------------------------------------------- render
+
+	public static function render_training( \WP_Post $post ): void {
+		$f = Fields::read( $post->ID, Fields::TRAINING );
+		wp_nonce_field( 'psz_save_' . PostTypes::TRAINING, 'psz_nonce' );
+
+		echo '<h4>Model realizacji</h4><table class="form-table"><tbody>';
+		self::row( 'Model realizacji', self::select( 'delivery_model', array( '' => '—', 'scheduled' => 'Terminowe', 'self_paced' => 'Kurs samodzielny' ), (string) $f['delivery_model'] ) );
+		self::row( 'Rodzaj harmonogramu (terminowe)', self::select( 'schedule_kind', array( '' => '—', 'single_session' => 'Jedna sesja', 'short_program' => 'Program krótki (2 dni)', 'long_program' => 'Program długi (raty możliwe)' ), (string) $f['schedule_kind'] ) );
+		self::row( 'Cena kursu (kurs samodzielny)', self::input( 'course_price', self::productPrice( (int) $f['course_product_id'] ), 'text' ) . ( $f['course_product_id'] ? ' <em>produkt #' . (int) $f['course_product_id'] . '</em>' : '' ) );
+		self::row( 'Etykieta dokumentowa kursu', self::input( 'course_invoice_label', (string) $f['course_invoice_label'], 'text' ) );
+		echo '</tbody></table><h4>Dostęp do kursu</h4><table class="form-table"><tbody>';
+		self::row( 'Czas dostępu', self::select( 'access_duration_mode', array( '' => '—', 'fixed' => 'Określony', 'indefinite' => 'Bezterminowo' ), (string) $f['access_duration_mode'] ) );
+		self::row( 'Wartość i jednostka', self::input( 'access_duration_value', (string) $f['access_duration_value'], 'number' ) . ' ' . self::select( 'access_duration_unit', array( '' => '—', 'day' => 'dni', 'month' => 'miesiące', 'year' => 'lata' ), (string) $f['access_duration_unit'] ) );
+		echo '</tbody></table><h4>Ukończenie</h4><table class="form-table"><tbody>';
+		self::row( 'Reguła ukończenia', self::select( 'completion_rule', array( '' => '—', 'all_required' => 'Wszystkie wymagane', 'percentage' => 'Procent obecności' ), (string) $f['completion_rule'] ) );
+		self::row( 'Próg (%)', self::input( 'completion_threshold', (string) $f['completion_threshold'], 'number' ) );
+		self::row( 'Minimalna liczba sesji', self::input( 'min_attended_sessions', (string) $f['min_attended_sessions'], 'number' ) );
+		self::row( 'Usprawiedliwione', self::select( 'excused_policy', array( 'count_as_absent' => 'Liczy się jako nieobecność', 'count_as_present' => 'Liczy się jako obecność', 'exclude' => 'Wyłącz z liczenia (tylko procent)' ), (string) ( $f['excused_policy'] ?? 'count_as_absent' ) ) );
+		self::row( 'Tytuł dokumentu ukończenia', self::input( 'certificate_label', (string) $f['certificate_label'], 'text' ) );
+		echo '</tbody></table><h4>Treść</h4><table class="form-table"><tbody>';
+		foreach ( array( 'program' => 'Program', 'goals' => 'Cele', 'requirements' => 'Wymagania' ) as $k => $label ) {
+			self::row( $label, '<textarea class="large-text" rows="4" name="psz[' . esc_attr( $k ) . ']">' . esc_textarea( (string) $f[ $k ] ) . '</textarea>' );
+		}
+		echo '</tbody></table>';
+		self::render_trainers( TrainerRelations::forTraining( $post->ID ), 'Domyślni prowadzący' );
+	}
+
+	public static function render_event( \WP_Post $post ): void {
+		$f  = Fields::read( $post->ID, Fields::EVENT );
+		$tz = wp_timezone_string();
+		wp_nonce_field( 'psz_save_' . PostTypes::EVENT, 'psz_nonce' );
+
+		$trainings = array( '' => '—' );
+		foreach ( self::posts( PostTypes::TRAINING ) as $t ) {
+			if ( 'scheduled' === get_post_meta( $t->ID, Fields::PREFIX . 'delivery_model', true ) ) {
+				$trainings[ (string) $t->ID ] = $t->post_title;
+			}
+		}
+		$locations = array( '' => '—' );
+		foreach ( self::posts( PostTypes::LOCATION ) as $l ) {
+			$locations[ (string) $l->ID ] = $l->post_title;
+		}
+		$locked = (int) $f['product_id'] > 0;
+
+		echo '<p>Czas wpisujesz w strefie sklepu: <strong>' . esc_html( $tz ) . '</strong>.</p><table class="form-table"><tbody>';
+		self::row( 'Szkolenie', self::select( 'training_id', $trainings, (string) $f['training_id'] ) );
+		self::row( 'Lokalizacja', self::select( 'location_id', $locations, (string) $f['location_id'] ) );
+		self::row( 'Status terminu', self::select( 'domain_status', array( 'normal' => 'Normalny', 'postponed' => 'Przełożony', 'cancelled' => 'Odwołany' ), (string) ( $f['domain_status'] ?? 'normal' ) ) );
+		self::row( 'Liczba miejsc', self::input( 'capacity_total', (string) $f['capacity_total'], 'number', $locked ? 'readonly' : '' ) . ( $locked ? ' <em>zablokowana po utworzeniu produktu</em>' : '' ) );
+		self::row( 'Cena (PLN)', self::input( 'price', self::productPrice( (int) $f['product_id'] ), 'text' ) . ( $locked ? ' <em>produkt #' . (int) $f['product_id'] . '</em>' : ' <em>zapis z ceną tworzy ukryty produkt</em>' ) );
+		self::row( 'Etykieta dokumentowa', self::input( 'invoice_label', (string) $f['invoice_label'], 'text' ) );
+		self::row( 'Początek sprzedaży', self::input( 'sale_start_local', self::toLocal( $f['sale_start_utc'], $tz ), 'datetime-local' ) );
+		self::row( 'Koniec sprzedaży', self::input( 'sale_end_local', self::toLocal( $f['sale_end_utc'], $tz ), 'datetime-local' ) );
+		echo '</tbody></table><h4>Sesje</h4>';
+
+		$sessions = SessionRepository::list( $post->ID );
+		for ( $i = 0; $i < self::EXTRA_ROWS; $i++ ) {
+			$sessions[] = array();
+		}
+		echo '<table class="widefat"><thead><tr><th>Początek</th><th>Koniec</th><th>Status</th><th>Wymagana</th><th>Lokalizacja (wyjątek)</th><th>Usuń</th></tr></thead><tbody>';
+		foreach ( $sessions as $i => $s ) {
+			$n = 'sessions][' . $i . '][';
+			echo '<tr>';
+			echo '<td>' . self::rawInput( 'psz[' . $n . 'starts_local]', self::dbLocal( $s['starts_local'] ?? '' ), 'datetime-local' ) . self::hiddenId( $n, $s ) . '</td>';
+			echo '<td>' . self::rawInput( 'psz[' . $n . 'ends_local]', self::dbLocal( $s['ends_local'] ?? '' ), 'datetime-local' ) . '</td>';
+			echo '<td>' . self::rawSelect( 'psz[' . $n . 'session_status]', array( 'scheduled' => 'Zaplanowana', 'cancelled' => 'Odwołana' ), (string) ( $s['session_status'] ?? 'scheduled' ) ) . '</td>';
+			echo '<td>' . self::rawSelect( 'psz[' . $n . 'is_required]', array( '1' => 'tak', '0' => 'nie' ), isset( $s['is_required'] ) ? (string) (int) $s['is_required'] : '1' ) . '</td>';
+			echo '<td>' . self::rawSelect( 'psz[' . $n . 'location_id]', $locations, (string) ( $s['location_id'] ?? '' ) ) . '</td>';
+			echo '<td>' . ( isset( $s['id'] ) ? '<input type="checkbox" name="psz[' . esc_attr( $n ) . 'delete]" value="1">' : '' ) . '</td>';
+			echo '</tr>';
+		}
+		echo '</tbody></table>';
+
+		$own = TrainerRelations::forEvent( $post->ID );
+		self::render_trainers( $own, 'Prowadzący terminu (pusta lista = dziedziczy ze szkolenia)' );
+	}
+
+	/** @param list<array{trainer_id:int, sort_order:int, role_label:?string}> $current */
+	private static function render_trainers( array $current, string $title ): void {
+		$options = array( '' => '—' );
+		foreach ( self::posts( PostTypes::TRAINER ) as $t ) {
+			$options[ (string) $t->ID ] = $t->post_title;
+		}
+		for ( $i = 0; $i < self::EXTRA_ROWS; $i++ ) {
+			$current[] = array( 'trainer_id' => 0, 'sort_order' => 0, 'role_label' => null );
+		}
+		echo '<h4>' . esc_html( $title ) . '</h4><table class="widefat"><thead><tr><th>Prowadzący</th><th>Rola</th></tr></thead><tbody>';
+		foreach ( $current as $i => $row ) {
+			echo '<tr><td>' . self::rawSelect( 'psz[trainers][' . $i . '][trainer_id]', $options, $row['trainer_id'] ? (string) $row['trainer_id'] : '' ) . '</td>';
+			echo '<td>' . self::rawInput( 'psz[trainers][' . $i . '][role_label]', (string) ( $row['role_label'] ?? '' ), 'text' ) . '</td></tr>';
+		}
+		echo '</tbody></table>';
+	}
+
+	// ------------------------------------------------------------- pomocnicze
+
+	/** @return list<\WP_Post> */
+	private static function posts( string $type ): array {
+		return get_posts( array( 'post_type' => $type, 'post_status' => array( 'publish', 'draft', 'private', 'pending', \Pracownia\Portal\Content\LifecycleGuard::ARCHIVED ), 'posts_per_page' => 500, 'orderby' => 'title', 'order' => 'ASC' ) );
+	}
+
+	private static function productPrice( int $productId ): string {
+		if ( $productId < 1 || ! function_exists( 'wc_get_product' ) ) {
+			return '';
+		}
+		$p = wc_get_product( $productId );
+		return $p ? (string) $p->get_regular_price() : '';
+	}
+
+	private static function toLocal( mixed $utc, string $tz ): string {
+		if ( ! $utc instanceof DateTimeImmutable ) {
+			return '';
+		}
+		return $utc->setTimezone( new DateTimeZone( $tz ) )->format( 'Y-m-d\TH:i' );
+	}
+
+	private static function dbLocal( mixed $dbValue ): string {
+		return '' === (string) $dbValue ? '' : str_replace( ' ', 'T', substr( (string) $dbValue, 0, 16 ) );
+	}
+
+	/** @param array<string,mixed> $s */
+	private static function hiddenId( string $n, array $s ): string {
+		return isset( $s['id'] ) ? '<input type="hidden" name="psz[' . esc_attr( $n ) . 'id]" value="' . (int) $s['id'] . '">' : '';
+	}
+
+	private static function row( string $label, string $control ): void {
+		echo '<tr><th scope="row">' . esc_html( $label ) . '</th><td>' . $control . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- kontrolki budują input()/select()
+	}
+
+	private static function input( string $field, string $value, string $type, string $extra = '' ): string {
+		return self::rawInput( 'psz[' . $field . ']', $value, $type, $extra );
+	}
+
+	private static function rawInput( string $name, string $value, string $type, string $extra = '' ): string {
+		return '<input type="' . esc_attr( $type ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( $value ) . '" class="regular-text" ' . ( 'readonly' === $extra ? 'readonly' : '' ) . '>';
+	}
+
+	/** @param array<string,string> $options */
+	private static function select( string $field, array $options, string $selected ): string {
+		return self::rawSelect( 'psz[' . $field . ']', $options, $selected );
+	}
+
+	/** @param array<string,string> $options */
+	private static function rawSelect( string $name, array $options, string $selected ): string {
+		$html = '<select name="' . esc_attr( $name ) . '">';
+		foreach ( $options as $value => $label ) {
+			$html .= '<option value="' . esc_attr( (string) $value ) . '"' . selected( (string) $value, $selected, false ) . '>' . esc_html( $label ) . '</option>';
+		}
+		return $html . '</select>';
+	}
+}

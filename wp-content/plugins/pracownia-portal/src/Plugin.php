@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pracownia\Portal;
 
+use Pracownia\Portal\Admin\Metaboxes;
 use Pracownia\Portal\Content\CatalogGuard;
 use Pracownia\Portal\Content\ContentGuard;
 use Pracownia\Portal\Content\Fields;
@@ -24,6 +25,9 @@ final class Plugin {
 		LifecycleGuard::register();
 		ModelChangeGuard::register();
 		PurchaseGuard::register();
+		if ( is_admin() ) {
+			Metaboxes::register();
+		}
 		// Kolejne moduły domenowe rejestrujemy tutaj, każdy w osobnym kroku.
 	}
 }

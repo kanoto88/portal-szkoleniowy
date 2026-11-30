@@ -46,7 +46,7 @@ final class ProductService {
 			$label = (string) get_post_meta( $eventId, Fields::PREFIX . 'invoice_label', true );
 			$name  = '' !== $label ? $label : get_the_title( $eventId );
 			if ( $existing > 0 ) {
-				$this->syncName( $existing, $name );
+				$this->syncDetails( $existing, $name, $price );
 				return $existing;
 			}
 
@@ -84,7 +84,7 @@ final class ProductService {
 			$label = (string) get_post_meta( $trainingId, Fields::PREFIX . 'course_invoice_label', true );
 			$name  = '' !== $label ? $label : get_the_title( $trainingId );
 			if ( $existing > 0 ) {
-				$this->syncName( $existing, $name );
+				$this->syncDetails( $existing, $name, $price );
 				return $existing;
 			}
 			$product = $this->newProduct( $name, $price );
@@ -100,13 +100,24 @@ final class ProductService {
 	}
 
 	/**
-	 * Nazwa dla nowych zakupów podąża za etykietą dokumentową (§6). Zmieniamy wyłącznie nazwę:
-	 * stan i cena zostają, a pozycje istniejących zamówień mają własną kopię nazwy.
+	 * Nazwa i cena dla nowych zakupów podążają za terminem (§6, §9). Zmieniamy wyłącznie te dwa pola:
+	 * stan zostaje, a pozycje istniejących zamówień mają własną kopię nazwy i ceny.
 	 */
-	private function syncName( int $productId, string $name ): void {
+	private function syncDetails( int $productId, string $name, string $price ): void {
 		$product = wc_get_product( $productId );
-		if ( $product && $product->get_name() !== $name ) {
+		if ( ! $product ) {
+			throw new RuntimeException( 'Powiązany produkt nie istnieje.' );
+		}
+		$changed = false;
+		if ( $product->get_name() !== $name ) {
 			$product->set_name( $name );
+			$changed = true;
+		}
+		if ( abs( (float) $product->get_regular_price() - (float) $price ) >= 0.005 ) {
+			$product->set_regular_price( $price );
+			$changed = true;
+		}
+		if ( $changed ) {
 			$this->save( $product );
 		}
 	}
