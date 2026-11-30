@@ -49,3 +49,15 @@ test( 'schemat: indeks terminów nie przechowuje stanu sprzedaży ani liczby mie
 	assert_true( false === stripos( $sql['psz_event_index'], 'sale_state' ) );
 	assert_true( false === stripos( $sql['psz_event_index'], 'seats' ) );
 } );
+
+test( 'schemat: columnNames zwraca kolumny bez kluczy (używane do weryfikacji po dbDelta)', static function () use ( $sql ): void {
+	$cols = Schema::columnNames( $sql['psz_seat_cycles'] );
+	assert_true( in_array( 'active_registration_id', $cols, true ) );
+	assert_true( in_array( 'id', $cols, true ) );
+	assert_true( ! in_array( 'PRIMARY', $cols, true ) );
+	assert_same( 11, count( $cols ) );
+
+	foreach ( $sql as $name => $stmt ) {
+		assert_true( count( Schema::columnNames( $stmt ) ) >= 8, "{$name}: parser powinien znaleźć kolumny" );
+	}
+} );

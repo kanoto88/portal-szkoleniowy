@@ -157,4 +157,19 @@ final class Schema {
 ) {$c};",
 		);
 	}
+
+	/**
+	 * Nazwy kolumn z instrukcji CREATE TABLE (do weryfikacji po dbDelta).
+	 *
+	 * @return list<string>
+	 */
+	public static function columnNames( string $createSql ): array {
+		$columns = array();
+		foreach ( explode( "\n", $createSql ) as $line ) {
+			if ( 1 === preg_match( '/^  ([a-z_]+) [A-Z]+/', $line, $m ) && ! in_array( $m[1], array( 'PRIMARY', 'UNIQUE', 'KEY' ), true ) ) {
+				$columns[] = $m[1];
+			}
+		}
+		return $columns;
+	}
 }
