@@ -457,3 +457,23 @@ test( 'P2 Codex: nieudany zapis pól w REST nie zostawia opublikowanego, niepopr
 	assert_same( 'long_program', get_post_meta( $training, 'psz_schedule_kind', true ), 'zmiana modelu odrzucona' );
 	assert_same( 'draft', get_post_status( $training ), 'szkolenie z błędną regułą ukończenia nie zostaje opublikowane' );
 } );
+
+test( 'P2 Codex §6, §9: zmiana etykiety dokumentowej odświeża nazwę produktu bez ruszania stanu', static function (): void {
+	$training = it_training();
+	$event    = it_post( PostTypes::EVENT, 'draft', array( 'training_id' => $training, 'capacity_total' => 6, 'invoice_label' => 'Stara nazwa' ) );
+	$svc      = it_products();
+	$pid      = $svc->ensureForEvent( $event, '100' );
+	assert_same( 'done', it_service()->acquire( $pid, 'lbl-1', it_registration( 'lbl@example.com' ) )->status );
+	assert_same( 5, it_stock( $pid ) );
+
+	update_post_meta( $event, 'psz_invoice_label', 'Nowa nazwa' );
+	assert_same( $pid, $svc->ensureForEvent( $event, '100' ) );
+	assert_same( 'Nowa nazwa', wc_get_product( $pid )->get_name() );
+	assert_same( 5, it_stock( $pid ), 'stan bez zmian' );
+
+	$course = it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'self_paced', 'access_duration_mode' => 'indefinite', 'course_invoice_label' => 'Kurs A' ) );
+	$cid    = $svc->ensureForCourse( $course, '50' );
+	update_post_meta( $course, 'psz_course_invoice_label', 'Kurs B' );
+	$svc->ensureForCourse( $course, '50' );
+	assert_same( 'Kurs B', wc_get_product( $cid )->get_name() );
+} );

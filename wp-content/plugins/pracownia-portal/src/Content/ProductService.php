@@ -43,11 +43,12 @@ final class ProductService {
 		}
 		try {
 			$existing = $this->existing( $eventId, self::EVENT_LINK, Fields::PREFIX . 'product_id' );
-			if ( $existing > 0 ) {
-				return $existing;
-			}
 			$label = (string) get_post_meta( $eventId, Fields::PREFIX . 'invoice_label', true );
 			$name  = '' !== $label ? $label : get_the_title( $eventId );
+			if ( $existing > 0 ) {
+				$this->syncName( $existing, $name );
+				return $existing;
+			}
 
 			$product = $this->newProduct( $name, $price );
 			$product->set_manage_stock( true );
@@ -80,11 +81,13 @@ final class ProductService {
 		}
 		try {
 			$existing = $this->existing( $trainingId, self::TRAINING_LINK, Fields::PREFIX . 'course_product_id' );
+			$label = (string) get_post_meta( $trainingId, Fields::PREFIX . 'course_invoice_label', true );
+			$name  = '' !== $label ? $label : get_the_title( $trainingId );
 			if ( $existing > 0 ) {
+				$this->syncName( $existing, $name );
 				return $existing;
 			}
-			$label   = (string) get_post_meta( $trainingId, Fields::PREFIX . 'course_invoice_label', true );
-			$product = $this->newProduct( '' !== $label ? $label : get_the_title( $trainingId ), $price );
+			$product = $this->newProduct( $name, $price );
 			$product->set_manage_stock( false );
 			$product->update_meta_data( self::TRAINING_LINK, $trainingId );
 			$id = $this->save( $product );
@@ -93,6 +96,18 @@ final class ProductService {
 			return $id;
 		} finally {
 			$this->lock->release( $trainingId );
+		}
+	}
+
+	/**
+	 * Nazwa dla nowych zakupów podąża za etykietą dokumentową (§6). Zmieniamy wyłącznie nazwę:
+	 * stan i cena zostają, a pozycje istniejących zamówień mają własną kopię nazwy.
+	 */
+	private function syncName( int $productId, string $name ): void {
+		$product = wc_get_product( $productId );
+		if ( $product && $product->get_name() !== $name ) {
+			$product->set_name( $name );
+			$this->save( $product );
 		}
 	}
 
@@ -107,7 +122,7 @@ final class ProductService {
 		return $p;
 	}
 
-	private function save( WC_Product_Simple $product ): int {
+	private function save( \WC_Product $product ): int {
 		$id = (int) $product->save();
 		if ( $id < 1 ) {
 			throw new RuntimeException( 'Nie udało się zapisać produktu.' );
