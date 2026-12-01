@@ -53,6 +53,10 @@ jobs:
         run: |
           $SSH_CMD 'echo "Połączono jako: $(whoami)"; php -v | head -1; echo "Katalog: '"$WP_PATH"'"; ls -d "'"$WP_PATH"'" "'"$WP_PATH"'/wp-content/plugins" "'"$WP_PATH"'/wp-content/themes" 2>&1; test -f "'"$WP_PATH"'/wp-config.php" && echo "wp-config.php: jest" || echo "wp-config.php: BRAK"; ls "'"$WP_PATH"'/wp-content/plugins" 2>&1 | head -20; command -v wp >/dev/null && echo "WP-CLI: jest" || echo "WP-CLI: brak"'
 
+      - name: Wyszukanie instalacji WordPressa na serwerze (tylko odczyt)
+        run: |
+          $SSH_CMD 'echo "Katalog domowy: $HOME"; echo "Katalog bieżący: $(pwd)"; echo "--- wp-config.php:"; find "$HOME" -maxdepth 8 -name wp-config.php -not -path "*/node_modules/*" 2>/dev/null | head -10; echo "--- katalogi w domowym:"; ls -1 "$HOME" 2>&1 | head -20'
+
       - name: Wdrożenie wtyczki i motywu
         if: inputs.tryb == 'wdroz'
         run: |
