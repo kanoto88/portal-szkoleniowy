@@ -41,10 +41,10 @@ final class InstallmentJobs {
 		}
 	}
 
-	/** @return array{reminders:int,alerts:int} liczba wysłanych przypomnień i alertów */
+	/** @return array{reminders:int,alerts:int,documents:int} liczba wysłanych przypomnień i alertów oraz dokumentów dosłanych do WooCommerce */
 	public static function run( ?DateTimeImmutable $now = null ): array {
 		$now ??= new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) );
-		return array( 'reminders' => self::reminders( $now ), 'alerts' => self::alerts( $now ) );
+		return array( 'reminders' => self::reminders( $now ), 'alerts' => self::alerts( $now ), 'documents' => self::documents() );
 	}
 
 	private static function reminders( DateTimeImmutable $now ): int {
@@ -86,6 +86,22 @@ final class InstallmentJobs {
 			}
 		}
 		return $sent;
+	}
+
+	/** Dosyła dokumenty WooCommerce planom po pierwszej wpłacie, którym nie udało się ich utworzyć od razu. */
+	private static function documents(): int {
+		global $wpdb;
+		if ( ! function_exists( 'wc_create_order' ) ) {
+			return 0;
+		}
+		$ids  = (array) $wpdb->get_col( "SELECT id FROM {$wpdb->prefix}psz_payment_plans WHERE order_id IS NULL AND status IN ('active','overdue','paid') ORDER BY id LIMIT 50" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$done = 0;
+		foreach ( $ids as $id ) {
+			if ( 'created' === InstallmentOrderService::sync( (int) $id ) ) {
+				++$done;
+			}
+		}
+		return $done;
 	}
 
 	private static function alerts( DateTimeImmutable $now ): int {

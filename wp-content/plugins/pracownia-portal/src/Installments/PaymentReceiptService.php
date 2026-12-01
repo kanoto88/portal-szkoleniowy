@@ -136,6 +136,7 @@ final class PaymentReceiptService {
 				$wpdb->query( 'ROLLBACK' );
 				return array( 'status' => self::FAILED );
 			}
+			self::syncDocument( $planId, $receiptId );
 			return array( 'status' => self::RECORDED, 'receipt_id' => $receiptId, 'allocated_minor' => $allocated, 'unallocated_minor' => $left, 'plan_status' => $planStatus );
 		} );
 	}
@@ -175,6 +176,7 @@ final class PaymentReceiptService {
 				$wpdb->query( 'ROLLBACK' );
 				return array( 'status' => self::FAILED );
 			}
+			self::syncDocument( $planId, $receiptId );
 			return array( 'status' => self::REVERSED, 'plan_status' => $planStatus );
 		} );
 	}
@@ -243,6 +245,23 @@ final class PaymentReceiptService {
 	}
 
 	/**
+	 * Dokument WooCommerce po zatwierdzonej transakcji. Jego błąd nie cofa już zaksięgowanej wpłaty:
+	 * zostaje sprawa w dzienniku zdarzeń, a zadanie godzinowe ponawia tworzenie dokumentu.
+	 */
+	private static function syncDocument( int $planId, int $receiptId ): void {
+		global $wpdb;
+		try {
+			if ( 'failed' !== InstallmentOrderService::sync( $planId ) ) {
+				return;
+			}
+		} catch ( Throwable $e ) {
+			unset( $e );
+		}
+		$t = gmdate( 'Y-m-d H:i:s' );
+		$wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->prefix}psz_events (entity_type, entity_id, event_type, actor_type, actor_id, payload, idempotency_key, status, created_at, updated_at) VALUES (%s, %d, %s, %s, NULL, %s, %s, %s, %s, %s)", 'payment_plan', $planId, 'installment_order_sync', 'system', (string) wp_json_encode( array( 'receipt_id' => $receiptId ) ), 'installment_order_sync:' . $planId . ':' . $receiptId, 'needs_reconciliation', $t, $t ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
 	 * Błąd odczytu ($wpdb zwraca null) przerywa transakcję, zamiast być potraktowany jak pusty wynik.
 	 *
 	 * @param array<int,array<string,mixed>>|null $rows
@@ -262,8 +281,13 @@ final class PaymentReceiptService {
 		}
 	}
 
-	/** @param callable():array<string,mixed> $fn */
-	private static function locked( int $planId, callable $fn ): array {
+	/**
+	 * Blokada planu (GET_LOCK; zagnieżdżone wywołania w tym samym połączeniu są dozwolone).
+	 *
+	 * @param callable():array<string,mixed> $fn
+	 * @return array<string,mixed>
+	 */
+	public static function locked( int $planId, callable $fn ): array {
 		global $wpdb;
 		$name = 'psz_plan_' . $planId;
 		if ( 1 !== (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $name ) ) ) {
