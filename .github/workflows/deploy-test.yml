@@ -1,0 +1,66 @@
+name: Wdrożenie na serwer testowy
+
+# Uruchamiane ręcznie: Actions → „Wdrożenie na serwer testowy” → Run workflow.
+# Wymaga sekretów: SSH_HOST, SSH_PORT, SSH_USER, SSH_PASSWORD, WP_PATH.
+on:
+  workflow_dispatch:
+    inputs:
+      tryb:
+        description: 'sprawdz = tylko połączenie i odczyt (bez zmian); wdroz = wyślij wtyczkę i motyw'
+        type: choice
+        options: [sprawdz, wdroz]
+        default: sprawdz
+      aktywuj:
+        description: 'Po wdrożeniu aktywuj wtyczkę i motyw (wymaga WP-CLI na serwerze)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-test
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSHPASS: ${{ secrets.SSH_PASSWORD }}
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_PORT: ${{ secrets.SSH_PORT }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      WP_PATH: ${{ secrets.WP_PATH }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Narzędzia i sekrety
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq sshpass rsync
+          for v in SSH_HOST SSH_PORT SSH_USER SSHPASS WP_PATH; do
+            [ -n "${!v}" ] || { echo "::error::Brak sekretu dla $v"; exit 1; }
+          done
+          mkdir -p ~/.ssh
+          # Odcisk klucza serwera zapisujemy przy pierwszym połączeniu (TOFU).
+          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          echo "SSH_CMD=sshpass -e ssh -p $SSH_PORT -o StrictHostKeyChecking=yes -o PubkeyAuthentication=no $SSH_USER@$SSH_HOST" >> "$GITHUB_ENV"
+
+      - name: Sprawdzenie serwera (tylko odczyt)
+        run: |
+          $SSH_CMD 'echo "Połączono jako: $(whoami)"; php -v | head -1; echo "Katalog: '"$WP_PATH"'"; ls -d "'"$WP_PATH"'" "'"$WP_PATH"'/wp-content/plugins" "'"$WP_PATH"'/wp-content/themes" 2>&1; test -f "'"$WP_PATH"'/wp-config.php" && echo "wp-config.php: jest" || echo "wp-config.php: BRAK"; ls "'"$WP_PATH"'/wp-content/plugins" 2>&1 | head -20; command -v wp >/dev/null && echo "WP-CLI: jest" || echo "WP-CLI: brak"'
+
+      - name: Wdrożenie wtyczki i motywu
+        if: inputs.tryb == 'wdroz'
+        run: |
+          RSH="sshpass -e ssh -p $SSH_PORT -o StrictHostKeyChecking=yes -o PubkeyAuthentication=no"
+          for part in plugins/pracownia-portal themes/pracownia-rozwoju; do
+            # --delete tylko wewnątrz własnych katalogów; testów nie wysyłamy na serwer.
+            rsync -rlz --delete --exclude 'tests/' -e "$RSH" \
+              "wp-content/$part/" "$SSH_USER@$SSH_HOST:$WP_PATH/wp-content/$part/"
+            echo "Wysłano: $part"
+          done
+
+      - name: Aktywacja
+        if: inputs.tryb == 'wdroz' && inputs.aktywuj
+        run: |
+          $SSH_CMD 'cd "'"$WP_PATH"'" && wp plugin activate pracownia-portal && wp theme activate pracownia-rozwoju && wp plugin list --status=active && wp core version'
