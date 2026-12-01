@@ -254,3 +254,9 @@ test( 'widoki: stronicowanie listy terminów i cena brutto', static function ():
 	update_option( 'woocommerce_calc_taxes', 'no' );
 	assert_true( false !== strpos( $price, '123' ), 'cena na stronie zgodna z kasą (brutto): ' . $price );
 } );
+
+test( 'widoki: sesja trwająca przez północ pokazuje datę zakończenia', static function (): void {
+	list( $event ) = vw_event( array( 'sessions' => array( array( 'starts_local' => '2037-03-14T22:00', 'ends_local' => '2037-03-15T06:00' ) ) ) );
+	$html = vw_html( $event, 'sessions' );
+	assert_true( false !== strpos( $html, '22:00 – ' ) && false !== strpos( $html, '15 marca 2037, 6:00' ), $html );
+} );

@@ -115,11 +115,20 @@ final class EventViews {
 			$cancelled = 'scheduled' !== $s['session_status'];
 			$h        .= '<li class="psz-session' . ( $cancelled ? ' psz-session--cancelled' : '' ) . '"><span class="psz-session__no">Sesja ' . ( (int) $i + 1 ) . '</span> '
 				. '<span class="psz-session__date">' . esc_html( PolishDate::full( (string) $s['starts_local'] ) ) . '</span>, '
-				. '<span class="psz-session__time">' . esc_html( PolishDate::timeRange( (string) $s['starts_local'], (string) $s['ends_local'] ) ) . '</span>'
+				. '<span class="psz-session__time">' . esc_html( self::sessionTime( (string) $s['starts_local'], (string) $s['ends_local'] ) ) . '</span>'
 				. ( $cancelled ? ' <strong>(odwołana)</strong>' : '' )
 				. self::venue( $s['venue'] ?? null ) . '</li>';
 		}
 		return $h . '</ol></section>';
+	}
+
+	/** Godziny sesji; gdy kończy się innego dnia, podajemy datę zakończenia. */
+	private static function sessionTime( string $start, string $end ): string {
+		if ( substr( $start, 0, 10 ) === substr( $end, 0, 10 ) ) {
+			return PolishDate::timeRange( $start, $end );
+		}
+		return substr( PolishDate::timeRange( $start, $start ), 0, strpos( PolishDate::timeRange( $start, $start ), '–' ) )
+			. ' – ' . PolishDate::full( $end ) . ', ' . substr( PolishDate::timeRange( $end, $end ), 0, strpos( PolishDate::timeRange( $end, $end ), '–' ) );
 	}
 
 	/** Miejsce inne niż w terminie, przy konkretnej sesji. @param array<string,string>|null $v */
