@@ -98,6 +98,10 @@ final class InstallmentViews {
 	/** Strona wyniku: harmonogram, rachunek, tytuły przelewów. Bez adresu i NIP-u. @param array<string,mixed> $plan */
 	public static function result( array $plan, string $eventTitle ): string {
 		$cur = (string) $plan['currency'];
+		if ( in_array( (string) $plan['status'], array( 'cancelled', 'cancelling' ), true ) ) {
+			// Anulowany plan: bez harmonogramu, rachunku i tytułów przelewów, żeby raty nie wyglądały na płatne.
+			return '<section class="psz-installments"><h1>Plan ratalny anulowany</h1><p>' . esc_html( $eventTitle ) . '. Miejsce zostało zwolnione, a raty nie są już do zapłaty. Nie dokonuj wpłat. W sprawie zaksięgowanych wcześniej wpłat skontaktujemy się z Tobą; w razie pytań odpowiedz na wiadomość e-mail od nas.</p></section>';
+		}
 		$h   = '<section class="psz-installments"><h1>Wniosek o raty złożony</h1><p>' . esc_html( $eventTitle ) . '. Miejsce jest zarezerwowane. Wysłaliśmy potwierdzenie na podane adresy e-mail.</p>';
 		$h  .= '<h2>Harmonogram i tytuły przelewów</h2><table class="psz-schedule-table"><thead><tr><th>Rata</th><th>Kwota</th><th>Termin</th><th>Tytuł przelewu</th></tr></thead><tbody>';
 		foreach ( (array) $plan['installments'] as $i ) {

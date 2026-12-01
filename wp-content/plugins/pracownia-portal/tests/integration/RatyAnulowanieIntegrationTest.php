@@ -32,6 +32,8 @@ test( 'anulowanie planu: zwalnia miejsce, anuluje zapis, plan i raty, wysyła wi
 	assert_same( 1, (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}psz_events WHERE idempotency_key = %s", 'installment_plan_cancelled:' . $plan ) ) );
 	assert_same( 0, (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}psz_events WHERE idempotency_key = %s", 'installment_refund_due:' . $plan ) ), 'bez wpłat nie ma zwrotu' );
 
+	$page = \Pracownia\Portal\View\InstallmentViews::result( \Pracownia\Portal\Installments\PaymentPlanService::load( $plan ), 'Szkolenie testowe' );
+	assert_true( false !== strpos( $page, 'Plan ratalny anulowany' ) && false === strpos( $page, 'PSZ-' . $plan . '-R1' ) && false === strpos( $page, 'Rachunek do wpłat' ), 'strona potwierdzenia pokazuje anulowanie, nie raty' );
 	assert_same( C::REPLAY, C::cancel( $plan, 'Rezygnacja klienta', 7 )['status'] );
 	assert_same( $held + 1, rd_stock( $event ), 'ponowne anulowanie nie zwalnia drugi raz' );
 	assert_same( S::PLAN_CANCELLED, S::record( rv_in( $plan, 'op-can1-' . $plan, 100 ) )['status'], 'po anulowaniu wpłat nie księgujemy' );
