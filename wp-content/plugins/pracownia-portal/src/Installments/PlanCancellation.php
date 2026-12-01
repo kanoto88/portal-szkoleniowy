@@ -56,13 +56,17 @@ final class PlanCancellation {
 				if ( 'paid' === $plan['status'] ) {
 					return array( 'status' => self::NOT_CANCELLABLE );
 				}
-				// 0. Trwały zamiar anulowania: od teraz wpłaty nie są księgowane, a przerwany proces dokończy zadanie.
+				// 0. Trwały zamiar anulowania (stan planu i sprawa z powodem w jednej transakcji): od teraz wpłaty nie są
+				// księgowane, a przerwany proces dokończy zadanie.
 				if ( 'cancelling' !== $plan['status'] ) {
 					$t0 = $utc->format( 'Y-m-d H:i:s' );
+					$wpdb->query( 'START TRANSACTION' );
 					try {
 						self::must( $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_payment_plans SET status = 'cancelling', updated_at = %s WHERE id = %d AND status NOT IN ('cancelled','paid')", $t0, $planId ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 						self::event( 'installment_plan_cancelling', $planId, 'needs_reconciliation', array( 'reason' => $reason, 'operator_id' => $operatorId ), $t0 );
+						self::must( $wpdb->query( 'COMMIT' ) );
 					} catch ( Throwable $ex ) {
+						$wpdb->query( 'ROLLBACK' );
 						return array( 'status' => self::FAILED );
 					}
 				}
@@ -83,7 +87,11 @@ final class PlanCancellation {
 
 				// 2. Jedna transakcja: zapis, plan, raty, dziennik.
 				$t    = $utc->format( 'Y-m-d H:i:s' );
-				$paid = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(a.amount_minor), 0) FROM {$wpdb->prefix}psz_payment_allocations a JOIN {$wpdb->prefix}psz_payment_installments i ON i.id = a.installment_id WHERE i.plan_id = %d AND a.status = 'active'", $planId ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$paidRaw = $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(a.amount_minor), 0) FROM {$wpdb->prefix}psz_payment_allocations a JOIN {$wpdb->prefix}psz_payment_installments i ON i.id = a.installment_id WHERE i.plan_id = %d AND a.status = 'active'", $planId ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				if ( null === $paidRaw ) {
+					return array( 'status' => self::FAILED ); // Nieczytelnej sumy nie traktujemy jak zera; plan zostaje `cancelling` do ponowienia.
+				}
+				$paid = (int) $paidRaw;
 				$wpdb->query( 'START TRANSACTION' );
 				try {
 					self::must( $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_registrations SET status = %s, review_due_at = NULL, updated_at = %s WHERE id = %d AND status IN (%s, %s, %s)", RegistrationStatus::CANCELLED, $t, $regId, RegistrationStatus::INSTALLMENT_REQUESTED, RegistrationStatus::PAYMENT_REVIEW, RegistrationStatus::CONFIRMED ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
