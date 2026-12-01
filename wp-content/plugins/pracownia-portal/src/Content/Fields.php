@@ -46,8 +46,6 @@ final class Fields {
 		'invoice_label'                         => 'string',
 		'installments_enabled'                  => 'bool',
 		'installment_reservation_business_days' => 'int',
-		'installment_grace_business_days'       => 'int',
-		'installment_business_calendar_id'      => 'int',
 		'installment_request_closes_at'         => 'datetime',
 		'installment_reservation_cap_count'     => 'int',
 		'installment_schedule_template'         => 'json',

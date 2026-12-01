@@ -80,6 +80,54 @@ final class InstallmentSchedule {
 		return $out;
 	}
 
+	/** `1200`, `1200,50`, `1200.5` → 120050 groszy; null przy niepoprawnym zapisie. */
+	public static function minor( string $amount ): ?int {
+		$s = str_replace( ',', '.', trim( $amount ) );
+		if ( 1 !== preg_match( '/^(\d{1,9})(?:\.(\d{1,2}))?$/', $s, $m ) ) {
+			return null;
+		}
+		return (int) $m[1] * 100 + (int) str_pad( $m[2] ?? '0', 2, '0' );
+	}
+
+	/**
+	 * Tekst z edytora → szablon. Jedna rata na wiersz: pierwsza `kwota`, kolejne `kwota RRRR-MM-DD`.
+	 *
+	 * @return array{template:?array<string,mixed>,error:?string}
+	 */
+	public static function parseLines( string $text ): array {
+		$items = array();
+		foreach ( preg_split( '/\R/', trim( $text ) ) ?: array() as $line ) {
+			$line = trim( $line );
+			if ( '' === $line ) {
+				continue;
+			}
+			$parts  = preg_split( '/\s+/', $line ) ?: array();
+			$amount = self::minor( $parts[0] );
+			if ( null === $amount || count( $parts ) > 2 ) {
+				return array( 'template' => null, 'error' => 'invalid_installment_line' );
+			}
+			$item = array( 'amount_minor' => $amount );
+			if ( isset( $parts[1] ) ) {
+				$item['due'] = $parts[1];
+			}
+			$items[] = $item;
+		}
+		return array( 'template' => array( 'version' => 1, 'items' => $items ), 'error' => null );
+	}
+
+	/** Szablon → tekst edytora (odwrotność parseLines). @param mixed $template */
+	public static function toLines( $template ): string {
+		if ( ! is_array( $template ) || 1 !== ( $template['version'] ?? null ) || ! is_array( $template['items'] ?? null ) ) {
+			return '';
+		}
+		$out = array();
+		foreach ( $template['items'] as $item ) {
+			$a     = (int) ( $item['amount_minor'] ?? 0 );
+			$out[] = intdiv( $a, 100 ) . ',' . str_pad( (string) ( $a % 100 ), 2, '0', STR_PAD_LEFT ) . ( isset( $item['due'] ) ? ' ' . $item['due'] : '' );
+		}
+		return implode( "\n", $out );
+	}
+
 	private static function date( string $s ): ?DateTimeImmutable {
 		$d = DateTimeImmutable::createFromFormat( '!Y-m-d', $s, new DateTimeZone( 'UTC' ) );
 		return false !== $d && $d->format( 'Y-m-d' ) === $s ? $d : null;

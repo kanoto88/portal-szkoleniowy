@@ -280,8 +280,6 @@ function it_inst_event( int $training, string $status ): int {
 			'capacity_total'                        => 10,
 			'installments_enabled'                  => true,
 			'installment_reservation_business_days' => 3,
-			'installment_grace_business_days'       => 5,
-			'installment_business_calendar_id'      => 1,
 			'installment_reservation_cap_count'     => 5,
 			'installment_schedule_template'         => '[{"amount":"500.00","due":"2037-03-01"}]',
 			'installment_request_closes_at'         => '2037-03-01 00:00:00',

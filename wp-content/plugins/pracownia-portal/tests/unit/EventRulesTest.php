@@ -87,8 +87,6 @@ function pz_inst( array $over = array() ): array {
 			array(
 				'installments_enabled'                   => true,
 				'installment_reservation_business_days'  => 3,
-				'installment_grace_business_days'        => 5,
-				'installment_business_calendar_id'       => 1,
 				'installment_reservation_cap_count'      => 5,
 				'installment_schedule_template'          => array( array( 'amount' => '500.00', 'due' => '2027-03-01' ) ),
 				'installment_request_closes_at'          => pz_dt( '2027-03-01 00:00:00' ),
@@ -110,8 +108,7 @@ test( '§6: raty tylko dla long_program', static function (): void {
 test( '§6: konfiguracja rat — pola wymagane i zamknięcie wniosków przed pierwszą sesją', static function (): void {
 	global $pz_long;
 	$sess = array( pz_sess() ); // pierwsza sesja 2027-03-10 08:00 UTC
-	assert_same( 'positive_integer_required', EventRules::validate( $pz_long, pz_inst( array( 'installment_grace_business_days' => 0 ) ), $sess, true )['installment_grace_business_days'] );
-	assert_same( 'required', EventRules::validate( $pz_long, pz_inst( array( 'installment_business_calendar_id' => null ) ), $sess, true )['installment_business_calendar_id'] );
+	assert_same( 'positive_integer_required', EventRules::validate( $pz_long, pz_inst( array( 'installment_reservation_business_days' => 0 ) ), $sess, true )['installment_reservation_business_days'] );
 	assert_same( 'positive_integer_required', EventRules::validate( $pz_long, pz_inst( array( 'installment_reservation_cap_count' => 0 ) ), $sess, true )['installment_reservation_cap_count'] );
 	assert_same( 'required', EventRules::validate( $pz_long, pz_inst( array( 'installment_schedule_template' => array() ) ), $sess, true )['installment_schedule_template'] );
 	assert_same( 'required', EventRules::validate( $pz_long, pz_inst( array( 'installment_request_closes_at' => null ) ), $sess, true )['installment_request_closes_at'] );

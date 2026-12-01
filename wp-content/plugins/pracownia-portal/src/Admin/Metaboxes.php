@@ -18,6 +18,7 @@ use Pracownia\Portal\Content\Fields;
 use Pracownia\Portal\Content\PostTypes;
 use Pracownia\Portal\Content\SessionRepository;
 use Pracownia\Portal\Content\TrainerRelations;
+use Pracownia\Portal\Domain\InstallmentSchedule;
 use Throwable;
 
 final class Metaboxes {
@@ -159,6 +160,12 @@ final class Metaboxes {
 		self::row( 'Etykieta dokumentowa', self::input( 'invoice_label', (string) $f['invoice_label'], 'text' ) );
 		self::row( 'Początek sprzedaży', self::input( 'sale_start_local', self::toLocal( $f['sale_start_utc'], $tz ), 'datetime-local' ) );
 		self::row( 'Koniec sprzedaży', self::input( 'sale_end_local', self::toLocal( $f['sale_end_utc'], $tz ), 'datetime-local' ) );
+		echo '</tbody></table><h4>Raty (tylko program wielomiesięczny)</h4><table class="form-table"><tbody>';
+		self::row( 'Raty włączone', '<label><input type="checkbox" name="psz[installments_enabled]" value="1"' . checked( ! empty( $f['installments_enabled'] ), true, false ) . '> Klient może wybrać raty zamiast pełnej płatności</label>' );
+		self::row( 'Dni robocze na pierwszą wpłatę', self::input( 'installment_reservation_business_days', (string) $f['installment_reservation_business_days'], 'number' ) . ' <em>po tym terminie Finanse dostają alert; miejsce zostaje zajęte</em>' );
+		self::row( 'Limit wniosków ratalnych', self::input( 'installment_reservation_cap_count', (string) $f['installment_reservation_cap_count'], 'number' ) . ' <em>ile miejsc może jednocześnie czekać na pierwszą wpłatę</em>' );
+		self::row( 'Przyjmowanie wniosków do', self::input( 'installment_request_closes_local', self::toLocal( $f['installment_request_closes_at'], $tz ), 'datetime-local' ) );
+		self::row( 'Harmonogram rat', '<textarea class="large-text code" rows="6" name="psz[installment_schedule_text]">' . esc_textarea( InstallmentSchedule::toLines( $f['installment_schedule_template'] ) ) . '</textarea><p class="description">Jedna rata w wierszu: pierwsza sama kwota (np. <code>1000,00</code>), kolejne kwota i termin (np. <code>1000,00 2027-02-15</code>). Suma musi być równa cenie terminu. Przypomnienie wychodzi tydzień przed terminem każdej raty od drugiej.</p>' );
 		echo '</tbody></table><h4>Sesje</h4>';
 
 		$sessions = SessionRepository::list( $post->ID );
