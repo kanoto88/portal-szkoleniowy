@@ -51,6 +51,71 @@ final class PlanMailer {
 		return $sent;
 	}
 
+	/**
+	 * Przypomnienie o racie (na tydzień przed terminem). Uczestnik i płatnik (jeśli inny adres) dostają ten sam zestaw
+	 * informacji potrzebnych do wpłaty: kwotę, termin, tytuł przelewu i rachunek.
+	 *
+	 * @return list<string> adresy, do których wysłano
+	 */
+	public static function sendReminder( int $planId, int $number, string $eventTitle ): array {
+		$plan = PaymentPlanService::load( $planId );
+		if ( null === $plan || ! is_array( $plan['registration'] ) || ! is_array( $plan['payer'] ) ) {
+			return array();
+		}
+		$row = null;
+		foreach ( (array) $plan['installments'] as $i ) {
+			if ( (int) $i['installment_number'] === $number ) {
+				$row = $i;
+			}
+		}
+		if ( null === $row ) {
+			return array();
+		}
+		$cur  = (string) $plan['currency'];
+		$text = sprintf(
+			"Przypominamy o racie %d za: %s\n\nKwota: %s\nTermin wpłaty: %s\nTytuł przelewu: %s\nRachunek: %s\n\nJeśli wpłata została już wykonana, prosimy zignorować tę wiadomość.\n\nPracownia Rozwoju",
+			$number,
+			$eventTitle,
+			self::money( (int) $row['amount_minor'], $cur ),
+			(string) $row['due_date'],
+			PaymentPlanService::transferTitle( $planId, $number ),
+			Iban::format( (string) $plan['bank_account_snapshot'] )
+		);
+		// Płatnik jest adresem rozstrzygającym (to on płaci): jeśli jego wiadomość nie wyjdzie, nie wysyłamy nic i zadanie
+		// ponowi całość. Kopia dla uczestnika (gdy to inna osoba) jest dodatkiem i jej błąd nie blokuje przypomnienia.
+		$subject     = sprintf( 'Rata %d: termin wpłaty %s', $number, (string) $row['due_date'] );
+		$payer       = (string) $plan['payer']['email'];
+		$participant = (string) $plan['registration']['participant_email'];
+		if ( ! wp_mail( $payer, $subject, $text ) ) {
+			return array();
+		}
+		$sent = array( $payer );
+		if ( strtolower( $payer ) !== strtolower( $participant ) && wp_mail( $participant, $subject, $text ) ) {
+			$sent[] = $participant;
+		}
+		return $sent;
+	}
+
+	/** Alert dla Finansów: pierwsza wpłata nie wpłynęła w terminie. Miejsce zostaje zajęte, decyzja należy do człowieka. */
+	public static function sendFirstPaymentAlert( int $planId, string $eventTitle, string $to ): bool {
+		$plan = PaymentPlanService::load( $planId );
+		if ( null === $plan || ! is_array( $plan['registration'] ) ) {
+			return false;
+		}
+		$r    = $plan['registration'];
+		$text = sprintf(
+			"Minął termin pierwszej wpłaty ratalnej.\n\nSzkolenie: %s\nUczestnik: %s %s <%s>\nPlan: %d (tytuł przelewu %s)\nTermin: %s UTC\nMiejsce pozostaje zajęte; zdecyduj, czy anulować wniosek, czy dać więcej czasu.",
+			$eventTitle,
+			$r['participant_first_name'],
+			$r['participant_last_name'],
+			$r['participant_email'],
+			$planId,
+			PaymentPlanService::transferTitle( $planId, 1 ),
+			(string) $plan['first_payment_due_at']
+		);
+		return wp_mail( $to, 'Raty: brak pierwszej wpłaty (plan ' . $planId . ')', $text );
+	}
+
 	/** @param array<string,mixed> $plan */
 	private static function scheduleText( array $plan ): string {
 		$cur = (string) $plan['currency'];
