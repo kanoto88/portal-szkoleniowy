@@ -114,7 +114,7 @@ foreach ( $events as $ev ) {
 				'participant_first_name' => 'Demo',
 				'participant_last_name'  => 'Uczestnik ' . $i,
 				'participant_email'      => "demo{$i}@example.com",
-				'status'                 => 'installment_requested',
+				'status'                 => 'confirmed',
 				'source'                 => 'manual',
 				'price_snapshot'         => number_format( (float) $price, 2, '.', '' ),
 				'currency_snapshot'      => 'PLN',
