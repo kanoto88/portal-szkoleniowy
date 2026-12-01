@@ -291,3 +291,8 @@ test( 'widoki: wyjątek lokalizacji z pustym adresem i miastem nie powoduje bł�
 	$html = vw_html( $event, 'sessions' );
 	assert_true( false !== strpos( $html, 'Miejsce: Sala bez adresu' ), $html );
 } );
+
+test( 'widoki: limit strony listy jest ograniczony tak, by działało „następne”', static function (): void {
+	$src = (string) file_get_contents( dirname( __DIR__, 2 ) . '/src/View/Blocks.php' );
+	assert_true( false !== strpos( $src, 'min( 50,' ), 'limit bloku < maksimum zapytania' );
+} );

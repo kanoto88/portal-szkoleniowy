@@ -50,7 +50,7 @@ final class Blocks {
 					'paged'      => array( 'type' => 'boolean', 'default' => false ),
 				),
 				'render_callback' => static function ( array $attrs ): string {
-					$limit = max( 1, min( 100, (int) ( $attrs['limit'] ?? 6 ) ) );
+					$limit = max( 1, min( 50, (int) ( $attrs['limit'] ?? 6 ) ) ); // < max zapytania (100), by zmieścić element kontrolny następnej strony
 					$page  = ! empty( $attrs['paged'] ) ? max( 1, (int) ( $_GET['strona'] ?? 1 ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 					// Pobieramy o jeden więcej, by wiedzieć, czy jest następna strona.
 					$ids   = EventQuery::upcoming( $limit + 1, (int) ( $attrs['trainingId'] ?? 0 ), ( $page - 1 ) * $limit );
