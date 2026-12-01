@@ -105,3 +105,34 @@ a { color: inherit; }
 @media (max-width: 720px) { .psz-hero h1 { font-size: 34px; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 .psz-pagination { display: flex; justify-content: space-between; gap: 16px; padding: 20px 0; }
+
+/* ---------- Szkolenie, katalog, prowadzący ---------- */
+.psz-training-summary { padding: 40px 0 8px; }
+.psz-facts { color: var(--psz-grey-2); }
+.psz-course-facts { padding-left: 20px; }
+.psz-price { font-family: var(--psz-serif); font-size: 28px; margin: 0 0 12px; }
+.psz-price__note { font-family: var(--psz-sans, inherit); font-size: 13px; color: var(--psz-grey-2); }
+.psz-filters { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; margin: 16px 0; }
+.psz-filters input, .psz-filters select { min-height: 44px; padding: 0 12px; border: 1px solid var(--psz-black); background: #fff; font: inherit; }
+.psz-results { color: var(--psz-grey-2); margin: 0 0 8px; }
+.psz-training-list { list-style: none; margin: 0; padding: 0; border-top: 3px solid var(--psz-black); }
+.psz-training-card { border-bottom: 1px solid var(--psz-line); }
+.psz-training-card__link { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; padding: 18px 0; text-decoration: none; }
+.psz-training-card__photo { width: 120px; height: 80px; object-fit: cover; grid-column: 1; }
+.psz-training-card__body { display: grid; gap: 4px; }
+.psz-training-card__title { font-family: var(--psz-serif); font-size: 21px; }
+.psz-training-card__summary, .psz-training-card__meta { font-size: 14px; color: var(--psz-grey-2); }
+.psz-training-card__side { display: grid; gap: 8px; justify-items: end; }
+.psz-trainer-list--grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.psz-trainer__link { display: grid; gap: 4px; text-decoration: none; }
+.psz-trainer-profile { display: grid; gap: 24px; grid-template-columns: 220px 1fr; align-items: center; padding: 40px 0 8px; }
+.psz-trainer-profile__photo { width: 220px; aspect-ratio: 1; object-fit: cover; }
+@media (max-width: 720px) {
+	.psz-training-card__link { grid-template-columns: 1fr; }
+	.psz-training-card__side { justify-items: start; }
+	.psz-trainer-profile { grid-template-columns: 1fr; }
+	.psz-trainer-profile__photo { width: 140px; }
+}
+.psz-lead { font-size: 18px; max-width: 60ch; }
+.psz-unavailable { padding: 12px 16px; border: 1px solid var(--psz-line); background: var(--psz-beige); }
+.psz-btn--ghost { display: inline-block; padding: 10px 16px; border: 1px solid var(--psz-black); background: transparent; color: var(--psz-black); font-weight: 600; font-size: 14px; }

@@ -98,7 +98,7 @@ final class EventData {
 			'trainers'      => self::trainers( $eventId ),
 			'product_id'    => $productId,
 			'price'         => $product ? (string) $product->get_regular_price() : '',
-			'price_html'    => $product && '' !== (string) $product->get_regular_price() ? wc_price( self::gross( $product ) ) : '',
+			'price_html'    => $product && '' !== (string) $product->get_regular_price() ? wc_price( Price::gross( $product ) ) : '',
 			'capacity'      => (int) ( $f['capacity_total'] ?? 0 ),
 			'seats_left'    => null === $seats ? null : Capacity::saleableNow( $seats['stock'], $seats['holds'] ),
 			'state'         => $state,
@@ -141,15 +141,6 @@ final class EventData {
 	}
 
 	/** @return array<string,string>|null null = termin online (brak lokalizacji) */
-	/** Cena brutto liczona przez WooCommerce (podatki, ceny wpisywane netto lub brutto) — zgodna z kasą. */
-	private static function gross( \WC_Product $product ): float {
-		$regular = (float) $product->get_regular_price();
-		if ( function_exists( 'wc_get_price_including_tax' ) ) {
-			return (float) wc_get_price_including_tax( $product, array( 'qty' => 1, 'price' => $regular ) );
-		}
-		return $regular;
-	}
-
 	private static function location( int $locationId ): ?array {
 		if ( $locationId < 1 || PostTypes::LOCATION !== get_post_type( $locationId ) ) {
 			return null;
@@ -166,25 +157,10 @@ final class EventData {
 
 	/** @return list<array{id:int,name:string,role:string,url:string,photo:string}> */
 	private static function trainers( int $eventId ): array {
-		$out = array();
 		try {
-			$rows = TrainerRelations::forEvent( $eventId );
+			return TrainerData::fromRows( TrainerRelations::forEvent( $eventId ) );
 		} catch ( Throwable $e ) {
-			return $out;
+			return array();
 		}
-		foreach ( $rows as $r ) {
-			$id = $r['trainer_id'];
-			if ( 'publish' !== get_post_status( $id ) ) {
-				continue;
-			}
-			$out[] = array(
-				'id'    => $id,
-				'name'  => get_the_title( $id ),
-				'role'  => (string) $r['role_label'],
-				'url'   => (string) get_permalink( $id ),
-				'photo' => (string) get_the_post_thumbnail_url( $id, 'medium' ),
-			);
-		}
-		return $out;
 	}
 }

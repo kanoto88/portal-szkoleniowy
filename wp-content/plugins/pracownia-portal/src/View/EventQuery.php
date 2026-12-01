@@ -47,4 +47,21 @@ final class EventQuery {
 		}
 		return array_map( 'intval', (array) $ids );
 	}
+
+	/**
+	 * Porządkuje podane id terminów wg najwcześniejszej sesji.
+	 *
+	 * @param list<int> $ids
+	 * @return list<int>
+	 */
+	public static function sortByStart( array $ids ): array {
+		global $wpdb;
+		if ( array() === $ids ) {
+			return array();
+		}
+		$in  = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+		$sql = "SELECT event_id FROM {$wpdb->prefix}psz_sessions WHERE session_status = 'scheduled' AND event_id IN ({$in}) GROUP BY event_id ORDER BY MIN(starts_at_utc), event_id";
+		$out = $wpdb->get_col( $wpdb->prepare( $sql, ...$ids ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		return '' !== (string) $wpdb->last_error ? array() : array_map( 'intval', (array) $out );
+	}
 }
