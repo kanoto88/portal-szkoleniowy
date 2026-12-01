@@ -87,7 +87,8 @@ final class PlanCancellation {
 
 				// 2. Jedna transakcja: zapis, plan, raty, dziennik.
 				$t    = $utc->format( 'Y-m-d H:i:s' );
-				$paidRaw = $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(a.amount_minor), 0) FROM {$wpdb->prefix}psz_payment_allocations a JOIN {$wpdb->prefix}psz_payment_installments i ON i.id = a.installment_id WHERE i.plan_id = %d AND a.status = 'active'", $planId ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				// Zaksięgowane pieniądze = wpływy nieodwrócone (także nadpłata i kwoty bez alokacji), a nie same alokacje.
+				$paidRaw = $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(amount_minor), 0) FROM {$wpdb->prefix}psz_payment_receipts WHERE plan_id = %d AND status <> 'reversed'", $planId ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				if ( null === $paidRaw ) {
 					return array( 'status' => self::FAILED ); // Nieczytelnej sumy nie traktujemy jak zera; plan zostaje `cancelling` do ponowienia.
 				}

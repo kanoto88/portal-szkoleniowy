@@ -116,3 +116,17 @@ test( 'anulowanie planu: retencja bez wpłat, częściowo opłacona rata anulowa
 	assert_same( 'done', $wpdb->get_var( $wpdb->prepare( "SELECT status FROM {$wpdb->prefix}psz_events WHERE idempotency_key = %s", 'installment_plan_cancelling:' . $stuck ) ) );
 } );
 
+test( 'anulowanie planu: saldo do zwrotu obejmuje nadpłatę bez alokacji', static function (): void {
+	global $wpdb;
+	$plan  = rp_plan( 'can8@example.com' );
+	$sum   = array_sum( array_map( static fn( $i ) => (int) $i['amount_minor'], rv_inst( $plan ) ) );
+	$first = (int) rv_inst( $plan )[0]['amount_minor'];
+	$a     = S::record( rv_in( $plan, 'op-can8a-' . $plan, $first ) );
+	S::record( rv_in( $plan, 'op-can8b-' . $plan, $sum - $first + 500 ) ); // spłata całości + 500 nadpłaty
+	S::reverse( (int) $a['receipt_id'], 'Korekta pierwszej wpłaty', 1 ); // plan znów do anulowania; nadwyżka bez alokacji
+	$res = C::cancel( $plan, 'Rezygnacja po korekcie', 7 );
+	assert_same( C::CANCELLED, $res['status'] );
+	assert_same( $sum - $first + 500, $res['paid_minor'], 'saldo = wszystkie nieodwrócone wpływy' );
+	assert_same( 'needs_reconciliation', (string) $wpdb->get_var( $wpdb->prepare( "SELECT status FROM {$wpdb->prefix}psz_events WHERE idempotency_key = %s", 'installment_refund_due:' . $plan ) ) );
+} );
+
