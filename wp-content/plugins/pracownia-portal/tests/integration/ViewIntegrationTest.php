@@ -48,6 +48,11 @@ test( 'widoki: szablony motywu używają wyłącznie zarejestrowanych bloków', 
 
 test( 'widoki §4: adresy archiwów i terminu zgodne ze specyfikacją', static function (): void {
 	$GLOBALS['wp_rewrite']->set_permalink_structure( '/%postname%/' );
+	// Typy treści rejestrowane są na init, przed ustawieniem struktury — zarejestruj ponownie.
+	foreach ( array( PostTypes::EVENT, PostTypes::TRAINING, PostTypes::TRAINER ) as $type ) {
+		unregister_post_type( $type );
+	}
+	PostTypes::register();
 	flush_rewrite_rules( false );
 	assert_same( home_url( '/terminy/' ), get_post_type_archive_link( PostTypes::EVENT ) );
 	assert_same( home_url( '/szkolenia/' ), get_post_type_archive_link( PostTypes::TRAINING ) );
