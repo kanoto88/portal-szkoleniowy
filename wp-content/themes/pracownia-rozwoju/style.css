@@ -89,6 +89,7 @@ a { color: inherit; }
 .psz-event-card__date { font-family: var(--psz-serif); font-size: 24px; line-height: 1.1; }
 .psz-event-card__title { display: block; font-family: var(--psz-serif); font-size: 21px; }
 .psz-event-card__meta { display: block; color: var(--psz-grey-2); font-size: 14px; }
+.psz-event-card__trainers { display: block; color: var(--psz-grey-2); font-size: 14px; }
 .psz-event-card__side { display: grid; gap: 8px; justify-items: end; }
 .psz-event-card__price { font-family: var(--psz-serif); font-size: 18px; }
 @media (max-width: 720px) {

@@ -260,3 +260,16 @@ test( 'widoki: sesja trwająca przez północ pokazuje datę zakończenia', stat
 	$html = vw_html( $event, 'sessions' );
 	assert_true( false !== strpos( $html, '22:00 – ' ) && false !== strpos( $html, '15 marca 2037, 6:00' ), $html );
 } );
+
+test( 'widoki §8.1: karta terminu pokazuje prowadzących (także odziedziczonych) i najwcześniejszą datę', static function (): void {
+	$trainer  = it_post( PostTypes::TRAINER, 'publish', array(), 'Jan Nowak' );
+	$training = it_training();
+	TrainerRelations::setForTraining( $training, array( array( 'trainer_id' => $trainer, 'role_label' => '' ) ) );
+	list( $event ) = vw_event( array( 'sessions' => array(
+		array( 'starts_local' => '2037-03-15T09:00', 'ends_local' => '2037-03-15T16:00' ),
+		array( 'starts_local' => '2037-03-14T09:00', 'ends_local' => '2037-03-14T16:00' ),
+	) ), $training );
+	$cards = EventViews::cards( array( EventData::load( $event ) ) );
+	assert_true( false !== strpos( $cards, 'Prowadzi: Jan Nowak' ), 'prowadzący na karcie' );
+	assert_true( false !== strpos( $cards, 'psz-event-card__date">14 ' ), 'data karty = najwcześniejsza sesja' );
+} );
