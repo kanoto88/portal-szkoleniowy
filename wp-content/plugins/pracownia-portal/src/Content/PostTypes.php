@@ -18,7 +18,7 @@ final class PostTypes {
 	public const LOCATION = 'psz_location';
 
 	/** Podnieść przy zmianie adresów (slugów, archiwów); wtyczka odświeża wtedy reguły przepisywania raz. */
-	public const REWRITE_VERSION = '3';
+	public const REWRITE_VERSION = '4';
 
 	public const OPTION_REWRITE = 'pracownia_portal_rewrite_version';
 
@@ -37,6 +37,8 @@ final class PostTypes {
 		self::type( self::LOCATION, 'Lokalizacje', 'Lokalizacja', false, '', array( 'title' ), 'dashicons-location' );
 
 		// Kalendarz terminów: /terminy/kalendarz/ (Punkt 3 §4), przed regułą pojedynczego terminu.
+		add_rewrite_rule( '^raty/([0-9]+)/potwierdzenie/?$', 'index.php?post_type=' . self::EVENT . '&psz_view=installment_result&psz_raty=$matches[1]', 'top' );
+		add_rewrite_rule( '^raty/([0-9]+)/?$', 'index.php?post_type=' . self::EVENT . '&psz_view=installments&psz_raty=$matches[1]', 'top' );
 		add_rewrite_rule( '^terminy/kalendarz/?$', 'index.php?post_type=' . self::EVENT . '&psz_view=calendar', 'top' );
 
 		foreach ( self::TAXONOMIES as $slug => $label ) {

@@ -229,6 +229,9 @@ final class Blocks {
 
 	/** Przeglądarka terminów: przełącznik lista/kalendarz, filtry, lista z paginacją albo kalendarz miesiąca. */
 	public static function render_events_browser(): string {
+		if ( \Pracownia\Portal\Installments\Endpoint::isInstallmentView() ) {
+			return \Pracownia\Portal\Installments\Endpoint::render();
+		}
 		$view    = 'calendar' === get_query_var( 'psz_view' ) ? 'calendar' : 'list';
 		$filters = self::eventFilters();
 		$qf      = array( 'city' => $filters['miasto'], 'format' => $filters['format'] );

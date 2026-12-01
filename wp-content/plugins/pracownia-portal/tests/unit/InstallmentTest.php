@@ -93,3 +93,22 @@ test( 'rachunek i święta', static function (): void {
 	assert_same( array( '2037-01-01', '2037-12-25' ), $h['dates'] );
 	assert_same( array( '2037-02-30', 'x' ), $h['invalid'] );
 } );
+
+test( 'wniosek: walidacja pól, płatnik i NIP', static function (): void {
+	$v = static fn( array $o ) => \Pracownia\Portal\Domain\InstallmentRequestValidator::validate( array_merge( array( 'first_name' => 'Anna', 'last_name' => 'Nowak', 'email' => 'Anna@Example.com', 'payer_type' => 'self', 'payer_address' => 'ul. A 1', 'accept' => '1' ), $o ) );
+	$ok = $v( array() );
+	assert_same( array(), $ok['errors'] );
+	assert_same( 'anna@example.com', $ok['clean']['email'] );
+	assert_same( 'Anna Nowak', $ok['clean']['payer_name'] );
+	assert_same( 'invalid_email', $v( array( 'email' => 'x' ) )['errors']['email'] );
+	assert_same( 'must_accept_schedule', $v( array( 'accept' => '' ) )['errors']['accept'] );
+	assert_same( 'required', $v( array( 'first_name' => '  ' ) )['errors']['first_name'] );
+	assert_same( 'invalid_phone', $v( array( 'phone' => 'abc' ) )['errors']['phone'] );
+	assert_same( 'required', $v( array( 'payer_address' => '' ) )['errors']['payer_address'] );
+	$co = $v( array( 'payer_type' => 'company', 'payer_name' => 'Firma', 'payer_email' => 'f@example.com', 'payer_tax_id' => '526-025-09-95' ) );
+	assert_same( array(), $co['errors'] );
+	assert_same( '5260250995', $co['clean']['payer_tax_id'] );
+	assert_same( 'invalid_nip', $v( array( 'payer_type' => 'company', 'payer_name' => 'F', 'payer_email' => 'f@example.com', 'payer_tax_id' => '5260250996' ) )['errors']['payer_tax_id'] );
+	assert_same( 'invalid_email', $v( array( 'payer_type' => 'other', 'payer_name' => 'Jan', 'payer_email' => '' ) )['errors']['payer_email'] );
+	assert_same( 'required', $v( array( 'payer_type' => 'zly' ) )['errors']['payer_type'] );
+} );

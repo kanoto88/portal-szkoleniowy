@@ -66,6 +66,9 @@ final class EventViews {
 		}
 		if ( $e['can_buy'] ) {
 			$h .= '<a class="psz-btn psz-btn--red" href="' . esc_url( (string) $e['buy_url'] ) . '">Kup miejsce</a>';
+			if ( null === \Pracownia\Portal\Installments\PaymentPlanService::closedReason( $e, new \DateTimeImmutable( 'now', new \DateTimeZone( 'UTC' ) ) ) ) {
+				$h .= '<a class="psz-btn psz-btn--outline" href="' . esc_url( \Pracownia\Portal\Installments\Endpoint::formUrl( (int) $e['id'] ) ) . '">Wybierz raty</a>';
+			}
 		} else {
 			$h .= '<p class="psz-notice">' . esc_html( self::unavailableMessage( (string) $e['state'] ) ) . '</p>';
 			if ( '' !== $e['training_url'] ) {
