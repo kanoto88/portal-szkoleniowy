@@ -107,7 +107,7 @@ final class PaymentReceiptService {
 				}
 				$receiptId = (int) $wpdb->insert_id;
 				$left      = $amount;
-				$rows      = (array) $wpdb->get_results( $wpdb->prepare( "SELECT i.id, i.amount_minor, COALESCE(SUM(CASE WHEN a.status = 'active' THEN a.amount_minor END), 0) AS paid FROM {$wpdb->prefix}psz_payment_installments i LEFT JOIN {$wpdb->prefix}psz_payment_allocations a ON a.installment_id = i.id WHERE i.plan_id = %d AND i.status <> 'cancelled' GROUP BY i.id, i.amount_minor, i.installment_number ORDER BY i.installment_number", $planId ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$rows      = self::rows( $wpdb->get_results( $wpdb->prepare( "SELECT i.id, i.amount_minor, COALESCE(SUM(CASE WHEN a.status = 'active' THEN a.amount_minor END), 0) AS paid FROM {$wpdb->prefix}psz_payment_installments i LEFT JOIN {$wpdb->prefix}psz_payment_allocations a ON a.installment_id = i.id WHERE i.plan_id = %d AND i.status <> 'cancelled' GROUP BY i.id, i.amount_minor, i.installment_number ORDER BY i.installment_number", $planId ), ARRAY_A ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				foreach ( $rows as $r ) {
 					$room = (int) $r['amount_minor'] - (int) $r['paid'];
 					if ( $left < 1 ) {
@@ -182,7 +182,7 @@ final class PaymentReceiptService {
 	private static function refresh( int $planId, DateTimeImmutable $utc, int $reversedReceiptId = 0 ): string {
 		global $wpdb;
 		$t     = $utc->format( 'Y-m-d H:i:s' );
-		$rows  = (array) $wpdb->get_results( $wpdb->prepare( "SELECT i.id, i.installment_number AS number, i.amount_minor, i.status, COALESCE(SUM(CASE WHEN a.status = 'active' THEN a.amount_minor END), 0) AS paid FROM {$wpdb->prefix}psz_payment_installments i LEFT JOIN {$wpdb->prefix}psz_payment_allocations a ON a.installment_id = i.id WHERE i.plan_id = %d GROUP BY i.id, i.installment_number, i.amount_minor, i.status ORDER BY i.installment_number", $planId ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows  = self::rows( $wpdb->get_results( $wpdb->prepare( "SELECT i.id, i.installment_number AS number, i.amount_minor, i.status, COALESCE(SUM(CASE WHEN a.status = 'active' THEN a.amount_minor END), 0) AS paid FROM {$wpdb->prefix}psz_payment_installments i LEFT JOIN {$wpdb->prefix}psz_payment_allocations a ON a.installment_id = i.id WHERE i.plan_id = %d GROUP BY i.id, i.installment_number, i.amount_minor, i.status ORDER BY i.installment_number", $planId ), ARRAY_A ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$all   = true;
 		$first = false;
 		foreach ( $rows as $r ) {
@@ -203,6 +203,9 @@ final class PaymentReceiptService {
 			}
 		}
 		$plan = $wpdb->get_row( $wpdb->prepare( "SELECT registration_id, status FROM {$wpdb->prefix}psz_payment_plans WHERE id = %d", $planId ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		if ( ! is_array( $plan ) ) {
+			throw new \RuntimeException( 'plan read failed' );
+		}
 		$old  = (string) $plan['status'];
 		if ( 'cancelled' === $old ) {
 			return $old;
@@ -231,6 +234,19 @@ final class PaymentReceiptService {
 			self::must( $wpdb->update( $wpdb->prefix . 'psz_payment_plans', array( 'status' => $new, 'updated_at' => $t ), array( 'id' => $planId ) ) );
 		}
 		return $new;
+	}
+
+	/**
+	 * Błąd odczytu ($wpdb zwraca null) przerywa transakcję, zamiast być potraktowany jak pusty wynik.
+	 *
+	 * @param array<int,array<string,mixed>>|null $rows
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function rows( ?array $rows ): array {
+		if ( null === $rows ) {
+			throw new \RuntimeException( 'db read failed' );
+		}
+		return $rows;
 	}
 
 	/** Błąd bazy ($wpdb zwraca false) przerywa transakcję zamiast cicho ją zatwierdzić. */

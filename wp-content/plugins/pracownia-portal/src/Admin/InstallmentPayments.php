@@ -162,8 +162,17 @@ final class InstallmentPayments {
 			echo '</tbody></table>';
 		}
 
-		$receipts = (array) $wpdb->get_results( "SELECT id, plan_id, bank_operation_id, payment_reference, amount_minor, currency, booked_on, status, reverse_reason FROM {$wpdb->prefix}psz_payment_receipts ORDER BY id DESC LIMIT 50", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		echo '<h2>Ostatnie wpływy</h2>';
+		$per    = 50;
+		$page   = isset( $_GET['psz_page'] ) ? max( 1, (int) $_GET['psz_page'] ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$q      = isset( $_GET['psz_q'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['psz_q'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$planQ  = self::parsePlan( $q );
+		$where  = '';
+		if ( '' !== $q ) {
+			$where = $wpdb->prepare( 'WHERE bank_operation_id LIKE %s OR payment_reference LIKE %s OR plan_id = %d', '%' . $wpdb->esc_like( $q ) . '%', '%' . $wpdb->esc_like( $q ) . '%', (int) $planQ );
+		}
+		$total    = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}psz_payment_receipts {$where}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$receipts = (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, plan_id, bank_operation_id, payment_reference, amount_minor, currency, booked_on, status, reverse_reason FROM {$wpdb->prefix}psz_payment_receipts {$where} ORDER BY id DESC LIMIT %d OFFSET %d", $per, ( $page - 1 ) * $per ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
+		echo '<h2>Wpływy</h2><form method="get" action="' . esc_url( admin_url( 'admin.php' ) ) . '"><input type="hidden" name="page" value="' . esc_attr( self::SLUG ) . '"><input name="psz_q" value="' . esc_attr( $q ) . '" placeholder="Plan, operacja lub tytuł"> <button class="button">Szukaj</button></form>';
 		if ( array() === $receipts ) {
 			echo '<p>Brak wpływów.</p>';
 		} else {
@@ -180,6 +189,10 @@ final class InstallmentPayments {
 				echo '</td></tr>';
 			}
 			echo '</tbody></table>';
+			$links = paginate_links( array( 'base' => add_query_arg( array( 'page' => self::SLUG, 'psz_q' => $q, 'psz_page' => '%#%' ), admin_url( 'admin.php' ) ), 'format' => '', 'current' => $page, 'total' => max( 1, (int) ceil( $total / $per ) ) ) );
+			if ( is_string( $links ) && '' !== $links ) {
+				echo '<div class="tablenav"><div class="tablenav-pages">' . wp_kses_post( $links ) . '</div></div>';
+			}
 		}
 		echo '</div>';
 	}

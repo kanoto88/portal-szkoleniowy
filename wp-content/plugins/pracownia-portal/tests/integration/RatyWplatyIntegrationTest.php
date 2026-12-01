@@ -130,6 +130,16 @@ test( 'wpłaty rat: walidacja, brak planu, plan anulowany i ekran Finansów', st
 	ob_start();
 	InstallmentPayments::render();
 	$html = (string) ob_get_clean();
+	$_GET['psz_q'] = 'op-ui-' . $plan2;
+	ob_start();
+	InstallmentPayments::render();
+	$found = (string) ob_get_clean();
+	$_GET['psz_q'] = 'nie-ma-takiej-operacji-xyz';
+	ob_start();
+	InstallmentPayments::render();
+	$none = (string) ob_get_clean();
+	unset( $_GET['psz_q'] );
+	assert_true( false !== strpos( $found, 'op-ui-' . $plan2 ) && false === strpos( $none, 'op-ui-' . $plan2 . '</td>' ), 'wyszukiwanie wpływu' );
 	assert_true( false !== strpos( $html, 'Zaksięguj wpłatę' ) && false !== strpos( $html, 'PSZ-' . $plan2 . '-R1' ) && false !== strpos( $html, 'op-ui-' . $plan2 ), 'ekran pokazuje plan i wpływ' );
 	// Zmiana użytkownika przełącza filtry kses, na których polegają inne testy.
 	wp_set_current_user( $prev );
