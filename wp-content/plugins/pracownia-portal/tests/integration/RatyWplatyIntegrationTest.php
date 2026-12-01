@@ -83,6 +83,8 @@ test( 'wpłaty rat: odwrócenie pierwszej wpłaty cofa plan i kieruje zapis do k
 	assert_same( S::REVERSED, $rev['status'] );
 	assert_same( 'reserved', $rev['plan_status'] );
 	assert_same( 'payment_review', rv_row( 'psz_registrations', 'id', $reg )['status'] );
+	assert_true( null !== rv_row( 'psz_registrations', 'id', $reg )['review_due_at'], 'termin decyzji ustawiony' );
+	assert_same( 1, (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}psz_events WHERE entity_type = 'registration' AND entity_id = %d AND event_type = 'installment_mismatch' AND status = 'needs_reconciliation'", $reg ) ), 'sprawa installment_mismatch' );
 	assert_same( 'scheduled', rv_inst( $plan )[0]['status'] );
 	$r = rv_row( 'psz_payment_receipts', 'id', (int) $rec['receipt_id'] );
 	assert_same( 'reversed', $r['status'] );
@@ -96,6 +98,7 @@ test( 'wpłaty rat: odwrócenie pierwszej wpłaty cofa plan i kieruje zapis do k
 	$again = S::record( rv_in( $plan, 'op-rev2-' . $plan, $first ) );
 	assert_same( 'active', $again['plan_status'] );
 	assert_same( 'confirmed', rv_row( 'psz_registrations', 'id', $reg )['status'] );
+	assert_same( null, rv_row( 'psz_registrations', 'id', $reg )['review_due_at'], 'termin decyzji zdjęty po ponownej wpłacie' );
 } );
 
 test( 'wpłaty rat: walidacja, brak planu, plan anulowany i ekran Finansów', static function (): void {

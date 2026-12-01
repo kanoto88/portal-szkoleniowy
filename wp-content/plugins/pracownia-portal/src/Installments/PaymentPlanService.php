@@ -331,7 +331,7 @@ final class PaymentPlanService {
 		}
 	}
 
-	private static function firstSessionUtc( int $eventId ): ?DateTimeImmutable {
+	public static function firstSessionUtc( int $eventId ): ?DateTimeImmutable {
 		global $wpdb;
 		$min = $wpdb->get_var( $wpdb->prepare( "SELECT MIN(starts_at_utc) FROM {$wpdb->prefix}psz_sessions WHERE event_id = %d AND session_status = 'scheduled'", $eventId ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return $min ? new DateTimeImmutable( (string) $min, new DateTimeZone( 'UTC' ) ) : null;

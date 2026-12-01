@@ -124,9 +124,9 @@ final class PaymentReceiptService {
 				}
 				$allocated = $amount - $left;
 				$status    = 0 === $allocated ? 'unmatched' : ( 0 === $left ? 'allocated' : 'partially_allocated' );
-				$wpdb->update( $wpdb->prefix . 'psz_payment_receipts', array( 'status' => $status ), array( 'id' => $receiptId ) );
+				self::must( $wpdb->update( $wpdb->prefix . 'psz_payment_receipts', array( 'status' => $status ), array( 'id' => $receiptId ) ) );
 				$planStatus = self::refresh( $planId, $utc );
-				$wpdb->query( 'COMMIT' );
+				self::must( $wpdb->query( 'COMMIT' ) );
 			} catch ( Throwable $e ) {
 				$wpdb->query( 'ROLLBACK' );
 				return array( 'status' => self::FAILED );
@@ -159,13 +159,13 @@ final class PaymentReceiptService {
 			$wpdb->query( 'START TRANSACTION' );
 			try {
 				$t = $utc->format( 'Y-m-d H:i:s' );
-				$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_payment_allocations SET status = 'reversed', reversed_at = %s WHERE receipt_id = %d AND status = 'active'", $t, $receiptId ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				self::must( $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_payment_allocations SET status = 'reversed', reversed_at = %s WHERE receipt_id = %d AND status = 'active'", $t, $receiptId ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$n = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_payment_receipts SET status = 'reversed', reversed_at = %s, reversed_by = %d, reverse_reason = %s WHERE id = %d AND status <> 'reversed'", $t, $operatorId, $reason, $receiptId ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				if ( 1 !== $n ) {
 					throw new \RuntimeException( 'receipt update' );
 				}
-				$planStatus = self::refresh( $planId, $utc );
-				$wpdb->query( 'COMMIT' );
+				$planStatus = self::refresh( $planId, $utc, $receiptId );
+				self::must( $wpdb->query( 'COMMIT' ) );
 			} catch ( Throwable $e ) {
 				$wpdb->query( 'ROLLBACK' );
 				return array( 'status' => self::FAILED );
@@ -179,7 +179,7 @@ final class PaymentReceiptService {
 	 *
 	 * @return string stan planu po przeliczeniu
 	 */
-	private static function refresh( int $planId, DateTimeImmutable $utc ): string {
+	private static function refresh( int $planId, DateTimeImmutable $utc, int $reversedReceiptId = 0 ): string {
 		global $wpdb;
 		$t     = $utc->format( 'Y-m-d H:i:s' );
 		$rows  = (array) $wpdb->get_results( $wpdb->prepare( "SELECT i.id, i.installment_number AS number, i.amount_minor, i.status, COALESCE(SUM(CASE WHEN a.status = 'active' THEN a.amount_minor END), 0) AS paid FROM {$wpdb->prefix}psz_payment_installments i LEFT JOIN {$wpdb->prefix}psz_payment_allocations a ON a.installment_id = i.id WHERE i.plan_id = %d GROUP BY i.id, i.installment_number, i.amount_minor, i.status ORDER BY i.installment_number", $planId ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -199,7 +199,7 @@ final class PaymentReceiptService {
 				$first = true;
 			}
 			if ( $new !== $r['status'] ) {
-				$wpdb->update( $wpdb->prefix . 'psz_payment_installments', array( 'status' => $new, 'updated_at' => $t ), array( 'id' => (int) $r['id'] ) );
+				self::must( $wpdb->update( $wpdb->prefix . 'psz_payment_installments', array( 'status' => $new, 'updated_at' => $t ), array( 'id' => (int) $r['id'] ) ) );
 			}
 		}
 		$plan = $wpdb->get_row( $wpdb->prepare( "SELECT registration_id, status FROM {$wpdb->prefix}psz_payment_plans WHERE id = %d", $planId ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -210,19 +210,34 @@ final class PaymentReceiptService {
 		$regTable = $wpdb->prefix . 'psz_registrations';
 		if ( $first ) {
 			$new = $all ? 'paid' : ( 'overdue' === $old ? 'overdue' : 'active' );
-			$wpdb->query( $wpdb->prepare( "UPDATE {$regTable} SET status = %s, updated_at = %s WHERE id = %d AND status IN (%s, %s)", RegistrationStatus::CONFIRMED, $t, (int) $plan['registration_id'], RegistrationStatus::INSTALLMENT_REQUESTED, RegistrationStatus::PAYMENT_REVIEW ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			self::must( $wpdb->query( $wpdb->prepare( "UPDATE {$regTable} SET status = %s, review_due_at = NULL, updated_at = %s WHERE id = %d AND status IN (%s, %s)", RegistrationStatus::CONFIRMED, $t, (int) $plan['registration_id'], RegistrationStatus::INSTALLMENT_REQUESTED, RegistrationStatus::PAYMENT_REVIEW ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		} else {
 			$new = 'reserved';
 			if ( in_array( $old, array( 'active', 'paid', 'overdue' ), true ) ) {
-				// Pierwsza wpłata odwrócona: sprawa dla Finansów, miejsce zostaje zajęte, alert o braku wpłaty może zadziałać ponownie.
-				$wpdb->query( $wpdb->prepare( "UPDATE {$regTable} SET status = %s, updated_at = %s WHERE id = %d AND status = %s", RegistrationStatus::PAYMENT_REVIEW, $t, (int) $plan['registration_id'], RegistrationStatus::CONFIRMED ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_payment_plans SET first_payment_overdue_notified_at = NULL WHERE id = %d", $planId ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				// Pierwsza wpłata odwrócona: zapis do kontroli (§17) z terminem decyzji i sprawą `installment_mismatch`
+				// w dzienniku zdarzeń; miejsce zostaje zajęte, alert o braku wpłaty może zadziałać ponownie.
+				$moved = $wpdb->query( $wpdb->prepare( "UPDATE {$regTable} SET status = %s, updated_at = %s WHERE id = %d AND status = %s", RegistrationStatus::PAYMENT_REVIEW, $t, (int) $plan['registration_id'], RegistrationStatus::CONFIRMED ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				self::must( $moved );
+				if ( 1 === $moved ) {
+					$session = PaymentPlanService::firstSessionUtc( (int) $wpdb->get_var( $wpdb->prepare( "SELECT event_id FROM {$wpdb->prefix}psz_payment_plans WHERE id = %d", $planId ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$due     = ( $session ?? $utc->modify( '+14 days' ) )->format( 'Y-m-d H:i:s' );
+					self::must( $wpdb->query( $wpdb->prepare( "UPDATE {$regTable} SET review_due_at = %s WHERE id = %d", $due, (int) $plan['registration_id'] ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					self::must( $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->prefix}psz_events (entity_type, entity_id, event_type, actor_type, actor_id, payload, idempotency_key, status, created_at, updated_at) VALUES (%s, %d, %s, %s, NULL, %s, %s, %s, %s, %s)", 'registration', (int) $plan['registration_id'], 'installment_mismatch', 'system', (string) wp_json_encode( array( 'plan_id' => $planId, 'reversed_receipt_id' => $reversedReceiptId, 'review_due_at' => $due ) ), 'installment_mismatch:' . $planId . ':' . $reversedReceiptId, 'needs_reconciliation', $t, $t ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				}
+				self::must( $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_payment_plans SET first_payment_overdue_notified_at = NULL WHERE id = %d", $planId ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			}
 		}
 		if ( $new !== $old ) {
-			$wpdb->update( $wpdb->prefix . 'psz_payment_plans', array( 'status' => $new, 'updated_at' => $t ), array( 'id' => $planId ) );
+			self::must( $wpdb->update( $wpdb->prefix . 'psz_payment_plans', array( 'status' => $new, 'updated_at' => $t ), array( 'id' => $planId ) ) );
 		}
 		return $new;
+	}
+
+	/** Błąd bazy ($wpdb zwraca false) przerywa transakcję zamiast cicho ją zatwierdzić. */
+	private static function must( int|bool $result ): void {
+		if ( false === $result ) {
+			throw new \RuntimeException( 'db write failed' );
+		}
 	}
 
 	/** @param callable():array<string,mixed> $fn */
