@@ -26,6 +26,7 @@ final class Plugin {
 		add_action( 'init', array( PostTypes::class, 'maybe_flush_rewrites' ), 99 );
 		Blocks::register();
 		\Pracownia\Portal\Installments\Endpoint::register();
+		\Pracownia\Portal\Installments\InstallmentJobs::register();
 		ContentGuard::register();
 		CatalogGuard::register();
 		LifecycleGuard::register();

@@ -44,6 +44,11 @@ final class InstallmentSettings {
 			$e['holidays'] = 'invalid_holiday_date';
 		}
 
+		$fin = strtolower( trim( (string) ( $in['finance_email'] ?? '' ) ) );
+		if ( '' !== $fin && ( strlen( $fin ) > 190 || false === filter_var( $fin, FILTER_VALIDATE_EMAIL ) ) ) {
+			$e['finance_email'] = 'invalid_email';
+		}
+
 		$days = FormInput::int( $in['reminder_days'] ?? null );
 		if ( ! is_int( $days ) || $days < 1 || $days > 30 ) {
 			$e['reminder_days'] = 'range_1_30_required';
@@ -55,6 +60,7 @@ final class InstallmentSettings {
 		update_option( InstallmentOptions::BANK, $bank, false );
 		update_option( InstallmentOptions::HOLIDAYS, $hol['dates'], false );
 		update_option( InstallmentOptions::REMINDER, $days, false );
+		update_option( InstallmentOptions::FINANCE, $fin, false );
 		return array();
 	}
 
@@ -94,12 +100,13 @@ final class InstallmentSettings {
 		echo '<tr><th><label for="psz-bank">Numer rachunku do wpłat</label></th><td><input id="psz-bank" class="regular-text" name="psz[bank_account]" value="' . esc_attr( '' === $bank ? '' : Iban::format( $bank ) ) . '"><p class="description">Polski rachunek (26 cyfr, z prefiksem PL lub bez). Trafia do e-maili i do migawki każdego planu.</p></td></tr>';
 		echo '<tr><th><label for="psz-hol">Święta (dni wolne)</label></th><td><textarea id="psz-hol" class="large-text" rows="6" name="psz[holidays]">' . esc_textarea( implode( "\n", InstallmentOptions::holidays() ) ) . '</textarea><p class="description">Jedna data w wierszu, RRRR-MM-DD. Poza weekendami te dni nie liczą się do dni roboczych na pierwszą wpłatę.</p></td></tr>';
 		echo '<tr><th><label for="psz-rem">Przypomnienie o racie</label></th><td><input id="psz-rem" type="number" min="1" max="30" name="psz[reminder_days]" value="' . (int) InstallmentOptions::reminderDays() . '"> dni przed terminem raty</td></tr>';
+		echo '<tr><th><label for="psz-fin">E-mail Finansów</label></th><td><input id="psz-fin" type="email" class="regular-text" name="psz[finance_email]" value="' . esc_attr( (string) get_option( InstallmentOptions::FINANCE, '' ) ) . '"><p class="description">Tu trafia alert, gdy klient nie wpłaci pierwszej raty w terminie. Puste = adres administratora witryny.</p></td></tr>';
 		echo '</tbody></table>';
 		submit_button( 'Zapisz' );
 		echo '</form></div>';
 	}
 
 	private static function label( string $field ): string {
-		return array( 'bank_account' => 'numer rachunku', 'holidays' => 'święta', 'reminder_days' => 'dni przed ratą' )[ $field ] ?? $field;
+		return array( 'bank_account' => 'numer rachunku', 'holidays' => 'święta', 'reminder_days' => 'dni przed ratą', 'finance_email' => 'e-mail Finansów' )[ $field ] ?? $field;
 	}
 }
