@@ -73,6 +73,7 @@ final class InstallmentOrderService {
 		global $wpdb;
 		try {
 			if ( 'failed' !== self::sync( $planId ) ) {
+				$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_events SET status = 'done', updated_at = %s WHERE idempotency_key = %s AND status = 'needs_reconciliation'", gmdate( 'Y-m-d H:i:s' ), 'installment_order_sync:' . $planId . ':' . $refId ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				return;
 			}
 		} catch ( \Throwable $e ) {

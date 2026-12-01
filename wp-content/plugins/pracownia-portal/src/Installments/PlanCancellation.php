@@ -105,6 +105,8 @@ final class PlanCancellation {
 					self::event( 'installment_plan_cancelled', $planId, 'done', array( 'reason' => $reason, 'operator_id' => $operatorId, 'paid_minor' => $paid ), $t );
 					// Wiadomości zapisane razem z anulowaniem: nawet po przerwaniu zaraz po zatwierdzeniu zadanie je wyśle.
 					self::event( 'installment_cancel_mail', $planId, 'needs_reconciliation', array(), $t );
+					// Synchronizacja dokumentu WooCommerce także zapisana razem z anulowaniem (zamyka ją `syncOrRecord`).
+					self::event( 'installment_order_sync', $planId, 'needs_reconciliation', array( 'ref_id' => 0 ), $t, 'installment_order_sync:' . $planId . ':0' );
 					if ( $paid > 0 ) {
 						self::event( 'installment_refund_due', $planId, 'needs_reconciliation', array( 'paid_minor' => $paid ), $t );
 						self::event( 'installment_refund_mail', $planId, 'needs_reconciliation', array(), $t );
@@ -162,10 +164,13 @@ final class PlanCancellation {
 		$e       = EventData::load( $eventId );
 		$title   = null === $e ? '' : (string) $e['title'];
 		$paid    = self::paidMinor( $planId );
+		if ( null === $paid ) {
+			return; // Nieczytelnego salda nie traktujemy jak zera: sprawa zostaje otwarta do ponowienia.
+		}
 		try {
 			$ok = 'installment_refund_mail' === $type
-				? PlanMailer::sendRefundDue( $planId, $title, (int) $paid, InstallmentOptions::financeEmail() )
-				: PlanMailer::sendCancellation( $planId, $title, (int) $paid );
+				? PlanMailer::sendRefundDue( $planId, $title, $paid, InstallmentOptions::financeEmail() )
+				: PlanMailer::sendCancellation( $planId, $title, $paid );
 		} catch ( Throwable $ex ) {
 			$ok = false;
 		}
@@ -204,9 +209,9 @@ final class PlanCancellation {
 	}
 
 	/** @param array<string,mixed> $payload */
-	private static function event( string $type, int $planId, string $status, array $payload, string $t ): void {
+	private static function event( string $type, int $planId, string $status, array $payload, string $t, ?string $key = null ): void {
 		global $wpdb;
-		self::must( $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->prefix}psz_events (entity_type, entity_id, event_type, actor_type, actor_id, payload, idempotency_key, status, created_at, updated_at) VALUES (%s, %d, %s, %s, NULL, %s, %s, %s, %s, %s)", 'payment_plan', $planId, $type, 'user', (string) wp_json_encode( $payload ), $type . ':' . $planId, $status, $t, $t ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		self::must( $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->prefix}psz_events (entity_type, entity_id, event_type, actor_type, actor_id, payload, idempotency_key, status, created_at, updated_at) VALUES (%s, %d, %s, %s, NULL, %s, %s, %s, %s, %s)", 'payment_plan', $planId, $type, 'user', (string) wp_json_encode( $payload ), $key ?? $type . ':' . $planId, $status, $t, $t ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	private static function must( int|bool $result ): void {

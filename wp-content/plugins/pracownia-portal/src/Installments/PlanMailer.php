@@ -132,7 +132,8 @@ final class PlanMailer {
 		$ok    = wp_mail( $payer, 'Anulowano plan ratalny (plan ' . $planId . ')', $text );
 		$part  = (string) $plan['registration']['participant_email'];
 		if ( strtolower( $part ) !== strtolower( $payer ) ) {
-			wp_mail( $part, 'Anulowano plan ratalny (plan ' . $planId . ')', $text );
+			// Porażka któregokolwiek adresu = niedostarczone: zadanie ponowi całość (lepsza powtórka niż brak wiadomości).
+			$ok = wp_mail( $part, 'Anulowano plan ratalny (plan ' . $planId . ')', $text ) && $ok;
 		}
 		return $ok;
 	}
