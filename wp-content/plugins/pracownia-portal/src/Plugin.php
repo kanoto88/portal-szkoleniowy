@@ -27,6 +27,8 @@ final class Plugin {
 		Blocks::register();
 		\Pracownia\Portal\Installments\Endpoint::register();
 		\Pracownia\Portal\Installments\InstallmentJobs::register();
+		\Pracownia\Portal\Installments\InstallmentOrderService::register();
+		\Pracownia\Portal\Installments\InstallmentOrderStockGuard::register();
 		ContentGuard::register();
 		CatalogGuard::register();
 		LifecycleGuard::register();

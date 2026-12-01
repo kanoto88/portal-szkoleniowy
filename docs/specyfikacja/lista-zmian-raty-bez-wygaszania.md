@@ -13,3 +13,7 @@ Zmiany do naniesienia w specyfikacji po zatwierdzeniu (kod tej gałęzi już je 
 - [ ] Punkt 2, diagnostyka: usunąć kontrolę „wygasła rezerwacja nadal zajmuje miejsce”.
 - [ ] Punkt 3 §12.4: usunąć stan formularza „termin zbyt bliski, aby zmieścić rezerwację i okres ochronny”; wniosek jest możliwy do `installment_request_closes_at` i do startu pierwszej sesji.
 - [ ] Punkt 2 §6 i §16.2: wersjonowany kalendarz dni roboczych (`installment_business_calendar_id`) zastąpiony jedną globalną listą świąt (Ustawienia → Raty). Uzasadnienie: kalendarz służył do liczenia terminów wygasania; po decyzji o braku wygaszania liczy tylko termin pierwszej wpłaty, który jest zapisywany w planie (`first_payment_due_at`) w chwili wniosku. Późniejsza zmiana listy świąt nie zmienia już zapisanych planów, więc historia nie wymaga wersji kalendarza.
+
+## Statusy dokumentu WooCommerce: krótsze slugi
+
+- [ ] §16.2, rejestr zmian §7 i tabela mapowania: slug statusu WooCommerce wraz z prefiksem `wc-` ma maksymalnie 20 znaków (kolumna statusu zamówienia). `wc-installment-active` ma 21 znaków i jest obcinany, więc wdrożenie używa przedrostka `inst-`: `wc-inst-active`, `wc-inst-overdue`, `wc-inst-paid`, `wc-inst-cancelled`, `wc-inst-refunded`. Znaczenie i mapowanie planu bez zmian; do zmiany tylko nazwy w specyfikacji.

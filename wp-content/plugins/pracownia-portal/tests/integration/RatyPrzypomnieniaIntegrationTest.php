@@ -35,13 +35,13 @@ test( 'przypomnienia rat: tydzień przed terminem, raz na ratę, tylko plany po 
 
 	// Plan „reserved” (pierwsza wpłata nie zaksięgowana) nie dostaje przypomnień o kolejnych ratach.
 	$mails = rp_capture( static fn() => InstallmentJobs::run( $now ) );
-	assert_same( 0, count( array_filter( $mails, static fn( $m ) => false !== strpos( (string) $m['subject'], 'Rata 2' ) ) ) );
+	assert_same( 0, count( array_filter( $mails, static fn( $m ) => false !== strpos( (string) $m['subject'], 'Rata 2' ) && 'rem1@example.com' === $m['to'] ) ) );
 
 	$wpdb->update( $wpdb->prefix . 'psz_payment_plans', array( 'status' => 'active' ), array( 'id' => $plan ) );
 	$wpdb->update( $wpdb->prefix . 'psz_payment_installments', array( 'status' => 'paid' ), array( 'plan_id' => $plan, 'installment_number' => 1 ) );
 
 	$early = rp_capture( static fn() => InstallmentJobs::run( $now->modify( '-1 day' ) ) );
-	assert_same( 0, count( array_filter( $early, static fn( $m ) => false !== strpos( (string) $m['subject'], 'Rata 2' ) ) ), '8 dni przed terminem jeszcze nie' );
+	assert_same( 0, count( array_filter( $early, static fn( $m ) => false !== strpos( (string) $m['subject'], 'Rata 2' ) && 'rem1@example.com' === $m['to'] ) ), '8 dni przed terminem jeszcze nie' );
 
 	$mails = rp_capture( static fn() => InstallmentJobs::run( $now ) );
 	$rate2 = array_values( array_filter( $mails, static fn( $m ) => false !== strpos( (string) $m['subject'], 'Rata 2' ) && 'rem1@example.com' === $m['to'] ) );

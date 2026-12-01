@@ -41,10 +41,10 @@ final class InstallmentJobs {
 		}
 	}
 
-	/** @return array{reminders:int,alerts:int} liczba wysłanych przypomnień i alertów */
+	/** @return array{reminders:int,alerts:int,documents:int} liczba wysłanych przypomnień i alertów oraz dokumentów dosłanych do WooCommerce */
 	public static function run( ?DateTimeImmutable $now = null ): array {
 		$now ??= new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) );
-		return array( 'reminders' => self::reminders( $now ), 'alerts' => self::alerts( $now ) );
+		return array( 'reminders' => self::reminders( $now ), 'alerts' => self::alerts( $now ), 'documents' => self::documents() );
 	}
 
 	private static function reminders( DateTimeImmutable $now ): int {
@@ -86,6 +86,43 @@ final class InstallmentJobs {
 			}
 		}
 		return $sent;
+	}
+
+	/**
+	 * Dosyła i naprawia dokumenty WooCommerce planów po pierwszej wpłacie: plany bez dokumentu oraz plany z nierozwiązaną
+	 * sprawą `installment_order_sync` (np. nieudany zapis statusu istniejącego dokumentu).
+	 */
+	private static function documents(): int {
+		global $wpdb;
+		if ( ! function_exists( 'wc_create_order' ) ) {
+			return 0;
+		}
+		$missing = (array) $wpdb->get_col( "SELECT id FROM {$wpdb->prefix}psz_payment_plans WHERE order_id IS NULL AND status IN ('active','overdue','paid') ORDER BY id LIMIT 50" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$failed  = (array) $wpdb->get_col( "SELECT DISTINCT entity_id FROM {$wpdb->prefix}psz_events WHERE entity_type = 'payment_plan' AND event_type = 'installment_order_sync' AND status = 'needs_reconciliation' ORDER BY entity_id LIMIT 50" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$done    = 0;
+		foreach ( array_unique( array_map( 'intval', array_merge( $missing, $failed ) ) ) as $id ) {
+			// Synchronizacja i zamknięcie sprawy w jednej blokadzie planu: równoległa wpłata nie wstawi nowej sprawy między nimi.
+			try {
+				PaymentReceiptService::locked(
+					$id,
+					static function () use ( $id, &$done ): array {
+						global $wpdb;
+						$res = InstallmentOrderService::sync( $id );
+						if ( 'failed' === $res ) {
+							return array();
+						}
+						if ( in_array( $res, array( 'created', 'updated' ), true ) ) {
+							++$done;
+						}
+						$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_events SET status = 'done', updated_at = %s WHERE entity_type = 'payment_plan' AND entity_id = %d AND event_type = 'installment_order_sync' AND status = 'needs_reconciliation'", gmdate( 'Y-m-d H:i:s' ), $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						return array();
+					}
+				);
+			} catch ( \Throwable $e ) {
+				continue;
+			}
+		}
+		return $done;
 	}
 
 	private static function alerts( DateTimeImmutable $now ): int {
