@@ -3,6 +3,10 @@ name: Wdrożenie na serwer testowy
 # Uruchamiane ręcznie: Actions → „Wdrożenie na serwer testowy” → Run workflow.
 # Wymaga sekretów: SSH_HOST, SSH_PORT, SSH_USER, SSH_PASSWORD, WP_PATH.
 on:
+  # Zmiana tego pliku na main uruchamia tylko krok odczytu (bez wdrożenia) — to też rejestruje workflow w GitHubie.
+  push:
+    branches: [main]
+    paths: ['.github/workflows/deploy-test.yml']
   workflow_dispatch:
     inputs:
       tryb:
