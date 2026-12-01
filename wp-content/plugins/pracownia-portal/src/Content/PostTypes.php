@@ -17,6 +17,11 @@ final class PostTypes {
 	public const TRAINER  = 'psz_trainer';
 	public const LOCATION = 'psz_location';
 
+	/** Podnieść przy zmianie adresów (slugów, archiwów); wtyczka odświeża wtedy reguły przepisywania raz. */
+	public const REWRITE_VERSION = '2';
+
+	public const OPTION_REWRITE = 'pracownia_portal_rewrite_version';
+
 	public const TAXONOMIES = array(
 		'psz_topic'    => 'Temat',
 		'psz_format'   => 'Format',
@@ -47,6 +52,14 @@ final class PostTypes {
 		}
 	}
 
+	/** Odświeża reguły adresów po zmianie wersji; wywoływane po rejestracji typów (init, późny priorytet). */
+	public static function maybe_flush_rewrites(): void {
+		if ( get_option( self::OPTION_REWRITE ) !== self::REWRITE_VERSION ) {
+			flush_rewrite_rules( false );
+			update_option( self::OPTION_REWRITE, self::REWRITE_VERSION, false );
+		}
+	}
+
 	/** @param list<string> $supports */
 	private static function type( string $type, string $plural, string $singular, bool $public, string $slug, array $supports, string $icon ): void {
 		register_post_type(
@@ -59,7 +72,7 @@ final class PostTypes {
 				'public'       => $public,
 				'show_ui'      => true,
 				'show_in_rest' => true,
-				'has_archive'  => false,
+				'has_archive'  => $public ? $slug : false,
 				'supports'     => array_merge( $supports, array( 'custom-fields' ) ),
 				'rewrite'      => $public ? array( 'slug' => $slug, 'with_front' => false ) : false,
 				'menu_icon'    => $icon,

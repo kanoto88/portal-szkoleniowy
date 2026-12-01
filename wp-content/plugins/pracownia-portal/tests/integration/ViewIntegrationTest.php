@@ -1,0 +1,183 @@
+<?php
+use Pracownia\Portal\Admin\EventForm;
+use Pracownia\Portal\Content\Fields;
+use Pracownia\Portal\Content\PostTypes;
+use Pracownia\Portal\Content\TrainerRelations;
+use Pracownia\Portal\View\EventData;
+use Pracownia\Portal\View\EventQuery;
+use Pracownia\Portal\View\EventViews;
+
+/** Opublikowany termin przez formularz edytora. @return array{0:int,1:int,2:int} [termin, produkt, szkolenie] */
+function vw_event( array $over = array(), ?int $training = null, string $status = 'publish' ): array {
+	ed_tz();
+	$training = $training ?? it_training();
+	$event    = it_post( PostTypes::EVENT );
+	$errors   = EventForm::save( $event, ed_event_input( $training, $over ) );
+	if ( array() !== $errors ) {
+		throw new RuntimeException( 'Termin testowy niepoprawny: ' . json_encode( $errors ) );
+	}
+	if ( 'publish' === $status ) {
+		wp_update_post( array( 'ID' => $event, 'post_status' => 'publish' ) );
+	}
+	return array( $event, (int) get_post_meta( $event, 'psz_product_id', true ), $training );
+}
+
+function vw_html( int $eventId, string $method ): string {
+	return EventViews::$method( EventData::load( $eventId ) );
+}
+
+test( 'widoki: szablony motywu używają wyłącznie zarejestrowanych bloków', static function (): void {
+	$dir = dirname( __DIR__, 4 ) . '/themes/pracownia-rozwoju/templates';
+	$registry = WP_Block_Type_Registry::get_instance();
+	$seen = 0;
+	foreach ( glob( $dir . '/*.html' ) as $file ) {
+		$walk = static function ( array $blocks ) use ( &$walk, $registry, $file, &$seen ): void {
+			foreach ( $blocks as $b ) {
+				if ( ! empty( $b['blockName'] ) && 0 === strpos( $b['blockName'], 'pracownia/' ) ) {
+					assert_true( $registry->is_registered( $b['blockName'] ), basename( $file ) . ': niezarejestrowany blok ' . $b['blockName'] );
+					++$seen;
+				}
+				$walk( $b['innerBlocks'] ?? array() );
+			}
+		};
+		$walk( parse_blocks( (string) file_get_contents( $file ) ) );
+	}
+	assert_true( $seen >= 6, 'szablony używają bloków wtyczki' );
+	assert_true( is_file( $dir . '/single-psz_event.html' ) && is_file( $dir . '/archive-psz_event.html' ) && is_file( $dir . '/front-page.html' ) );
+} );
+
+test( 'widoki §4: adresy archiwów i terminu zgodne ze specyfikacją', static function (): void {
+	update_option( 'permalink_structure', '/%postname%/' );
+	flush_rewrite_rules( false );
+	assert_same( home_url( '/terminy/' ), get_post_type_archive_link( PostTypes::EVENT ) );
+	assert_same( home_url( '/szkolenia/' ), get_post_type_archive_link( PostTypes::TRAINING ) );
+	assert_same( home_url( '/prowadzacy/' ), get_post_type_archive_link( PostTypes::TRAINER ) );
+
+	$loc = it_post( PostTypes::LOCATION, 'publish', array( 'city' => 'Gdańsk', 'is_active' => true ), 'Sala A' );
+	$tr  = it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'scheduled', 'schedule_kind' => 'short_program' ), 'Praca z traumą' );
+	list( $event ) = vw_event( array( 'location_id' => (string) $loc, 'sessions' => array( array( 'starts_local' => '2037-03-14T09:00', 'ends_local' => '2037-03-14T16:00' ) ) ), $tr, 'draft' );
+	assert_same( 'praca-z-trauma-gdansk-2037-03-14', get_post_field( 'post_name', $event ) );
+	wp_update_post( array( 'ID' => $event, 'post_status' => 'publish' ) );
+	assert_same( home_url( '/terminy/praca-z-trauma-gdansk-2037-03-14/' ), get_permalink( $event ) );
+
+	list( $online ) = vw_event( array(), $tr, 'draft' );
+	assert_same( 'praca-z-trauma-online-2037-03-10', get_post_field( 'post_name', $online ) );
+} );
+
+test( 'widoki §10: strona terminu — plakieta, cena, miejsca, przycisk zakupu', static function (): void {
+	list( $event, $pid ) = vw_event( array( 'sessions' => array( array( 'starts_local' => '2037-03-14T09:00', 'ends_local' => '2037-03-15T16:00' ) ) ) );
+	$e = EventData::load( $event );
+	assert_same( 'available', $e['state'] );
+	assert_same( 12, $e['seats_left'] );
+	assert_true( $e['can_buy'] );
+
+	$html = EventViews::summary( $e );
+	foreach ( array( 'psz-plaque', 'niedz.', '14–15', 'marca 2037', '9:00–16:00', 'Certyfikat uczestnictwa', 'Zostało 12 z 12 miejsc', 'Kup miejsce', 'add-to-cart=' . $pid, 'cena za jedno miejsce', 'psz-buy-bar', 'Online' ) as $needle ) {
+		assert_true( false !== strpos( $html, $needle ), "brak „{$needle}”" );
+	}
+
+	assert_same( 'done', it_service()->acquire( $pid, 'vw-1', it_registration( 'vw@example.com' ) )->status );
+	assert_true( false !== strpos( vw_html( $event, 'summary' ), 'Zostało 11 z 12 miejsc' ), 'liczba miejsc odświeżona z WooCommerce' );
+} );
+
+test( 'widoki §10.3: stany niedostępności nie pokazują przycisku zakupu', static function (): void {
+	list( $event, $pid ) = vw_event();
+	foreach ( array( 'cancelled' => 'Termin odwołany', 'postponed' => 'Termin przełożony' ) as $status => $label ) {
+		update_post_meta( $event, 'psz_domain_status', $status );
+		$html = vw_html( $event, 'summary' );
+		assert_true( false !== strpos( $html, $label ), $status );
+		assert_true( false === strpos( $html, 'Kup miejsce' ), "{$status}: brak przycisku" );
+		assert_true( false === strpos( $html, 'psz-buy-bar' ), "{$status}: brak paska mobilnego" );
+	}
+	update_post_meta( $event, 'psz_domain_status', 'normal' );
+
+	update_post_meta( $event, 'psz_sale_end_utc', '2000-01-01 00:00:00' );
+	assert_true( false !== strpos( vw_html( $event, 'summary' ), 'Sprzedaż zakończona' ) );
+	assert_true( false === strpos( vw_html( $event, 'summary' ), 'Kup miejsce' ) );
+	update_post_meta( $event, 'psz_sale_end_utc', '2099-01-01 00:00:00' );
+
+	update_post_meta( $pid, '_stock', 0 );
+	clean_post_cache( $pid );
+	$html = vw_html( $event, 'summary' );
+	assert_true( false !== strpos( $html, 'Brak miejsc' ) && false === strpos( $html, 'Kup miejsce' ) );
+} );
+
+test( 'widoki §10.3: ostatnie miejsca i próg', static function (): void {
+	list( $event ) = vw_event( array( 'capacity_total' => '3' ) );
+	$html = vw_html( $event, 'summary' );
+	assert_true( false !== strpos( $html, 'Ostatnie miejsca' ) && false !== strpos( $html, 'Zostało 3 z 3 miejsc' ) && false !== strpos( $html, 'Kup miejsce' ) );
+} );
+
+test( 'widoki: sesje, prowadzący, program i praktyczne informacje', static function (): void {
+	$trainer  = it_post( PostTypes::TRAINER, 'publish', array(), 'Anna Kowalska' );
+	$training = it_training( array( 'program' => 'Dzień 1: wprowadzenie', 'goals' => 'Nauczysz się regulacji' ) );
+	TrainerRelations::setForTraining( $training, array( array( 'trainer_id' => $trainer, 'role_label' => 'psychoterapeutka' ) ) );
+	$loc = it_post( PostTypes::LOCATION, 'publish', array( 'city' => 'Kraków', 'address' => 'ul. Długa 1', 'directions' => 'Wejście od podwórza' ), 'Sala B' );
+	list( $event ) = vw_event( array( 'location_id' => (string) $loc, 'sessions' => array(
+		array( 'starts_local' => '2037-03-14T09:00', 'ends_local' => '2037-03-14T16:00' ),
+		array( 'starts_local' => '2037-03-15T10:00', 'ends_local' => '2037-03-15T15:00', 'session_status' => 'cancelled' ),
+	) ), $training );
+
+	$sessions = vw_html( $event, 'sessions' );
+	assert_true( false !== strpos( $sessions, 'niedziela, 15 marca 2037' ) && false !== strpos( $sessions, '(odwołana)' ) );
+	$t = vw_html( $event, 'trainers' );
+	assert_true( false !== strpos( $t, 'Anna Kowalska' ) && false !== strpos( $t, 'psychoterapeutka' ), 'prowadzący odziedziczeni ze szkolenia' );
+	$p = vw_html( $event, 'program' );
+	assert_true( false !== strpos( $p, 'Dzień 1: wprowadzenie' ) && false !== strpos( $p, 'Nauczysz się regulacji' ) );
+	$i = vw_html( $event, 'practical' );
+	assert_true( false !== strpos( $i, 'Kraków' ) && false !== strpos( $i, 'ul. Długa 1' ) && false !== strpos( $i, 'Wejście od podwórza' ) && false !== strpos( $i, 'Wróć do strony szkolenia' ) );
+
+	$summary = vw_html( $event, 'summary' );
+	assert_true( false !== strpos( $summary, 'Prowadzi: Anna Kowalska' ) && false !== strpos( $summary, 'Kraków, Sala B' ) );
+} );
+
+test( 'widoki: treść pochodząca z bazy jest escapowana', static function (): void {
+	$training = it_training();
+	wp_update_post( array( 'ID' => $training, 'post_title' => '<script>alert(1)</script>Szkolenie' ) );
+	list( $event ) = vw_event( array(), $training );
+	$html = vw_html( $event, 'summary' );
+	assert_true( false === strpos( $html, '<script>alert' ), 'tytuł nie jest wstrzyknięty jako HTML' );
+	assert_true( false !== strpos( $html, '&lt;script&gt;' ) );
+} );
+
+test( 'widoki §8: lista nadchodzących terminów — kolejność, filtry, brak liczby miejsc', static function (): void {
+	$training = it_training();
+	$later    = vw_event( array( 'sessions' => array( array( 'starts_local' => '2037-09-10T09:00', 'ends_local' => '2037-09-10T16:00' ) ) ), $training );
+	$sooner   = vw_event( array( 'sessions' => array( array( 'starts_local' => '2037-05-10T09:00', 'ends_local' => '2037-05-10T16:00' ) ) ), $training );
+	$cancelled = vw_event( array( 'sessions' => array( array( 'starts_local' => '2037-04-10T09:00', 'ends_local' => '2037-04-10T16:00' ) ) ), $training );
+	update_post_meta( $cancelled[0], 'psz_domain_status', 'cancelled' );
+	$draft = vw_event( array( 'sessions' => array( array( 'starts_local' => '2037-03-01T09:00', 'ends_local' => '2037-03-01T16:00' ) ) ), $training, 'draft' );
+	$past  = vw_event( array( 'sessions' => array( array( 'starts_local' => '2020-03-01T09:00', 'ends_local' => '2020-03-01T16:00' ) ) ), $training );
+	$other = vw_event();
+
+	$ids = EventQuery::upcoming( 100, $training );
+	assert_same( array( $sooner[0], $later[0] ), $ids, 'tylko opublikowane, normalne, przyszłe; chronologicznie' );
+	assert_true( in_array( $other[0], EventQuery::upcoming( 100 ), true ), 'bez filtra widać też inne szkolenia' );
+	assert_true( ! in_array( $other[0], $ids, true ), 'filtr po szkoleniu' );
+	assert_same( 1, count( EventQuery::upcoming( 1, $training ) ) );
+
+	$cards = EventViews::cards( array( EventData::load( $sooner[0] ) ) );
+	assert_true( false !== strpos( $cards, 'psz-event-card' ) && false !== strpos( $cards, 'Dostępne miejsca' ) && false !== strpos( $cards, 'Online' ) );
+	assert_true( false === strpos( $cards, 'Zostało' ), 'na liście nie ma dokładnej liczby miejsc (§8.1)' );
+	assert_true( false !== strpos( EventViews::cards( array() ), 'Brak zaplanowanych terminów' ) );
+} );
+
+test( 'widoki §21.3: dynamiczne bloki renderują się dla bieżącego wpisu i listy', static function (): void {
+	list( $event ) = vw_event();
+	$GLOBALS['post'] = get_post( $event );
+	setup_postdata( $GLOBALS['post'] );
+	$html = do_blocks( '<!-- wp:pracownia/event-summary /--><!-- wp:pracownia/event-sessions /-->' );
+	assert_true( false !== strpos( $html, 'psz-event-summary' ) && false !== strpos( $html, 'psz-session-list' ) );
+	wp_reset_postdata();
+
+	$list = do_blocks( '<!-- wp:pracownia/event-list {"limit":50} /-->' );
+	assert_true( false !== strpos( $list, 'psz-event-list' ) );
+	assert_true( false !== strpos( do_blocks( '<!-- wp:pracownia/event-list {"trainingId":999999999} /-->' ), 'Brak zaplanowanych terminów' ) );
+
+	// Nieopublikowany termin nie renderuje się publicznie przez blok.
+	list( $draft ) = vw_event( array(), null, 'draft' );
+	$GLOBALS['post'] = get_post( $draft );
+	setup_postdata( $GLOBALS['post'] );
+	assert_same( '', do_blocks( '<!-- wp:pracownia/event-summary /-->' ) );
+	wp_reset_postdata();
+} );

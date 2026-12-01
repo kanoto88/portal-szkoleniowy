@@ -20,6 +20,7 @@ use Pracownia\Portal\Content\ProductService;
 use Pracownia\Portal\Content\SessionRepository;
 use Pracownia\Portal\Content\TrainerRelations;
 use Pracownia\Portal\Domain\EventRules;
+use Pracownia\Portal\Domain\EventSlug;
 use Pracownia\Portal\Domain\StoreTimezone;
 use Pracownia\Portal\Seat\Wp\MysqlEventLock;
 use RuntimeException;
@@ -226,6 +227,8 @@ final class EventForm {
 			throw $ex instanceof RuntimeException ? $ex : new RuntimeException( $ex->getMessage(), 0, $ex );
 		}
 
+		self::assignSlug( $eventId, $trainingId, $locationId, $sessions );
+
 		self::set( $eventId, 'training_id', $trainingId );
 		self::set( $eventId, 'location_id', is_int( $locationId ) && $locationId > 0 ? $locationId : null );
 		self::set( $eventId, 'domain_status', $status );
@@ -236,6 +239,38 @@ final class EventForm {
 			$dt = $sale[ $k ] ?? null;
 			self::set( $eventId, $meta, $dt instanceof DateTimeImmutable ? $dt->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' ) : null );
 		}
+	}
+
+	/**
+	 * Adres terminu `{szkolenie}-{miejsce-lub-online}-{data}` (Punkt 3 §4) ustawiamy tylko dla terminu,
+	 * który jeszcze nie jest opublikowany: zmiana opublikowanego adresu wymaga przekierowania 301.
+	 *
+	 * @param list<array<string,mixed>> $sessions
+	 */
+	private static function assignSlug( int $eventId, int $trainingId, int|null|false $locationId, array $sessions ): void {
+		if ( in_array( get_post_status( $eventId ), array( 'publish', 'future', 'private', \Pracownia\Portal\Content\LifecycleGuard::ARCHIVED ), true ) ) {
+			return;
+		}
+		$first = null;
+		foreach ( $sessions as $s ) {
+			if ( 'scheduled' === $s['session_status'] && ( null === $first || $s['starts_local'] < $first ) ) {
+				$first = (string) $s['starts_local'];
+			}
+		}
+		if ( null === $first ) {
+			return;
+		}
+		$city = is_int( $locationId ) && $locationId > 0 ? (string) get_post_meta( $locationId, Fields::PREFIX . 'city', true ) : '';
+		$slug = EventSlug::build( get_the_title( $trainingId ), '' === $city ? null : $city, substr( $first, 0, 10 ) );
+		if ( '' === $slug ) {
+			return;
+		}
+		$unique = wp_unique_post_slug( $slug, $eventId, (string) get_post_status( $eventId ), PostTypes::EVENT, 0 );
+		global $wpdb;
+		if ( false === $wpdb->update( $wpdb->posts, array( 'post_name' => $unique ), array( 'ID' => $eventId ) ) ) {
+			throw new RuntimeException( 'Nie udało się ustawić adresu terminu.' );
+		}
+		clean_post_cache( $eventId );
 	}
 
 	private static function set( int $postId, string $field, mixed $value ): void {
