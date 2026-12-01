@@ -23,7 +23,9 @@ DRAFT_URL="$(cat /tmp/psz-draft-url.txt)"
 check "strona główna" "$BASE/" 200 "Najbliższe terminy" "psz-event-card"
 check "lista terminów" "$BASE/terminy/" 200 "psz-event-card" "Praca z traumą"
 check "strona terminu" "$EVENT_URL" 200 "psz-plaque" "Kup miejsce" "Zostało 12 z 12 miejsc" "add-to-cart="
-check "szkic terminu niewidoczny" "$DRAFT_URL" 404
+# Szkic nie może być wyświetlony (WordPress może zgadywać podobny adres i przekierować — to nie wyciek).
+dcode="$(curl -sS -o /dev/null -w '%{http_code}' "$DRAFT_URL")"
+if [ "$dcode" = "200" ]; then echo "FAIL szkic terminu widoczny publicznie"; fail=1; else echo "OK   szkic terminu niewidoczny ($dcode)"; fi
 check "404" "$BASE/nie-ma-takiej-strony/" 404
 
 hdr="$(curl -sSI "$EVENT_URL")"
