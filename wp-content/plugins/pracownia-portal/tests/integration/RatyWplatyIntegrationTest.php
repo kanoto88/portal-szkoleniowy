@@ -121,10 +121,18 @@ test( 'wpłaty rat: walidacja, brak planu, plan anulowany i ekran Finansów', st
 	assert_same( 100, $ui['allocated_minor'] );
 	assert_same( array( 'plan', 'amount' ), InstallmentPayments::record( array( 'plan' => 'x', 'amount' => 'zł' ), 1 )['fields'] );
 
+	$prev = get_current_user_id();
+	$kses = false !== has_filter( 'title_save_pre', 'wp_filter_kses' );
 	wp_set_current_user( 1 );
 	ob_start();
 	InstallmentPayments::render();
 	$html = (string) ob_get_clean();
 	assert_true( false !== strpos( $html, 'Zaksięguj wpłatę' ) && false !== strpos( $html, 'PSZ-' . $plan2 . '-R1' ) && false !== strpos( $html, 'op-ui-' . $plan2 ), 'ekran pokazuje plan i wpływ' );
-	wp_set_current_user( 0 );
+	// Zmiana użytkownika przełącza filtry kses, na których polegają inne testy.
+	wp_set_current_user( $prev );
+	if ( $kses ) {
+		kses_init_filters();
+	} else {
+		kses_remove_filters();
+	}
 } );
