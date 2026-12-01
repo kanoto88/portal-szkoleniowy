@@ -101,18 +101,26 @@ final class InstallmentJobs {
 		$failed  = (array) $wpdb->get_col( "SELECT DISTINCT entity_id FROM {$wpdb->prefix}psz_events WHERE entity_type = 'payment_plan' AND event_type = 'installment_order_sync' AND status = 'needs_reconciliation' ORDER BY entity_id LIMIT 50" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$done    = 0;
 		foreach ( array_unique( array_map( 'intval', array_merge( $missing, $failed ) ) ) as $id ) {
+			// Synchronizacja i zamknięcie sprawy w jednej blokadzie planu: równoległa wpłata nie wstawi nowej sprawy między nimi.
 			try {
-				$res = InstallmentOrderService::sync( $id );
+				PaymentReceiptService::locked(
+					$id,
+					static function () use ( $id, &$done ): array {
+						global $wpdb;
+						$res = InstallmentOrderService::sync( $id );
+						if ( 'failed' === $res ) {
+							return array();
+						}
+						if ( in_array( $res, array( 'created', 'updated' ), true ) ) {
+							++$done;
+						}
+						$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_events SET status = 'done', updated_at = %s WHERE entity_type = 'payment_plan' AND entity_id = %d AND event_type = 'installment_order_sync' AND status = 'needs_reconciliation'", gmdate( 'Y-m-d H:i:s' ), $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						return array();
+					}
+				);
 			} catch ( \Throwable $e ) {
 				continue;
 			}
-			if ( 'failed' === $res ) {
-				continue;
-			}
-			if ( in_array( $res, array( 'created', 'updated' ), true ) ) {
-				++$done;
-			}
-			$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_events SET status = 'done', updated_at = %s WHERE entity_type = 'payment_plan' AND entity_id = %d AND event_type = 'installment_order_sync' AND status = 'needs_reconciliation'", gmdate( 'Y-m-d H:i:s' ), $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		}
 		return $done;
 	}
