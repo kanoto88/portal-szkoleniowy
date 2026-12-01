@@ -36,6 +36,7 @@ final class Plugin {
 			Metaboxes::register();
 			HeroBox::register();
 			InstallmentSettings::register();
+			\Pracownia\Portal\Admin\InstallmentPayments::register();
 		}
 		// Kolejne moduły domenowe rejestrujemy tutaj, każdy w osobnym kroku.
 	}

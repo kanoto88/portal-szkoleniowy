@@ -16,7 +16,7 @@ namespace Pracownia\Portal\Database;
 final class Schema {
 
 	/** Podnieść przy każdej zmianie struktury. Installer porównuje z zapisaną wersją. */
-	public const VERSION = '3';
+	public const VERSION = '4';
 
 	public const OPTION_VERSION = 'pracownia_portal_db_version';
 
@@ -32,6 +32,8 @@ final class Schema {
 		'psz_payment_plans',
 		'psz_payment_installments',
 		'psz_installment_payers',
+		'psz_payment_receipts',
+		'psz_payment_allocations',
 	);
 
 	/**
@@ -235,6 +237,43 @@ final class Schema {
   PRIMARY KEY  (id),
   UNIQUE KEY plan_id (plan_id),
   KEY email (email)
+) {$c};",
+
+			// §16.2 Niezmienny rejestr wpływów. Klucz idempotencji: rachunek + identyfikator operacji bankowej. Odwrócenie to zmiana statusu z uzasadnieniem, kwot nie nadpisujemy.
+			'psz_payment_receipts' => "CREATE TABLE {$p}psz_payment_receipts (
+  id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  plan_id BIGINT(20) UNSIGNED NOT NULL,
+  bank_account_id VARCHAR(64) NOT NULL,
+  bank_operation_id VARCHAR(190) NOT NULL,
+  payment_reference VARCHAR(190) NULL,
+  import_id VARCHAR(64) NULL,
+  amount_minor BIGINT(20) UNSIGNED NOT NULL,
+  currency CHAR(3) NOT NULL,
+  booked_on DATE NOT NULL,
+  entered_at DATETIME NOT NULL,
+  operator_id BIGINT(20) UNSIGNED NOT NULL,
+  status VARCHAR(24) NOT NULL,
+  reversed_at DATETIME NULL,
+  reversed_by BIGINT(20) UNSIGNED NULL,
+  reverse_reason VARCHAR(500) NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY bank_operation (bank_account_id, bank_operation_id),
+  KEY plan_id (plan_id),
+  KEY status_booked (status, booked_on)
+) {$c};",
+
+			// §16.2 Alokacje wpływu na raty (jedna wpłata może pokryć kilka rat, rata może mieć kilka wpłat).
+			'psz_payment_allocations' => "CREATE TABLE {$p}psz_payment_allocations (
+  id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  receipt_id BIGINT(20) UNSIGNED NOT NULL,
+  installment_id BIGINT(20) UNSIGNED NOT NULL,
+  amount_minor BIGINT(20) UNSIGNED NOT NULL,
+  status VARCHAR(12) NOT NULL,
+  created_at DATETIME NOT NULL,
+  reversed_at DATETIME NULL,
+  PRIMARY KEY  (id),
+  KEY receipt_id (receipt_id),
+  KEY installment_status (installment_id, status)
 ) {$c};",
 		);
 	}
