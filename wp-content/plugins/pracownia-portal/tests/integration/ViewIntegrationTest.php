@@ -277,7 +277,7 @@ test( 'widoki §8.1: karta terminu pokazuje prowadzących (także odziedziczonyc
 test( 'motyw: linki względne uwzględniają podkatalog instalacji', static function (): void {
 	$filter = static function ( $url ) { return str_replace( 'http://localhost', 'http://localhost/portal', $url ); };
 	add_filter( 'home_url', $filter, 10, 1 );
-	$out = apply_filters( 'render_block', '<a href="/terminy/">T</a><a href="//cdn.example/x">C</a><a href="/portal/szkolenia/">S</a>', array() );
+	$out = apply_filters( 'render_block', '<a href="/terminy/">T</a><a href="//cdn.example/x">C</a><a href="/portal/szkolenia/">S</a>', array( 'blockName' => 'core/html', 'attrs' => array() ), new WP_Block( array( 'blockName' => 'core/html' ) ) );
 	remove_filter( 'home_url', $filter, 10 );
 	assert_true( false !== strpos( $out, 'href="http://localhost/portal/terminy/"' ), $out );
 	assert_true( false !== strpos( $out, 'href="//cdn.example/x"' ) && false !== strpos( $out, 'href="/portal/szkolenia/"' ), 'protokolo-względne i już poprawne bez zmian' );
