@@ -282,3 +282,12 @@ test( 'motyw: linki względne uwzględniają podkatalog instalacji', static func
 	assert_true( false !== strpos( $out, 'href="http://localhost/portal/terminy/"' ), $out );
 	assert_true( false !== strpos( $out, 'href="//cdn.example/x"' ) && false !== strpos( $out, 'href="/portal/szkolenia/"' ), 'protokolo-względne i już poprawne bez zmian' );
 } );
+
+test( 'widoki: wyjątek lokalizacji z pustym adresem i miastem nie powoduje błędu', static function (): void {
+	$other = it_post( PostTypes::LOCATION, 'publish', array(), 'Sala bez adresu' );
+	list( $event ) = vw_event( array( 'sessions' => array(
+		array( 'starts_local' => '2037-03-14T09:00', 'ends_local' => '2037-03-14T16:00', 'location_id' => (string) $other ),
+	) ) );
+	$html = vw_html( $event, 'sessions' );
+	assert_true( false !== strpos( $html, 'Miejsce: Sala bez adresu' ), $html );
+} );

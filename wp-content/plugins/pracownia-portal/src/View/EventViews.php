@@ -136,7 +136,7 @@ final class EventViews {
 		if ( null === $v ) {
 			return '';
 		}
-		$parts = array_filter( array( $v['name'], $v['address'], $v['city'] ), static fn( string $x ): bool => '' !== $x );
+		$parts = array_filter( array( $v['name'], $v['address'], $v['city'] ), static fn( mixed $x ): bool => is_string( $x ) && '' !== $x );
 		return ' <span class="psz-session__venue">Miejsce: ' . esc_html( implode( ', ', $parts ) ) . '</span>';
 	}
 
