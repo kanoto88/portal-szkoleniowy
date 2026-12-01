@@ -17,7 +17,7 @@ final class EventQuery {
 	 *
 	 * @return list<int>
 	 */
-	public static function upcoming( int $limit = 6, int $trainingId = 0, int $offset = 0 ): array {
+	public static function upcoming( int $limit = 6, int $trainingId = 0, int $offset = 0, int $trainerId = 0 ): array {
 		global $wpdb;
 		$limit = max( 1, min( 100, $limit ) );
 
@@ -27,6 +27,16 @@ final class EventQuery {
 			$join   = " INNER JOIN {$wpdb->postmeta} t ON t.post_id = p.ID AND t.meta_key = 'psz_training_id' AND t.meta_value = %d";
 			$args[] = $trainingId;
 		}
+		$where = '';
+		if ( $trainerId > 0 ) {
+			// Efektywne przypisanie (Punkt 2 §5): własna lista terminu zastępuje listę szkolenia.
+			$where  = " AND ( EXISTS ( SELECT 1 FROM {$wpdb->prefix}psz_event_trainers et WHERE et.event_id = p.ID AND et.trainer_id = %d )
+				OR ( NOT EXISTS ( SELECT 1 FROM {$wpdb->prefix}psz_event_trainers et2 WHERE et2.event_id = p.ID )
+					AND EXISTS ( SELECT 1 FROM {$wpdb->postmeta} tm WHERE tm.post_id = p.ID AND tm.meta_key = 'psz_training_id'
+						AND EXISTS ( SELECT 1 FROM {$wpdb->prefix}psz_training_trainers tt WHERE tt.training_id = CAST( tm.meta_value AS UNSIGNED ) AND tt.trainer_id = %d ) ) ) )";
+			$args[] = $trainerId;
+			$args[] = $trainerId;
+		}
 		$args[] = $limit;
 		$args[] = max( 0, $offset );
 
@@ -35,7 +45,7 @@ final class EventQuery {
 			INNER JOIN {$wpdb->prefix}psz_sessions s ON s.event_id = p.ID AND s.session_status = 'scheduled'
 			LEFT JOIN {$wpdb->postmeta} d ON d.post_id = p.ID AND d.meta_key = 'psz_domain_status'
 			{$join}
-			WHERE p.post_type = 'psz_event' AND p.post_status = 'publish' AND (d.meta_value IS NULL OR d.meta_value = 'normal')
+			WHERE p.post_type = 'psz_event' AND p.post_status = 'publish' AND (d.meta_value IS NULL OR d.meta_value = 'normal'){$where}
 			GROUP BY p.ID
 			HAVING MIN(s.starts_at_utc) > UTC_TIMESTAMP()
 			ORDER BY MIN(s.starts_at_utc) ASC, p.ID ASC

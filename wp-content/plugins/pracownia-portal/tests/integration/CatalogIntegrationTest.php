@@ -175,3 +175,29 @@ test( 'adresy §4: /szkolenia/{slug}/ i /prowadzacy/{slug}/', static function ()
 	assert_same( home_url( '/szkolenia/praca-z-trauma-adresowa/' ), get_permalink( $training ) );
 	assert_same( home_url( '/prowadzacy/anna-adresowa/' ), get_permalink( $trainer ) );
 } );
+
+test( 'prowadzący: terminy wg efektywnego przypisania (lista własna terminu zastępuje listę szkolenia)', static function (): void {
+	$a        = it_post( PostTypes::TRAINER, 'publish', array(), 'Prowadzący A' );
+	$b        = it_post( PostTypes::TRAINER, 'publish', array(), 'Prowadzący B' );
+	$training = ct_training( 'Szkolenie z zastępstwem' );
+	TrainerRelations::setForTraining( $training, array( array( 'trainer_id' => $a, 'role_label' => '' ) ) );
+	list( $inherited ) = vw_event( array( 'sessions' => array( array( 'starts_local' => '2037-05-10T09:00', 'ends_local' => '2037-05-10T16:00' ) ) ), $training );
+	list( $overridden ) = vw_event( array( 'sessions' => array( array( 'starts_local' => '2037-06-10T09:00', 'ends_local' => '2037-06-10T16:00' ) ) ), $training );
+	TrainerRelations::setForEvent( $overridden, array( array( 'trainer_id' => $b, 'role_label' => '' ) ) );
+
+	assert_same( array( $inherited ), TrainerData::upcomingEventIds( $a ), 'A prowadzi tylko termin dziedziczący' );
+	assert_same( array( $overridden ), TrainerData::upcomingEventIds( $b ), 'B prowadzi tylko termin z listą własną' );
+} );
+
+test( 'katalog §7.3: cena „od” pomija terminy, których nie da się kupić', static function (): void {
+	$training = ct_training( 'Szkolenie z ceną od' );
+	list( $cheap, $cheapProduct ) = vw_event( array( 'price' => '500', 'sessions' => array( array( 'starts_local' => '2037-05-10T09:00', 'ends_local' => '2037-05-10T16:00' ) ) ), $training );
+	vw_event( array( 'price' => '700', 'sessions' => array( array( 'starts_local' => '2037-06-10T09:00', 'ends_local' => '2037-06-10T16:00' ) ) ), $training );
+	assert_true( false !== strpos( TrainingData::load( $training )['price_from'], '500' ), 'obie dostępne: od 500' );
+
+	update_post_meta( $cheapProduct, '_stock', 0 ); // wyprzedany
+	clean_post_cache( $cheapProduct );
+	$t = TrainingData::load( $training );
+	assert_same( 2, count( $t['events'] ), 'wyprzedany termin zostaje na liście dat' );
+	assert_same( '', $t['price_from'], 'jedna kupowalna cena: bez „od”' );
+} );

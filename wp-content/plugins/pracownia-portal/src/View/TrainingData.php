@@ -96,7 +96,8 @@ final class TrainingData {
 			}
 			$events[]                                                   = $e;
 			$formats[ $e['is_online'] ? 'Online' : 'Na żywo' ]          = true;
-			if ( '' !== (string) $e['price'] ) {
+			// Cena „od” bierzemy tylko z terminów, które da się kupić (§7.3).
+			if ( $e['can_buy'] && '' !== (string) $e['price'] ) {
 				$prices[ (string) $e['price'] ] = (float) $e['price'];
 			}
 		}
@@ -106,7 +107,7 @@ final class TrainingData {
 		// Cena „od” tylko wtedy, gdy terminy mają różne ceny (§7.3).
 		if ( count( $prices ) > 1 ) {
 			foreach ( $events as $e ) {
-				if ( (float) $e['price'] === min( $prices ) ) {
+				if ( $e['can_buy'] && (float) $e['price'] === min( $prices ) ) {
 					$d['price_from'] = (string) $e['price_html'];
 					break;
 				}

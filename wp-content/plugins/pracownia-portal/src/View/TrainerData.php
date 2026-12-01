@@ -9,7 +9,6 @@ declare(strict_types=1);
 namespace Pracownia\Portal\View;
 
 use Pracownia\Portal\Content\PostTypes;
-use Throwable;
 
 final class TrainerData {
 
@@ -65,19 +64,8 @@ final class TrainerData {
 		return '' !== (string) $wpdb->last_error ? array() : array_map( 'intval', (array) $ids );
 	}
 
-	/** Najbliższe terminy szkoleń prowadzącego, chronologicznie. @return list<int> */
+	/** Najbliższe terminy, które prowadzi (efektywne przypisanie z uwzględnieniem list własnych terminu). @return list<int> */
 	public static function upcomingEventIds( int $trainerId, int $limit = 6 ): array {
-		$all = array();
-		try {
-			foreach ( self::trainingIds( $trainerId ) as $trainingId ) {
-				foreach ( EventQuery::upcoming( $limit, $trainingId ) as $eventId ) {
-					$all[ $eventId ] = true;
-				}
-			}
-		} catch ( Throwable $e ) {
-			return array();
-		}
-		$ids = array_keys( $all );
-		return array_slice( EventQuery::sortByStart( $ids ), 0, $limit );
+		return EventQuery::upcoming( $limit, 0, 0, $trainerId );
 	}
 }
