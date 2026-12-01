@@ -258,7 +258,7 @@ final class PaymentReceiptService {
 			unset( $e );
 		}
 		$t = gmdate( 'Y-m-d H:i:s' );
-		$wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->prefix}psz_events (entity_type, entity_id, event_type, actor_type, actor_id, payload, idempotency_key, status, created_at, updated_at) VALUES (%s, %d, %s, %s, NULL, %s, %s, %s, %s, %s)", 'payment_plan', $planId, 'installment_order_sync', 'system', (string) wp_json_encode( array( 'receipt_id' => $receiptId ) ), 'installment_order_sync:' . $planId . ':' . $receiptId, 'needs_reconciliation', $t, $t ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->query( $wpdb->prepare( "INSERT INTO {$wpdb->prefix}psz_events (entity_type, entity_id, event_type, actor_type, actor_id, payload, idempotency_key, status, created_at, updated_at) VALUES (%s, %d, %s, %s, NULL, %s, %s, %s, %s, %s) ON DUPLICATE KEY UPDATE status = VALUES(status), updated_at = VALUES(updated_at)", 'payment_plan', $planId, 'installment_order_sync', 'system', (string) wp_json_encode( array( 'receipt_id' => $receiptId ) ), 'installment_order_sync:' . $planId . ':' . $receiptId, 'needs_reconciliation', $t, $t ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	/**
