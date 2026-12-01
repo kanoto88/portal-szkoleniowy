@@ -245,10 +245,18 @@ final class PaymentPlanService {
 		}
 	}
 
-	private static function abandon( int $registrationId, \Pracownia\Portal\Seat\DomainStockService $service, string $key, string $reason ): void {
+	/**
+	 * Zwalnia miejsce i dopiero po potwierdzonym zwolnieniu anuluje zapis. Przy błędzie zapis zostaje
+	 * `installment_requested`, więc kolejne wejście pod blokadą ponowi zwolnienie (ten sam klucz jest idempotentny).
+	 */
+	private static function abandon( int $registrationId, \Pracownia\Portal\Seat\DomainStockService $service, string $key, string $reason ): bool {
 		global $wpdb;
-		$service->release( $registrationId, 'release:' . $key, $reason );
+		$res = $service->release( $registrationId, 'release:' . $key, $reason );
+		if ( ! in_array( $res->status, array( SeatResult::DONE, SeatResult::REPLAYED, SeatResult::NOT_OWNED ), true ) ) {
+			return false;
+		}
 		$wpdb->update( $wpdb->prefix . 'psz_registrations', array( 'status' => RegistrationStatus::CANCELLED, 'updated_at' => gmdate( 'Y-m-d H:i:s' ) ), array( 'id' => $registrationId ) );
+		return true;
 	}
 
 	/** @param list<array{number:int,amount_minor:int,due_date:string}> $sched @param array<string,string> $clean */

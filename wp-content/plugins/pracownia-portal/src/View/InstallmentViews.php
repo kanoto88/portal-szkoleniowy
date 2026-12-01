@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace Pracownia\Portal\View;
 
+use Pracownia\Portal\Content\InstallmentOptions;
 use Pracownia\Portal\Domain\Iban;
 use Pracownia\Portal\Installments\PaymentPlanService;
 use Pracownia\Portal\Installments\PlanMailer;
@@ -46,7 +47,7 @@ final class InstallmentViews {
 		if ( '' !== $statusCode && isset( self::STATUS[ $statusCode ] ) ) {
 			$h .= '<p class="psz-notice" role="alert">' . esc_html( self::STATUS[ $statusCode ] ) . '</p>';
 		}
-		$h     .= self::scheduleBlock( (array) $f['installment_schedule_template'], $cur, (int) $f['installment_reservation_business_days'] );
+		$h     .= self::scheduleBlock( (array) $f['installment_schedule_template'], $cur, (int) $f['installment_reservation_business_days'], InstallmentOptions::bank() );
 		$h     .= '<form method="post" class="psz-form" action="' . esc_url( $actionUrl ) . '">';
 		$h     .= '<input type="hidden" name="action" value="psz_installment_request"><input type="hidden" name="event_id" value="' . (int) $e['id'] . '">';
 		$h     .= '<input type="hidden" name="request_key" value="' . esc_attr( $requestKey ) . '"><input type="hidden" name="form_token" value="' . esc_attr( $token ) . '"><input type="hidden" name="schedule_digest" value="' . esc_attr( PaymentPlanService::digest( $e ) ) . '">';
@@ -72,13 +73,13 @@ final class InstallmentViews {
 	}
 
 	/** @param array<string,mixed> $template */
-	private static function scheduleBlock( array $template, string $cur, int $days ): string {
+	private static function scheduleBlock( array $template, string $cur, int $days, string $bank ): string {
 		$h = '<h2>Harmonogram</h2><ol class="psz-schedule">';
 		foreach ( (array) ( $template['items'] ?? array() ) as $i => $item ) {
 			$when = 0 === $i ? 'w ciągu ' . $days . ' dni roboczych od wniosku' : 'do ' . esc_html( (string) $item['due'] );
 			$h   .= '<li>' . esc_html( PlanMailer::money( (int) $item['amount_minor'], $cur ) ) . ' — ' . $when . '</li>';
 		}
-		return $h . '</ol><p>Miejsce jest dla Ciebie zarezerwowane od złożenia wniosku. Rezerwacja nie wygasa automatycznie; jeśli pierwsza wpłata nie wpłynie w terminie, odezwiemy się do Ciebie.</p>';
+		return $h . '</ol><p>Rachunek do wpłat: <strong>' . esc_html( Iban::format( $bank ) ) . '</strong></p><p>Miejsce jest dla Ciebie zarezerwowane od złożenia wniosku. Rezerwacja nie wygasa automatycznie; jeśli pierwsza wpłata nie wpłynie w terminie, odezwiemy się do Ciebie.</p>';
 	}
 
 	/** @param array<string,string> $values @param array<string,string> $errors */

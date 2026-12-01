@@ -208,3 +208,16 @@ test( 'wniosek ratalny: szkic formularza po błędzie jest jednorazowy i przypi�
 	}
 	assert_true( RequestGuard::limited( '192.0.2.99', '', 'p@example.com' ), 'limit płatnika' );
 } );
+
+test( 'wniosek ratalny: formularz pokazuje rachunek przed akceptacją; digest zmienia się wraz z rachunkiem', static function (): void {
+	$event = rw_event();
+	$e     = \Pracownia\Portal\View\EventData::load( $event );
+	$html  = \Pracownia\Portal\View\InstallmentViews::form( $e, 'http://localhost/wp-admin/admin-post.php', 'k', 't' );
+	assert_true( false !== strpos( $html, '61 1090 1014 0000 0712 1981 2874' ), 'rachunek widoczny w formularzu' );
+	assert_true( strpos( $html, '61 1090 1014' ) < strpos( $html, 'name="accept"' ), 'przed polem akceptacji' );
+	assert_true( false !== strpos( $html, 'name="schedule_digest"' ) );
+	$before = PaymentPlanService::digest( $e );
+	update_option( InstallmentOptions::BANK, '27114020040000300201355387', false );
+	assert_true( $before !== PaymentPlanService::digest( $e ), 'zmiana rachunku zmienia skrót' );
+	InstallmentSettings::save( array( 'bank_account' => '61109010140000071219812874', 'holidays' => '', 'reminder_days' => '7' ) );
+} );
