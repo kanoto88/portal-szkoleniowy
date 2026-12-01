@@ -148,3 +148,14 @@ test( 'dokument rat: zadanie naprawia istniejący dokument z nierozwiązaną spr
 	assert_same( 'done', (string) $wpdb->get_var( $wpdb->prepare( "SELECT status FROM {$wpdb->prefix}psz_events WHERE idempotency_key = %s", 'installment_order_sync:' . $plan . ':test' ) ) );
 } );
 
+test( 'dokument rat: synchronizacja naprawia brakujące powiązanie zapisu z dokumentem', static function (): void {
+	global $wpdb;
+	$plan = rp_plan( 'doc6@example.com' );
+	S::record( rv_in( $plan, 'op-doc6-' . $plan, (int) rv_inst( $plan )[0]['amount_minor'] ) );
+	$order = rd_order_of( $plan );
+	$reg   = (int) $wpdb->get_var( $wpdb->prepare( "SELECT registration_id FROM {$wpdb->prefix}psz_payment_plans WHERE id = %d", $plan ) );
+	$wpdb->update( $wpdb->prefix . 'psz_registrations', array( 'order_id' => null ), array( 'id' => $reg ) );
+	InstallmentOrderService::sync( $plan );
+	assert_same( $order->get_id(), (int) $wpdb->get_var( $wpdb->prepare( "SELECT order_id FROM {$wpdb->prefix}psz_registrations WHERE id = %d", $reg ) ) );
+} );
+

@@ -107,12 +107,13 @@ final class InstallmentOrderService {
 			$created = true;
 		}
 
-		if ( (int) $order->get_id() !== $orderId ) {
-			$now = gmdate( 'Y-m-d H:i:s' );
-			if ( false === $wpdb->update( $wpdb->prefix . 'psz_payment_plans', array( 'order_id' => $order->get_id(), 'updated_at' => $now ), array( 'id' => $planId ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				|| false === $wpdb->update( $wpdb->prefix . 'psz_registrations', array( 'order_id' => $order->get_id(), 'updated_at' => $now ), array( 'id' => (int) $plan['registration_id'] ) ) ) {
-				return 'failed';
-			}
+		// Oba powiązania naprawiane niezależnie (idempotentnie), więc częściowy błąd z poprzedniej próby nie zostaje na stałe.
+		$now = gmdate( 'Y-m-d H:i:s' );
+		$oid = (int) $order->get_id();
+		$p   = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_payment_plans SET order_id = %d, updated_at = %s WHERE id = %d AND (order_id IS NULL OR order_id <> %d)", $oid, $now, $planId, $oid ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$r   = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_registrations SET order_id = %d, updated_at = %s WHERE id = %d AND (order_id IS NULL OR order_id <> %d)", $oid, $now, (int) $plan['registration_id'], $oid ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		if ( false === $p || false === $r ) {
+			return 'failed';
 		}
 
 		if ( null !== $target && $target !== $order->get_status() ) {
