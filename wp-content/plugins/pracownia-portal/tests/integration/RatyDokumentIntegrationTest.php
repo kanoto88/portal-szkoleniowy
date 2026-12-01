@@ -24,9 +24,9 @@ function rd_event( int $plan ): int {
 test( 'dokument rat: statusy własne, niepłacone i niezwiązane z „w realizacji”', static function (): void {
 	$all = wc_get_order_statuses();
 	foreach ( array( 'active', 'overdue', 'paid', 'cancelled', 'refunded' ) as $s ) {
-		assert_true( isset( $all[ 'wc-installment-' . $s ] ), $s );
-		assert_true( ! in_array( 'installment-' . $s, wc_get_is_paid_statuses(), true ), 'nie jest statusem opłaconym: ' . $s );
-		assert_true( ! in_array( 'installment-' . $s, array( 'processing', 'completed' ), true ) );
+		assert_true( isset( $all[ 'wc-inst-' . $s ] ), $s );
+		assert_true( ! in_array( 'inst-' . $s, wc_get_is_paid_statuses(), true ), 'nie jest statusem opłaconym: ' . $s );
+		assert_true( ! in_array( 'inst-' . $s, array( 'processing', 'completed' ), true ) );
 	}
 	assert_true( null !== get_post_status_object( 'wc-inst-active' ) );
 } );
@@ -53,7 +53,7 @@ test( 'dokument rat: powstaje po pierwszej wpłacie, raz, bez ruszania stanu mag
 	foreach ( $order->get_items() as $item ) {
 		assert_same( 0, (int) $item->get_product_id(), 'pozycja opisowa, bez produktu terminu' );
 	}
-	assert_same( $order->get_id(), (int) $wpdb->get_var( $wpdb->prepare( "SELECT order_id FROM {$wpdb->prefix}psz_registrations r JOIN {$wpdb->prefix}psz_payment_plans p ON p.registration_id = r.id WHERE p.id = %d", $plan ) ) );
+	assert_same( $order->get_id(), (int) $wpdb->get_var( $wpdb->prepare( "SELECT r.order_id FROM {$wpdb->prefix}psz_registrations r JOIN {$wpdb->prefix}psz_payment_plans p ON p.registration_id = r.id WHERE p.id = %d", $plan ) ) );
 	assert_same( $stock, rd_stock( $event ), 'stan magazynu bez zmian' );
 	assert_true( ! $order->get_data_store()->get_stock_reduced( $order->get_id() ), '_order_stock_reduced fałszywe' );
 
