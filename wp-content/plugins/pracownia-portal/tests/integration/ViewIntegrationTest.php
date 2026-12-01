@@ -283,7 +283,7 @@ test( 'motyw: linki względne uwzględniają podkatalog instalacji', static func
 	} finally {
 		remove_filter( 'home_url', $filter, 10 );
 	}
-	assert_true( false !== strpos( $out, 'href="' . $base . '/portal/terminy/"' ), $out . ' | home=' . $base . ' | filtered=' . $filter( $base ) );
+	assert_true( false !== strpos( $out, 'href="' . $base . '/portal/terminy/"' ), $out . ' | home=' . $base . ' | filtered=' . $filter( $base ) . ' | has_filter=' . var_export( has_filter( 'render_block' ), true ) . ' | theme=' . get_stylesheet() . ' | fn=' . var_export( function_exists( 'wp_enqueue_global_styles' ), true ) );
 	assert_true( false !== strpos( $out, 'href="//cdn.example/x"' ) && false !== strpos( $out, 'href="/portal/szkolenia/"' ), 'protokolo-względne i już poprawne bez zmian' );
 } );
 
