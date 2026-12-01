@@ -47,16 +47,31 @@ final class Blocks {
 				'attributes'      => array(
 					'limit'      => array( 'type' => 'integer', 'default' => 6 ),
 					'trainingId' => array( 'type' => 'integer', 'default' => 0 ),
+					'paged'      => array( 'type' => 'boolean', 'default' => false ),
 				),
 				'render_callback' => static function ( array $attrs ): string {
+					$limit = max( 1, min( 100, (int) ( $attrs['limit'] ?? 6 ) ) );
+					$page  = ! empty( $attrs['paged'] ) ? max( 1, (int) ( $_GET['strona'] ?? 1 ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+					// Pobieramy o jeden więcej, by wiedzieć, czy jest następna strona.
+					$ids   = EventQuery::upcoming( $limit + 1, (int) ( $attrs['trainingId'] ?? 0 ), ( $page - 1 ) * $limit );
+					$more  = count( $ids ) > $limit;
+					$ids   = array_slice( $ids, 0, $limit );
 					$events = array();
-					foreach ( EventQuery::upcoming( (int) ( $attrs['limit'] ?? 6 ), (int) ( $attrs['trainingId'] ?? 0 ) ) as $id ) {
+					foreach ( $ids as $id ) {
 						$e = EventData::load( $id );
 						if ( null !== $e ) {
 							$events[] = $e;
 						}
 					}
-					return '<div class="psz-event-list-wrap">' . EventViews::cards( $events ) . '</div>';
+					$nav = '';
+					if ( ! empty( $attrs['paged'] ) && ( $page > 1 || $more ) ) {
+						$base = remove_query_arg( 'strona' );
+						$nav  = '<nav class="psz-pagination" aria-label="Strony listy terminów">'
+							. ( $page > 1 ? '<a rel="prev" href="' . esc_url( 2 === $page ? $base : add_query_arg( 'strona', $page - 1, $base ) ) . '">← Wcześniejsze terminy</a>' : '' )
+							. ( $more ? '<a rel="next" href="' . esc_url( add_query_arg( 'strona', $page + 1, $base ) ) . '">Późniejsze terminy →</a>' : '' )
+							. '</nav>';
+					}
+					return '<div class="psz-event-list-wrap">' . EventViews::cards( $events ) . $nav . '</div>';
 				},
 			)
 		);

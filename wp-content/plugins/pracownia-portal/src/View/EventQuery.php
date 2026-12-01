@@ -17,7 +17,7 @@ final class EventQuery {
 	 *
 	 * @return list<int>
 	 */
-	public static function upcoming( int $limit = 6, int $trainingId = 0 ): array {
+	public static function upcoming( int $limit = 6, int $trainingId = 0, int $offset = 0 ): array {
 		global $wpdb;
 		$limit = max( 1, min( 100, $limit ) );
 
@@ -28,6 +28,7 @@ final class EventQuery {
 			$args[] = $trainingId;
 		}
 		$args[] = $limit;
+		$args[] = max( 0, $offset );
 
 		// Tabela i prefiksy pochodzą z $wpdb, wartości przechodzą przez prepare().
 		$sql = "SELECT p.ID FROM {$wpdb->posts} p
@@ -38,7 +39,7 @@ final class EventQuery {
 			GROUP BY p.ID
 			HAVING MIN(s.starts_at_utc) > UTC_TIMESTAMP()
 			ORDER BY MIN(s.starts_at_utc) ASC, p.ID ASC
-			LIMIT %d";
+			LIMIT %d OFFSET %d";
 
 		$ids = $wpdb->get_col( $wpdb->prepare( $sql, ...$args ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		if ( '' !== (string) $wpdb->last_error ) {

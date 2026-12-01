@@ -103,3 +103,4 @@ a { color: inherit; }
 .psz-hero h1 { font-size: 52px; line-height: 1.08; max-width: 760px; }
 @media (max-width: 720px) { .psz-hero h1 { font-size: 34px; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+.psz-pagination { display: flex; justify-content: space-between; gap: 16px; padding: 20px 0; }

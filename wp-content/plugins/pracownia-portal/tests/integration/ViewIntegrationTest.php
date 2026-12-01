@@ -226,3 +226,31 @@ test( 'widoki §7–8: wyjątek lokalizacji sesji jest widoczny przy sesji', sta
 	assert_same( 1, substr_count( $html, 'psz-session__venue' ), 'tylko sesja z wyjątkiem' );
 	assert_true( false !== strpos( $html, 'Sala wyjazdowa, ul. Morska 2, Sopot' ) );
 } );
+
+test( 'widoki: stronicowanie listy terminów i cena brutto', static function (): void {
+	$training = it_training();
+	foreach ( array( '2037-06-01', '2037-06-02', '2037-06-03' ) as $d ) {
+		vw_event( array( 'sessions' => array( array( 'starts_local' => $d . 'T09:00', 'ends_local' => $d . 'T16:00' ) ) ), $training );
+	}
+	$all = EventQuery::upcoming( 100, $training );
+	assert_same( 3, count( $all ) );
+	assert_same( array( $all[1] ), EventQuery::upcoming( 1, $training, 1 ) );
+
+	$_GET['strona'] = '2';
+	$html = do_blocks( '<!-- wp:pracownia/event-list {"limit":1,"trainingId":' . $training . ',"paged":true} /-->' );
+	unset( $_GET['strona'] );
+	assert_true( false !== strpos( $html, 'rel="prev"' ) && false !== strpos( $html, 'rel="next"' ), 'strona środkowa ma oba odnośniki' );
+
+	// Cena brutto przy włączonych podatkach: 100 netto + 23% = 123.
+	update_option( 'woocommerce_calc_taxes', 'yes' );
+	update_option( 'woocommerce_prices_include_tax', 'no' );
+	global $wpdb;
+	$wpdb->insert( $wpdb->prefix . 'woocommerce_tax_rates', array( 'tax_rate_country' => '', 'tax_rate_state' => '', 'tax_rate' => '23.0000', 'tax_rate_name' => 'VAT', 'tax_rate_priority' => 1, 'tax_rate_compound' => 0, 'tax_rate_shipping' => 0, 'tax_rate_order' => 1, 'tax_rate_class' => '' ) );
+	WC_Cache_Helper::invalidate_cache_group( 'taxes' );
+	list( $event, $pid ) = vw_event( array( 'price' => '100' ) );
+	$price = EventData::load( $event )['price_html'];
+	$rate  = $wpdb->insert_id;
+	$wpdb->delete( $wpdb->prefix . 'woocommerce_tax_rates', array( 'tax_rate_id' => $rate ) );
+	update_option( 'woocommerce_calc_taxes', 'no' );
+	assert_true( false !== strpos( $price, '123' ), 'cena na stronie zgodna z kasą (brutto): ' . $price );
+} );
