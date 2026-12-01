@@ -18,7 +18,9 @@ use Pracownia\Portal\View\InstallmentViews;
 
 final class Endpoint {
 
-	public const ACTION = 'psz_installment_request';
+	public const ACTION        = 'psz_installment_request';
+	public const DRAFT_COOKIE  = 'psz_ir_draft';
+	private const DRAFT_TTL    = 600;
 
 	public static function register(): void {
 		add_filter( 'query_vars', static function ( array $vars ): array {
@@ -72,15 +74,11 @@ final class Endpoint {
 		$values = array();
 		$errors = array();
 		$status = '';
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$restore = isset( $_GET['r'] ) && is_scalar( $_GET['r'] ) ? preg_replace( '/[^a-f0-9]/', '', (string) $_GET['r'] ) : '';
-		if ( '' !== $restore ) {
-			$saved = get_transient( 'psz_ir_form_' . $restore );
-			if ( is_array( $saved ) ) {
-				$values = (array) ( $saved['values'] ?? array() );
-				$errors = (array) ( $saved['errors'] ?? array() );
-				$status = (string) ( $saved['status'] ?? '' );
-			}
+		$saved = self::takeDraft( isset( $_COOKIE[ self::DRAFT_COOKIE ] ) && is_scalar( $_COOKIE[ self::DRAFT_COOKIE ] ) ? (string) $_COOKIE[ self::DRAFT_COOKIE ] : '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		if ( null !== $saved ) {
+			$values = (array) $saved['values'];
+			$errors = (array) $saved['errors'];
+			$status = (string) $saved['status'];
 		}
 		return InstallmentViews::form( $e, admin_url( 'admin-post.php' ), self::newKey(), RequestGuard::token(), $values, $errors, $status );
 	}
@@ -91,11 +89,11 @@ final class Endpoint {
 		$eventId = (int) ( $in['event_id'] ?? 0 );
 		// phpcs:enable
 		$back = static function ( string $status, array $values = array(), array $errors = array() ) use ( $eventId ): void {
-			$id = bin2hex( random_bytes( 8 ) );
-			// Wartości wracają do formularza tylko na kilka minut i bez adresu strony w URL.
-			unset( $values['website'], $values['form_token'], $values['_psz_nonce'] );
-			set_transient( 'psz_ir_form_' . $id, array( 'values' => $values, 'errors' => $errors, 'status' => $status ), 10 * MINUTE_IN_SECONDS );
-			wp_safe_redirect( add_query_arg( 'r', $id, self::formUrl( $eventId ) ) );
+			// Wartości wracają do formularza tylko tej przeglądarce (cookie) i tylko raz; w adresie nie ma danych.
+			unset( $values['website'], $values['form_token'], $values['_psz_nonce'], $values['schedule_digest'] );
+			$token = self::saveDraft( array( 'values' => $values, 'errors' => $errors, 'status' => $status ) );
+			setcookie( self::DRAFT_COOKIE, $token, array( 'expires' => time() + self::DRAFT_TTL, 'path' => COOKIEPATH ?: '/', 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax' ) );
+			wp_safe_redirect( self::formUrl( $eventId ) );
 			exit;
 		};
 
@@ -106,15 +104,15 @@ final class Endpoint {
 
 		$v     = InstallmentRequestValidator::validate( $in );
 		$ip    = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( (string) wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-		if ( RequestGuard::limited( $ip, $v['clean']['email'] ) ) {
+		if ( RequestGuard::limited( $ip, $v['clean']['email'], $v['clean']['payer_email'] ) ) {
 			$back( 'rate_limited', $in, array() );
 		}
 		if ( array() !== $v['errors'] ) {
 			$back( '', $in, $v['errors'] );
 		}
-		RequestGuard::hit( $ip, $v['clean']['email'] );
+		RequestGuard::hit( $ip, $v['clean']['email'], $v['clean']['payer_email'] );
 
-		$res = PaymentPlanService::submit( $eventId, (string) ( $in['request_key'] ?? '' ), $v['clean'] );
+		$res = PaymentPlanService::submit( $eventId, (string) ( $in['request_key'] ?? '' ), $v['clean'], (string) ( $in['schedule_digest'] ?? '' ) );
 		if ( in_array( $res['status'], array( PaymentPlanService::CREATED, PaymentPlanService::REPLAY ), true ) && null !== $res['plan_id'] ) {
 			if ( PaymentPlanService::CREATED === $res['status'] ) {
 				$e = EventData::load( $eventId );
@@ -124,6 +122,24 @@ final class Endpoint {
 			exit;
 		}
 		$back( $res['status'], $in, $res['errors'] );
+	}
+
+	/** Zapisuje szkic po błędzie i zwraca losowy token przypięty do przeglądarki (cookie). @param array<string,mixed> $draft */
+	public static function saveDraft( array $draft ): string {
+		$token = bin2hex( random_bytes( 16 ) );
+		set_transient( 'psz_ir_form_' . hash( 'sha256', $token ), $draft, self::DRAFT_TTL );
+		return $token;
+	}
+
+	/** Jednorazowy odczyt szkicu: po odczycie znika. @return array<string,mixed>|null */
+	public static function takeDraft( string $token ): ?array {
+		if ( 1 !== preg_match( '/^[a-f0-9]{32}$/', $token ) ) {
+			return null;
+		}
+		$key   = 'psz_ir_form_' . hash( 'sha256', $token );
+		$draft = get_transient( $key );
+		delete_transient( $key );
+		return is_array( $draft ) ? $draft : null;
 	}
 
 	private static function newKey(): string {

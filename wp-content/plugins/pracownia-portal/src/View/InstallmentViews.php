@@ -26,6 +26,7 @@ final class InstallmentViews {
 		PaymentPlanService::POOL_FULL     => 'Pula miejsc dostępnych na raty jest wyczerpana. Możesz zapłacić za całość w zwykłym zakupie.',
 		PaymentPlanService::NO_SEAT       => 'Wszystkie miejsca są zajęte lub chwilowo zarezerwowane.',
 		PaymentPlanService::CLOSED        => 'Przyjmowanie wniosków o raty na ten termin jest zamknięte.',
+		PaymentPlanService::SCHEDULE_CHANGED => 'Harmonogram rat zmienił się, zanim wysłałeś wniosek. Sprawdź go poniżej i zaakceptuj ponownie.',
 		PaymentPlanService::BUSY          => 'System jest chwilowo zajęty. Spróbuj ponownie za chwilę.',
 		PaymentPlanService::FAILED        => 'Nie udało się zapisać wniosku. Spróbuj ponownie lub skontaktuj się z nami.',
 		'rate_limited'                    => 'Zbyt wiele prób. Spróbuj ponownie później.',
@@ -48,7 +49,7 @@ final class InstallmentViews {
 		$h     .= self::scheduleBlock( (array) $f['installment_schedule_template'], $cur, (int) $f['installment_reservation_business_days'] );
 		$h     .= '<form method="post" class="psz-form" action="' . esc_url( $actionUrl ) . '">';
 		$h     .= '<input type="hidden" name="action" value="psz_installment_request"><input type="hidden" name="event_id" value="' . (int) $e['id'] . '">';
-		$h     .= '<input type="hidden" name="request_key" value="' . esc_attr( $requestKey ) . '"><input type="hidden" name="form_token" value="' . esc_attr( $token ) . '">';
+		$h     .= '<input type="hidden" name="request_key" value="' . esc_attr( $requestKey ) . '"><input type="hidden" name="form_token" value="' . esc_attr( $token ) . '"><input type="hidden" name="schedule_digest" value="' . esc_attr( PaymentPlanService::digest( $e ) ) . '">';
 		$h     .= wp_nonce_field( 'psz_installment_request_' . (int) $e['id'], '_psz_nonce', true, false );
 		$h     .= '<div class="psz-hp" aria-hidden="true" style="position:absolute;left:-9999px"><label>Nie wypełniaj <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>';
 		$h     .= '<h2>Uczestnik</h2>';
@@ -65,7 +66,7 @@ final class InstallmentViews {
 		$h   .= self::field( 'payer_email', 'E-mail płatnika (gdy płaci inny podmiot)', $values, $errors, 'email' );
 		$h   .= self::field( 'payer_tax_id', 'NIP (firma)', $values, $errors );
 		$h   .= self::field( 'payer_address', 'Adres do rozliczenia', $values, $errors );
-		$h   .= '<p><label><input type="checkbox" name="accept" value="1"' . checked( ! empty( $values['accept'] ), true, false ) . '> Akceptuję powyższy harmonogram rat i warunki płatności ratalnej.</label>' . self::err( 'accept', $errors ) . '</p>';
+		$h   .= '<p><label><input type="checkbox" name="accept" value="1"' . checked( ! empty( $values['accept'] ) && PaymentPlanService::SCHEDULE_CHANGED !== $statusCode, true, false ) . '> Akceptuję powyższy harmonogram rat i warunki płatności ratalnej.</label>' . self::err( 'accept', $errors ) . '</p>';
 		$h   .= '<button type="submit" class="psz-btn psz-btn--red">Złóż wniosek o raty</button></form></section>';
 		return $h;
 	}

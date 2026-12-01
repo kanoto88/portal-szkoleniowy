@@ -15,6 +15,7 @@ final class RequestGuard {
 	public const MAX_SECONDS = 7200;
 	public const IP_LIMIT    = 5;     // wniosków na godzinę z jednego adresu
 	public const EMAIL_LIMIT = 3;     // prób na dobę dla jednego e-maila
+	public const PAYER_LIMIT = 5;     // prób na dobę dla jednego płatnika (znormalizowany e-mail płatnika)
 
 	public static function token( ?int $now = null ): string {
 		$ts = (string) ( $now ?? time() );
@@ -34,14 +35,19 @@ final class RequestGuard {
 		return '' === trim( (string) ( $in['website'] ?? '' ) );
 	}
 
-	public static function limited( string $ip, string $email ): bool {
-		return (int) get_transient( self::key( 'ip', $ip ) ) >= self::IP_LIMIT || ( '' !== $email && (int) get_transient( self::key( 'em', $email ) ) >= self::EMAIL_LIMIT );
+	public static function limited( string $ip, string $email, string $payerEmail = '' ): bool {
+		return (int) get_transient( self::key( 'ip', $ip ) ) >= self::IP_LIMIT
+			|| ( '' !== $email && (int) get_transient( self::key( 'em', $email ) ) >= self::EMAIL_LIMIT )
+			|| ( '' !== $payerEmail && (int) get_transient( self::key( 'py', $payerEmail ) ) >= self::PAYER_LIMIT );
 	}
 
-	public static function hit( string $ip, string $email ): void {
+	public static function hit( string $ip, string $email, string $payerEmail = '' ): void {
 		self::bump( self::key( 'ip', $ip ), HOUR_IN_SECONDS );
 		if ( '' !== $email ) {
 			self::bump( self::key( 'em', $email ), DAY_IN_SECONDS );
+		}
+		if ( '' !== $payerEmail ) {
+			self::bump( self::key( 'py', $payerEmail ), DAY_IN_SECONDS );
 		}
 	}
 

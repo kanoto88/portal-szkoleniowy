@@ -30,6 +30,10 @@ function rw_event( int $cap = 3, array $over = array() ): int {
 	return $event;
 }
 
+function rw_digest( int $event ): string {
+	return PaymentPlanService::digest( \Pracownia\Portal\View\EventData::load( $event ) );
+}
+
 function rw_stock( int $event ): int {
 	return (int) wc_get_product( (int) get_post_meta( $event, 'psz_product_id', true ) )->get_stock_quantity();
 }
@@ -38,7 +42,7 @@ test( 'wniosek ratalny: plan, raty, płatnik, miejsce domain i ponowienie tego s
 	global $wpdb;
 	$event = rw_event();
 	$stock = rw_stock( $event );
-	$res   = PaymentPlanService::submit( $event, 'klucz-testowy-0000001', rw_clean( 'ania@example.com' ) );
+	$res   = PaymentPlanService::submit( $event, 'klucz-testowy-0000001', rw_clean( 'ania@example.com' ), rw_digest( $event ) );
 	assert_same( 'created', $res['status'], json_encode( $res ) );
 	$plan = PaymentPlanService::load( (int) $res['plan_id'] );
 	assert_same( 'reserved', $plan['status'] );
@@ -53,7 +57,7 @@ test( 'wniosek ratalny: plan, raty, płatnik, miejsce domain i ponowienie tego s
 	assert_true( strtotime( (string) $plan['first_payment_due_at'] ) > time(), 'termin pierwszej wpłaty w przyszłości' );
 	assert_same( 'PSZ-' . $plan['id'] . '-R2', PaymentPlanService::transferTitle( (int) $plan['id'], 2 ) );
 
-	$again = PaymentPlanService::submit( $event, 'klucz-testowy-0000001', rw_clean( 'ania@example.com' ) );
+	$again = PaymentPlanService::submit( $event, 'klucz-testowy-0000001', rw_clean( 'ania@example.com' ), rw_digest( $event ) );
 	assert_same( 'replay', $again['status'] );
 	assert_same( $res['plan_id'], $again['plan_id'] );
 	assert_same( $stock - 1, rw_stock( $event ), 'ponowienie nie zajmuje drugiego miejsca' );
@@ -61,20 +65,20 @@ test( 'wniosek ratalny: plan, raty, płatnik, miejsce domain i ponowienie tego s
 
 test( 'wniosek ratalny: duplikat e-maila, limit puli, konfiguracja niekompletna i wyłączone raty', static function (): void {
 	$event = rw_event( 2 );
-	assert_same( 'created', PaymentPlanService::submit( $event, 'klucz-dup-aaaaaaaaaa1', rw_clean( 'a@example.com' ) )['status'] );
-	assert_same( 'active_exists', PaymentPlanService::submit( $event, 'klucz-dup-aaaaaaaaaa2', rw_clean( 'a@example.com' ) )['status'] );
-	assert_same( 'created', PaymentPlanService::submit( $event, 'klucz-dup-aaaaaaaaaa3', rw_clean( 'b@example.com' ) )['status'] );
-	assert_same( 'pool_full', PaymentPlanService::submit( $event, 'klucz-dup-aaaaaaaaaa4', rw_clean( 'c@example.com' ) )['status'] );
-	assert_same( 'invalid', PaymentPlanService::submit( $event, 'krotki', rw_clean( 'd@example.com' ) )['status'] );
+	assert_same( 'created', PaymentPlanService::submit( $event, 'klucz-dup-aaaaaaaaaa1', rw_clean( 'a@example.com' ), rw_digest( $event ) )['status'] );
+	assert_same( 'active_exists', PaymentPlanService::submit( $event, 'klucz-dup-aaaaaaaaaa2', rw_clean( 'a@example.com' ), rw_digest( $event ) )['status'] );
+	assert_same( 'created', PaymentPlanService::submit( $event, 'klucz-dup-aaaaaaaaaa3', rw_clean( 'b@example.com' ), rw_digest( $event ) )['status'] );
+	assert_same( 'pool_full', PaymentPlanService::submit( $event, 'klucz-dup-aaaaaaaaaa4', rw_clean( 'c@example.com' ), rw_digest( $event ) )['status'] );
+	assert_same( 'invalid', PaymentPlanService::submit( $event, 'krotki', rw_clean( 'd@example.com' ), rw_digest( $event ) )['status'] );
 
 	$nobank = rw_event();
 	update_option( InstallmentOptions::BANK, '', false );
-	assert_same( 'closed', PaymentPlanService::submit( $nobank, 'klucz-bank-aaaaaaaaa1', rw_clean( 'e@example.com' ) )['status'], 'bez rachunku fail-closed' );
+	assert_same( 'closed', PaymentPlanService::submit( $nobank, 'klucz-bank-aaaaaaaaa1', rw_clean( 'e@example.com' ), rw_digest( $nobank ) )['status'], 'bez rachunku fail-closed' );
 	InstallmentSettings::save( array( 'bank_account' => '61109010140000071219812874', 'holidays' => '', 'reminder_days' => '7' ) );
 
 	$off = rw_event();
 	EventForm::save( $off, rt_input( (int) get_post_meta( $off, 'psz_training_id', true ), array( 'installments_enabled' => '', 'installment_schedule_text' => '' ) ) );
-	assert_same( 'closed', PaymentPlanService::submit( $off, 'klucz-off-aaaaaaaaaa1', rw_clean( 'f@example.com' ) )['status'] );
+	assert_same( 'closed', PaymentPlanService::submit( $off, 'klucz-off-aaaaaaaaaa1', rw_clean( 'f@example.com' ), rw_digest( $off ) )['status'] );
 } );
 
 test( 'wniosek ratalny: e-maile dla uczestnika i innego płatnika, strona wyniku wymaga klucza', static function (): void {
@@ -86,7 +90,7 @@ test( 'wniosek ratalny: e-maile dla uczestnika i innego płatnika, strona wyniku
 	};
 	add_filter( 'pre_wp_mail', $hook, 10, 2 );
 	try {
-		$res = PaymentPlanService::submit( $event, 'klucz-mail-aaaaaaaaa1', rw_clean( 'u@example.com', array( 'payer_type' => 'company', 'payer_name' => 'Firma Sp. z o.o.', 'payer_email' => 'faktury@example.com', 'payer_tax_id' => '5260250995' ) ) );
+		$res = PaymentPlanService::submit( $event, 'klucz-mail-aaaaaaaaa1', rw_clean( 'u@example.com', array( 'payer_type' => 'company', 'payer_name' => 'Firma Sp. z o.o.', 'payer_email' => 'faktury@example.com', 'payer_tax_id' => '5260250995' ) ), rw_digest( $event ) );
 		assert_same( 'created', $res['status'] );
 		$to = PlanMailer::sendRequestMails( (int) $res['plan_id'], 'Tytuł szkolenia', Endpoint::resultUrl( (int) $res['plan_id'] ) );
 	} finally {
@@ -144,4 +148,63 @@ test( 'wniosek ratalny: przycisk „Wybierz raty”, trasy adresów i zabezpiecz
 		RequestGuard::hit( '198.51.100.' . $i, 'ten@example.com' );
 	}
 	assert_true( RequestGuard::limited( '198.51.100.99', 'ten@example.com' ), 'limit e-maila' );
+} );
+
+test( 'wniosek ratalny: zmiana harmonogramu po otwarciu formularza wymaga ponownej akceptacji', static function (): void {
+	$event  = rw_event();
+	$digest = rw_digest( $event );
+	$tr     = (int) get_post_meta( $event, 'psz_training_id', true );
+	assert_same( array(), EventForm::save( $event, rt_input( $tr, array( 'installment_schedule_text' => "600,00\n300,00 2037-05-15\n300,00 2037-06-15" ) ) ) );
+	$res = PaymentPlanService::submit( $event, 'klucz-digest-aaaaaaaa1', rw_clean( 'dg@example.com' ), $digest );
+	assert_same( 'schedule_changed', $res['status'] );
+	assert_same( 'created', PaymentPlanService::submit( $event, 'klucz-digest-aaaaaaaa2', rw_clean( 'dg@example.com' ), rw_digest( $event ) )['status'], 'po ponownej akceptacji nowego harmonogramu' );
+} );
+
+test( 'wniosek ratalny: limit płatnika i odzyskiwanie po przerwanym zapisie (miejsce bez planu)', static function (): void {
+	global $wpdb;
+	$event = rw_event( 10 );
+	$d     = rw_digest( $event );
+	$pay   = array( 'payer_type' => 'other', 'payer_name' => 'Jan Płatnik', 'payer_email' => 'platnik@example.com' );
+	for ( $i = 1; $i <= PaymentPlanService::PAYER_ACTIVE_LIMIT; $i++ ) {
+		assert_same( 'created', PaymentPlanService::submit( $event, 'klucz-pay-aaaaaaaaaa' . $i, rw_clean( "u{$i}@example.com", $pay ), $d )['status'] );
+	}
+	assert_same( 'active_exists', PaymentPlanService::submit( $event, 'klucz-pay-aaaaaaaaaa9', rw_clean( 'u9@example.com', $pay ), $d )['status'], 'limit na płatnika' );
+	assert_same( 'created', PaymentPlanService::submit( $event, 'klucz-pay-aaaaaaaaab1', rw_clean( 'u10@example.com', array( 'payer_email' => 'inny@example.com' ) ), $d )['status'], 'inny płatnik' );
+
+	// Przerwany proces: miejsce zajęte, planu brak.
+	$event2 = rw_event( 10 );
+	$d2     = rw_digest( $event2 );
+	$stock  = rw_stock( $event2 );
+	$pid    = (int) get_post_meta( $event2, 'psz_product_id', true );
+	$seat   = \Pracownia\Portal\Seat\Wp\ServiceFactory::create( static fn( int $id ): int => $pid )->acquire( $event2, 'installment:' . $event2 . ':klucz-orphan-aaaaaaa1', array( 'training_id' => (int) get_post_meta( $event2, 'psz_training_id', true ), 'participant_first_name' => 'Anna', 'participant_last_name' => 'Nowak', 'participant_email' => 'orph@example.com', 'status' => 'installment_requested', 'source' => 'installment', 'price_snapshot' => '1200.00', 'currency_snapshot' => 'PLN' ) );
+	assert_same( 'done', $seat->status );
+	assert_same( $stock - 1, rw_stock( $event2 ) );
+	$res = PaymentPlanService::submit( $event2, 'klucz-orphan-aaaaaaa1', rw_clean( 'orph@example.com' ), $d2 );
+	assert_same( 'created', $res['status'], 'ponowienie z tym samym kluczem kończy plan' );
+	assert_same( $stock - 1, rw_stock( $event2 ), 'bez drugiego miejsca' );
+
+	// Porzucone miejsce bez planu zostaje zwolnione przy następnym wniosku.
+	$event3 = rw_event( 10 );
+	$d3     = rw_digest( $event3 );
+	$pid3   = (int) get_post_meta( $event3, 'psz_product_id', true );
+	$stock3 = rw_stock( $event3 );
+	$seat3  = \Pracownia\Portal\Seat\Wp\ServiceFactory::create( static fn( int $id ): int => $pid3 )->acquire( $event3, 'installment:' . $event3 . ':klucz-orphan-bbbbbbb1', array( 'training_id' => (int) get_post_meta( $event3, 'psz_training_id', true ), 'participant_first_name' => 'Ola', 'participant_last_name' => 'Stara', 'participant_email' => 'stara@example.com', 'status' => 'installment_requested', 'source' => 'installment', 'price_snapshot' => '1200.00', 'currency_snapshot' => 'PLN' ) );
+	$wpdb->update( $wpdb->prefix . 'psz_registrations', array( 'created_at' => gmdate( 'Y-m-d H:i:s', time() - 600 ) ), array( 'id' => (int) $seat3->registrationId ) );
+	assert_same( $stock3 - 1, rw_stock( $event3 ) );
+	assert_same( 'created', PaymentPlanService::submit( $event3, 'klucz-orphan-bbbbbbb2', rw_clean( 'nowa@example.com' ), $d3 )['status'] );
+	assert_same( $stock3 - 1, rw_stock( $event3 ), 'porzucone miejsce wróciło do puli, nowe zostało zajęte' );
+	assert_same( 'cancelled', $wpdb->get_var( $wpdb->prepare( "SELECT status FROM {$wpdb->prefix}psz_registrations WHERE id = %d", (int) $seat3->registrationId ) ) );
+} );
+
+test( 'wniosek ratalny: szkic formularza po błędzie jest jednorazowy i przypięty do tokenu przeglądarki', static function (): void {
+	$token = Endpoint::saveDraft( array( 'values' => array( 'first_name' => 'Anna' ), 'errors' => array(), 'status' => 'pool_full' ) );
+	assert_same( 'Anna', Endpoint::takeDraft( $token )['values']['first_name'] );
+	assert_same( null, Endpoint::takeDraft( $token ), 'po odczycie znika' );
+	assert_same( null, Endpoint::takeDraft( 'zły' ) );
+	assert_same( null, Endpoint::takeDraft( str_repeat( 'a', 32 ) ), 'nieznany token' );
+	assert_true( RequestGuard::limited( '192.0.2.1', '', 'p@example.com' ) === false );
+	for ( $i = 0; $i < RequestGuard::PAYER_LIMIT; $i++ ) {
+		RequestGuard::hit( '192.0.2.' . ( 10 + $i ), 'x' . $i . '@example.com', 'p@example.com' );
+	}
+	assert_true( RequestGuard::limited( '192.0.2.99', '', 'p@example.com' ), 'limit płatnika' );
 } );

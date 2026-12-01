@@ -37,6 +37,13 @@ final class PaymentPlanService {
 	public const ACTIVE_EXISTS = 'active_exists';
 	public const NO_SEAT      = 'no_seat';
 	public const BUSY         = 'busy';
+	public const SCHEDULE_CHANGED = 'schedule_changed';
+
+	/** Ile równocześnie oczekujących wniosków może mieć jeden płatnik (znormalizowany e-mail) w terminie. */
+	public const PAYER_ACTIVE_LIMIT = 3;
+
+	/** Zapis bez planu starszy niż tyle sekund to porzucona operacja (np. przerwany proces): miejsce wraca do puli. */
+	public const ORPHAN_AFTER = 120;
 	public const FAILED       = 'failed';
 
 	public const TERMS_VERSION = '1';
@@ -64,10 +71,22 @@ final class PaymentPlanService {
 	}
 
 	/**
-	 * @param array<string,string> $clean pola z InstallmentRequestValidator
+	 * Skrót tego, co klient akceptuje: kwoty, terminy, liczba dni na pierwszą wpłatę, cena i rachunek.
+	 * Formularz niesie go ukrytym polem; zmiana konfiguracji między otwarciem a wysłaniem wymaga ponownej akceptacji.
+	 *
+	 * @param array<string,mixed> $e EventData::load
+	 */
+	public static function digest( array $e ): string {
+		$f = $e['fields'];
+		return substr( hash_hmac( 'sha256', (string) wp_json_encode( array( $f['installment_schedule_template'] ?? null, (string) $e['price'], (int) ( $f['installment_reservation_business_days'] ?? 0 ), InstallmentOptions::bank() ) ), wp_salt( 'auth' ) ), 0, 24 );
+	}
+
+	/**
+	 * @param array<string,string> $clean  pola z InstallmentRequestValidator
+	 * @param string               $digest skrót harmonogramu pokazanego w formularzu (`digest()`)
 	 * @return array{status:string,plan_id:?int,errors:array<string,string>}
 	 */
-	public static function submit( int $eventId, string $requestKey, array $clean, ?DateTimeImmutable $now = null ): array {
+	public static function submit( int $eventId, string $requestKey, array $clean, string $digest, ?DateTimeImmutable $now = null ): array {
 		global $wpdb;
 		$now ??= new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) );
 		$fail  = static fn( string $status, array $errors = array() ): array => array( 'status' => $status, 'plan_id' => null, 'errors' => $errors );
@@ -82,22 +101,46 @@ final class PaymentPlanService {
 			return $fail( self::BUSY );
 		}
 		try {
-			// Ponowienie identycznego wysłania zwraca wcześniejszy wynik.
+			$e     = EventData::load( $eventId );
+			if ( null === $e ) {
+				return $fail( self::CLOSED );
+			}
+			$productId = (int) $e['product_id'];
+			$service   = ServiceFactory::create( static fn( int $id ): int => $productId );
+			self::reapOrphans( $eventId, $service, $now );
+
+			// Ponowienie identycznego wysłania zwraca wcześniejszy wynik; po przerwanym procesie (miejsce bez planu)
+			// kończy zapis planu zamiast zostawiać zawieszone miejsce.
 			$prior = (int) $wpdb->get_var( $wpdb->prepare( "SELECT r.id FROM {$wpdb->prefix}psz_seat_cycles c JOIN {$wpdb->prefix}psz_registrations r ON r.id = c.registration_id WHERE c.stock_operation_key = %s", $opKey ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			if ( $prior > 0 ) {
 				$planId = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}psz_payment_plans WHERE registration_id = %d", $prior ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				return array( 'status' => $planId > 0 ? self::REPLAY : self::FAILED, 'plan_id' => $planId > 0 ? $planId : null, 'errors' => array() );
+				if ( $planId > 0 ) {
+					return array( 'status' => self::REPLAY, 'plan_id' => $planId, 'errors' => array() );
+				}
+				$status = (string) $wpdb->get_var( $wpdb->prepare( "SELECT status FROM {$wpdb->prefix}psz_registrations WHERE id = %d", $prior ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				if ( RegistrationStatus::INSTALLMENT_REQUESTED !== $status ) {
+					return $fail( self::FAILED );
+				}
+				$recovered = self::planForRegistration( $prior, $eventId, $e, $clean, $digest, $now );
+				return null === $recovered ? $fail( self::FAILED ) : array( 'status' => self::CREATED, 'plan_id' => $recovered, 'errors' => array() );
 			}
 
-			$e = EventData::load( $eventId );
-			if ( null === $e || null !== self::closedReason( $e, $now ) ) {
+			if ( null !== self::closedReason( $e, $now ) ) {
 				return $fail( self::CLOSED );
+			}
+			if ( ! hash_equals( self::digest( $e ), $digest ) ) {
+				return $fail( self::SCHEDULE_CHANGED ); // klient zaakceptował inny harmonogram niż obowiązujący
 			}
 			$f = $e['fields'];
 
-			$email = $clean['email'];
+			$email  = $clean['email'];
 			$active = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}psz_registrations WHERE event_id = %d AND participant_email = %s AND status = %s", $eventId, $email, RegistrationStatus::INSTALLMENT_REQUESTED ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			if ( $active > 0 ) {
+				return $fail( self::ACTIVE_EXISTS );
+			}
+			// Limit na płatnika (znormalizowany e-mail): jeden płatnik nie zajmie całej puli.
+			$payerActive = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}psz_installment_payers y JOIN {$wpdb->prefix}psz_payment_plans p ON p.id = y.plan_id JOIN {$wpdb->prefix}psz_registrations r ON r.id = p.registration_id WHERE p.event_id = %d AND r.status = %s AND y.email = %s", $eventId, RegistrationStatus::INSTALLMENT_REQUESTED, $clean['payer_email'] ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			if ( $payerActive >= self::PAYER_ACTIVE_LIMIT ) {
 				return $fail( self::ACTIVE_EXISTS );
 			}
 			$pool = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}psz_registrations WHERE event_id = %d AND status = %s", $eventId, RegistrationStatus::INSTALLMENT_REQUESTED ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -105,20 +148,11 @@ final class PaymentPlanService {
 				return $fail( self::POOL_FULL );
 			}
 
-			$tz     = wp_timezone();
-			$closes = $f['installment_request_closes_at'];
-			$first  = self::firstSessionUtc( $eventId );
-			$w      = InstallmentWindow::compute( $now, $closes, $first, (int) $f['installment_reservation_business_days'], InstallmentOptions::holidays(), $tz );
-			$sched  = InstallmentSchedule::snapshot( (array) $f['installment_schedule_template'], $w['first_payment_due_at'], $tz );
-			$total  = InstallmentSchedule::minor( (string) $e['price'] );
-			if ( null === $sched || null === $total || '' === InstallmentOptions::bank() || array() !== InstallmentSchedule::validate( $f['installment_schedule_template'], $total ) ) {
+			$prep = self::prepare( $e, $now );
+			if ( null === $prep ) {
 				return $fail( self::CLOSED ); // konfiguracja niekompletna: fail-closed
 			}
-
-			$productId = (int) $e['product_id'];
-			$service   = ServiceFactory::create( static fn( int $id ): int => $productId );
-			$currency  = function_exists( 'get_woocommerce_currency' ) ? (string) get_woocommerce_currency() : 'PLN';
-			$seat      = $service->acquire(
+			$seat = $service->acquire(
 				$eventId,
 				$opKey,
 				array(
@@ -129,8 +163,8 @@ final class PaymentPlanService {
 					'participant_phone'      => '' === $clean['phone'] ? null : $clean['phone'],
 					'status'                 => RegistrationStatus::INSTALLMENT_REQUESTED,
 					'source'                 => RegistrationSource::INSTALLMENT,
-					'price_snapshot'         => number_format( $total / 100, 2, '.', '' ),
-					'currency_snapshot'      => $currency,
+					'price_snapshot'         => number_format( $prep['total'] / 100, 2, '.', '' ),
+					'currency_snapshot'      => $prep['currency'],
 				)
 			);
 			if ( SeatResult::UNAVAILABLE === $seat->status ) {
@@ -141,17 +175,80 @@ final class PaymentPlanService {
 			}
 
 			try {
-				$planId = self::createPlan( (int) $seat->registrationId, $eventId, $total, $currency, $w['first_payment_due_at'], $sched, $clean, $now );
+				$planId = self::createPlan( (int) $seat->registrationId, $eventId, $prep['total'], $prep['currency'], $prep['first_due'], $prep['schedule'], $clean, $now );
 			} catch ( Throwable $ex ) {
 				// Plan nie powstał: zwalniamy miejsce i oznaczamy zapis jako anulowany, żeby nic nie wisiało.
-				$service->release( (int) $seat->registrationId, 'release:' . $opKey, 'plan_creation_failed' );
-				$wpdb->update( $wpdb->prefix . 'psz_registrations', array( 'status' => RegistrationStatus::CANCELLED, 'updated_at' => gmdate( 'Y-m-d H:i:s' ) ), array( 'id' => (int) $seat->registrationId ) );
+				// Gdy proces zostanie przerwany przed tym miejscem, odzyskuje ponowienie z tym samym kluczem
+				// albo `reapOrphans` przy kolejnym wniosku.
+				self::abandon( (int) $seat->registrationId, $service, $opKey, 'plan_creation_failed' );
 				return $fail( self::FAILED );
 			}
 			return array( 'status' => self::CREATED, 'plan_id' => $planId, 'errors' => array() );
 		} finally {
 			$lock->release( $eventId );
 		}
+	}
+
+	/**
+	 * Kwota, waluta, termin pierwszej wpłaty i migawka rat z bieżącej konfiguracji; null, gdy konfiguracja niekompletna.
+	 *
+	 * @param array<string,mixed> $e
+	 * @return array{total:int,currency:string,first_due:DateTimeImmutable,schedule:list<array{number:int,amount_minor:int,due_date:string}>}|null
+	 */
+	private static function prepare( array $e, DateTimeImmutable $now ): ?array {
+		$f     = $e['fields'];
+		$tz    = wp_timezone();
+		$first = self::firstSessionUtc( (int) $e['id'] );
+		if ( ! ( $f['installment_request_closes_at'] ?? null ) instanceof DateTimeImmutable || null === $first ) {
+			return null;
+		}
+		$w     = InstallmentWindow::compute( $now, $f['installment_request_closes_at'], $first, (int) ( $f['installment_reservation_business_days'] ?? 0 ), InstallmentOptions::holidays(), $tz );
+		$total = InstallmentSchedule::minor( (string) $e['price'] );
+		if ( InstallmentWindow::OK !== $w['status'] || null === $total || '' === InstallmentOptions::bank() || array() !== InstallmentSchedule::validate( $f['installment_schedule_template'] ?? null, $total ) ) {
+			return null;
+		}
+		$sched = InstallmentSchedule::snapshot( (array) $f['installment_schedule_template'], $w['first_payment_due_at'], $tz );
+		if ( null === $sched ) {
+			return null;
+		}
+		return array(
+			'total'     => $total,
+			'currency'  => function_exists( 'get_woocommerce_currency' ) ? (string) get_woocommerce_currency() : 'PLN',
+			'first_due' => $w['first_payment_due_at'],
+			'schedule'  => $sched,
+		);
+	}
+
+	/** Dokańcza plan dla zapisu, któremu przerwany proces zostawił zajęte miejsce bez planu. @param array<string,mixed> $e @param array<string,string> $clean */
+	private static function planForRegistration( int $registrationId, int $eventId, array $e, array $clean, string $digest, DateTimeImmutable $now ): ?int {
+		if ( ! hash_equals( self::digest( $e ), $digest ) ) {
+			return null;
+		}
+		$prep = self::prepare( $e, $now );
+		if ( null === $prep ) {
+			return null;
+		}
+		try {
+			return self::createPlan( $registrationId, $eventId, $prep['total'], $prep['currency'], $prep['first_due'], $prep['schedule'], $clean, $now );
+		} catch ( Throwable $ex ) {
+			return null;
+		}
+	}
+
+	/** Zwalnia miejsca zapisów ratalnych bez planu, starszych niż ORPHAN_AFTER (przerwany proces między zajęciem miejsca a planem). */
+	private static function reapOrphans( int $eventId, \Pracownia\Portal\Seat\DomainStockService $service, DateTimeImmutable $now ): void {
+		global $wpdb;
+		$before = $now->setTimezone( new DateTimeZone( 'UTC' ) )->modify( '-' . self::ORPHAN_AFTER . ' seconds' )->format( 'Y-m-d H:i:s' );
+		$ids    = $wpdb->get_col( $wpdb->prepare( "SELECT r.id FROM {$wpdb->prefix}psz_registrations r LEFT JOIN {$wpdb->prefix}psz_payment_plans p ON p.registration_id = r.id WHERE r.event_id = %d AND r.status = %s AND r.source = %s AND p.id IS NULL AND r.created_at < %s", $eventId, RegistrationStatus::INSTALLMENT_REQUESTED, RegistrationSource::INSTALLMENT, $before ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		foreach ( (array) $ids as $id ) {
+			self::abandon( (int) $id, $service, 'orphan:' . (int) $id, 'plan_missing' );
+		}
+	}
+
+	private static function abandon( int $registrationId, \Pracownia\Portal\Seat\DomainStockService $service, string $key, string $reason ): void {
+		global $wpdb;
+		$service->release( $registrationId, 'release:' . $key, $reason );
+		$wpdb->update( $wpdb->prefix . 'psz_registrations', array( 'status' => RegistrationStatus::CANCELLED, 'updated_at' => gmdate( 'Y-m-d H:i:s' ) ), array( 'id' => $registrationId ) );
 	}
 
 	/** @param list<array{number:int,amount_minor:int,due_date:string}> $sched @param array<string,string> $clean */
