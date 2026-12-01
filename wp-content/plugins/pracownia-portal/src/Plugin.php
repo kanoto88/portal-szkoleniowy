@@ -12,6 +12,7 @@ use Pracownia\Portal\Content\LifecycleGuard;
 use Pracownia\Portal\Content\ModelChangeGuard;
 use Pracownia\Portal\Content\PostTypes;
 use Pracownia\Portal\Content\PurchaseGuard;
+use Pracownia\Portal\View\Blocks;
 use Pracownia\Portal\Database\Installer;
 
 final class Plugin {
@@ -20,6 +21,8 @@ final class Plugin {
 		Installer::maybe_upgrade();
 		add_action( 'init', array( PostTypes::class, 'register' ) );
 		add_action( 'init', array( Fields::class, 'register' ) );
+		add_action( 'init', array( PostTypes::class, 'maybe_flush_rewrites' ), 99 );
+		Blocks::register();
 		ContentGuard::register();
 		CatalogGuard::register();
 		LifecycleGuard::register();

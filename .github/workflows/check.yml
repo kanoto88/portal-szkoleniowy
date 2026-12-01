@@ -54,8 +54,22 @@ jobs:
           wp plugin install woocommerce --activate --path="$WP_DIR"
           wp option update woocommerce_custom_orders_table_enabled yes --path="$WP_DIR"
           ln -s "$GITHUB_WORKSPACE/wp-content/plugins/pracownia-portal" "$WP_DIR/wp-content/plugins/pracownia-portal"
+          ln -s "$GITHUB_WORKSPACE/wp-content/themes/pracownia-rozwoju" "$WP_DIR/wp-content/themes/pracownia-rozwoju"
+          wp theme activate pracownia-rozwoju --path="$WP_DIR"
           wp plugin activate pracownia-portal --path="$WP_DIR"
           wp plugin list --path="$WP_DIR"
           wp core version --path="$WP_DIR"
       - name: Testy integracyjne
         run: wp eval-file "$WP_DIR/wp-content/plugins/pracownia-portal/tests/integration/run.php" --path="$WP_DIR"
+      - name: Strony publiczne przez HTTP (motyw, szablony, adresy)
+        run: |
+          wp option update permalink_structure '/%postname%/' --path="$WP_DIR"
+          wp option update timezone_string Europe/Warsaw --path="$WP_DIR"
+          wp option update home http://127.0.0.1:8080 --path="$WP_DIR"
+          wp option update siteurl http://127.0.0.1:8080 --path="$WP_DIR"
+          wp eval-file "$WP_DIR/wp-content/plugins/pracownia-portal/tests/integration/seed-http.php" --path="$WP_DIR"
+          wp rewrite flush --path="$WP_DIR"
+          (wp server --host=127.0.0.1 --port=8080 --path="$WP_DIR" > /tmp/wp-server.log 2>&1 &)
+          for i in $(seq 1 30); do curl -fsS -o /dev/null http://127.0.0.1:8080/ && break; sleep 1; done
+          bash "$GITHUB_WORKSPACE/wp-content/plugins/pracownia-portal/tests/integration/http-smoke.sh" http://127.0.0.1:8080 || { tail -50 /tmp/wp-server.log; exit 1; }
+
