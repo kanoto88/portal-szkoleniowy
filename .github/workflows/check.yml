@@ -55,7 +55,7 @@ jobs:
           wp option update woocommerce_custom_orders_table_enabled yes --path="$WP_DIR"
           ln -s "$GITHUB_WORKSPACE/wp-content/plugins/pracownia-portal" "$WP_DIR/wp-content/plugins/pracownia-portal"
           ln -s "$GITHUB_WORKSPACE/wp-content/themes/pracownia-rozwoju" "$WP_DIR/wp-content/themes/pracownia-rozwoju"
-          wp theme activate pracownia-rozwoju --path="$WP_DIR"
+          wp theme activate pracownia-rozwoju --path="$WP_DIR" --debug 2>&1 | tail -25 || true
           wp theme list --path="$WP_DIR"
           test "$(wp option get stylesheet --path="$WP_DIR")" = "pracownia-rozwoju"
           wp plugin activate pracownia-portal --path="$WP_DIR"
