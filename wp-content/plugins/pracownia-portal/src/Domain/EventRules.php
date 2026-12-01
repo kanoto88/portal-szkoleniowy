@@ -140,13 +140,9 @@ final class EventRules {
 		if ( ! TrainingRules::installmentsAllowed( $training['delivery_model'] ?? null, $training['schedule_kind'] ?? null ) ) {
 			return array( 'installments_enabled' => 'allowed_only_for_long_program' );
 		}
-		foreach ( array( 'installment_reservation_business_days', 'installment_grace_business_days' ) as $f ) {
-			if ( ! is_int( $event[ $f ] ?? null ) || $event[ $f ] < 1 ) {
-				$e[ $f ] = 'positive_integer_required';
-			}
-		}
-		if ( ! is_int( $event['installment_business_calendar_id'] ?? null ) || $event['installment_business_calendar_id'] < 1 ) {
-			$e['installment_business_calendar_id'] = 'required';
+		// `installment_reservation_business_days` = dni robocze na pierwszą wpłatę (rezerwacja nie wygasa).
+		if ( ! is_int( $event['installment_reservation_business_days'] ?? null ) || $event['installment_reservation_business_days'] < 1 ) {
+			$e['installment_reservation_business_days'] = 'positive_integer_required';
 		}
 		if ( ! is_int( $event['installment_reservation_cap_count'] ?? null ) || $event['installment_reservation_cap_count'] < 1 ) {
 			$e['installment_reservation_cap_count'] = 'positive_integer_required';

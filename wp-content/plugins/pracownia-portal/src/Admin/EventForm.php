@@ -21,6 +21,7 @@ use Pracownia\Portal\Content\SessionRepository;
 use Pracownia\Portal\Content\TrainerRelations;
 use Pracownia\Portal\Domain\EventRules;
 use Pracownia\Portal\Domain\EventSlug;
+use Pracownia\Portal\Domain\InstallmentSchedule;
 use Pracownia\Portal\Domain\StoreTimezone;
 use Pracownia\Portal\Seat\Wp\MysqlEventLock;
 use RuntimeException;
@@ -77,6 +78,8 @@ final class EventForm {
 			$e['price'] = 'invalid_price';
 		}
 
+		$inst = self::installments( $eventId, $in, $price, $tz, $e );
+
 		$sale = array();
 		foreach ( array( 'sale_start', 'sale_end' ) as $k ) {
 			$local = FormInput::localDateTime( $in[ $k . '_local' ] ?? null );
@@ -131,13 +134,13 @@ final class EventForm {
 
 		// Reguły dotyczące całego terminu sprawdzamy na proponowanych danych przed zapisem (§6).
 		$wasPublished ??= in_array( get_post_status( $eventId ), array( 'publish', 'future' ), true );
-		$e             = self::crossFieldErrors( $eventId, (int) $trainingId, $locationId, $status, (int) $capacity, $sale, $sessions, null !== $price || $productId > 0, $wasPublished );
+		$e             = self::crossFieldErrors( $eventId, (int) $trainingId, $locationId, $status, (int) $capacity, $sale, $sessions, null !== $price || $productId > 0, $wasPublished, $inst );
 		if ( array() !== $e ) {
 			return $e;
 		}
 
 		try {
-			self::persist( $eventId, (int) $trainingId, $locationId, $status, (int) $capacity, $in, $sale, $sessions, $trainers, $wasPublished );
+			self::persist( $eventId, (int) $trainingId, $locationId, $status, (int) $capacity, $in, $sale, $sessions, $trainers, $wasPublished, $inst );
 		} catch ( RuntimeException $ex ) {
 			return array( 'save' => 'save_failed' );
 		}
@@ -181,7 +184,7 @@ final class EventForm {
 	 * @param list<array<string,mixed>>        $sessions
 	 * @return array<string,string>
 	 */
-	private static function crossFieldErrors( int $eventId, int $trainingId, int|null|false $locationId, string $status, int $capacity, array $sale, array $sessions, bool $hasProduct, bool $publishing ): array {
+	private static function crossFieldErrors( int $eventId, int $trainingId, int|null|false $locationId, string $status, int $capacity, array $sale, array $sessions, bool $hasProduct, bool $publishing, array $inst ): array {
 		$event = Fields::read( $eventId, Fields::EVENT );
 		$event = array_merge(
 			$event,
@@ -192,7 +195,8 @@ final class EventForm {
 				'capacity_total' => $capacity,
 				'sale_start_utc' => $sale['sale_start'] ?? null,
 				'sale_end_utc'   => $sale['sale_end'] ?? null,
-			)
+			),
+			$inst
 		);
 		if ( $hasProduct && empty( $event['product_id'] ) ) {
 			$event['product_id'] = 1; // produkt powstanie z podanej ceny po zapisie
@@ -208,8 +212,9 @@ final class EventForm {
 	 * @param array<string,?DateTimeImmutable>   $sale
 	 * @param list<array<string,mixed>>          $sessions
 	 * @param list<array<string,mixed>>          $trainers
+	 * @param array<string,mixed>                $inst
 	 */
-	private static function persist( int $eventId, int $trainingId, int|null|false $locationId, string $status, int $capacity, array $in, array $sale, array $sessions, array $trainers, bool $wasPublished ): void {
+	private static function persist( int $eventId, int $trainingId, int|null|false $locationId, string $status, int $capacity, array $in, array $sale, array $sessions, array $trainers, bool $wasPublished, array $inst ): void {
 		// Najpierw tabele własne w jednej transakcji (sesje i prowadzący); dopiero po jej zatwierdzeniu pola.
 		// Błąd cofa całość, więc nieudany zapis nie zostawia częściowo zmienionego terminu.
 		global $wpdb;
@@ -239,6 +244,73 @@ final class EventForm {
 			$dt = $sale[ $k ] ?? null;
 			self::set( $eventId, $meta, $dt instanceof DateTimeImmutable ? $dt->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' ) : null );
 		}
+		self::set( $eventId, 'installments_enabled', ! empty( $inst['installments_enabled'] ) ? '1' : null );
+		if ( ! empty( $inst['installments_enabled'] ) ) {
+			// Przy wyłączonych ratach zostawiamy zapisaną konfigurację (przypadkowe odznaczenie jej nie kasuje).
+			self::set( $eventId, 'installment_reservation_business_days', $inst['installment_reservation_business_days'] );
+			self::set( $eventId, 'installment_reservation_cap_count', $inst['installment_reservation_cap_count'] );
+			$closes = $inst['installment_request_closes_at'] ?? null;
+			self::set( $eventId, 'installment_request_closes_at', $closes instanceof DateTimeImmutable ? $closes->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' ) : null );
+			self::set( $eventId, 'installment_schedule_template', wp_json_encode( $inst['installment_schedule_template'] ) );
+		}
+	}
+
+	/**
+	 * Konfiguracja rat z formularza (Punkt 2 §6). Gdy raty są wyłączone, zwraca tylko flagę — reszta nie jest
+	 * walidowana ani zapisywana. Suma rat musi równać się cenie terminu (formularz albo istniejący produkt).
+	 *
+	 * @param array<string,mixed>  $in
+	 * @param array<string,string> $e   błędy (uzupełniane)
+	 * @return array<string,mixed> pola do połączenia z danymi terminu w EventRules
+	 */
+	private static function installments( int $eventId, array $in, string|null|false $price, string $tz, array &$e ): array {
+		if ( empty( $in['installments_enabled'] ) ) {
+			return array( 'installments_enabled' => false );
+		}
+		$out = array( 'installments_enabled' => true );
+
+		$days = FormInput::int( $in['installment_reservation_business_days'] ?? null );
+		$out['installment_reservation_business_days'] = is_int( $days ) ? $days : null;
+		if ( ! is_int( $days ) || $days < 1 || $days > 60 ) {
+			$e['installment_reservation_business_days'] = 'positive_integer_required';
+		}
+		$cap = FormInput::int( $in['installment_reservation_cap_count'] ?? null );
+		$out['installment_reservation_cap_count'] = is_int( $cap ) ? $cap : null;
+		if ( ! is_int( $cap ) || $cap < 1 ) {
+			$e['installment_reservation_cap_count'] = 'positive_integer_required';
+		}
+
+		$out['installment_request_closes_at'] = null;
+		$local = FormInput::localDateTime( $in['installment_request_closes_local'] ?? null );
+		if ( false === $local ) {
+			$e['installment_request_closes_at'] = 'invalid_local_time';
+		} elseif ( null !== $local ) {
+			$r = StoreTimezone::localToUtc( $local, $tz );
+			if ( null !== $r['error'] ) {
+				$e['installment_request_closes_at'] = $r['error'];
+			} else {
+				$out['installment_request_closes_at'] = $r['utc'];
+			}
+		}
+
+		$parsed = InstallmentSchedule::parseLines( (string) ( $in['installment_schedule_text'] ?? '' ) );
+		if ( null !== $parsed['error'] ) {
+			$e['installment_schedule_template'] = $parsed['error'];
+			return $out;
+		}
+		$out['installment_schedule_template'] = $parsed['template'];
+		$productId = (int) get_post_meta( $eventId, Fields::PREFIX . 'product_id', true );
+		$priceStr  = is_string( $price ) ? $price : ( $productId > 0 && function_exists( 'wc_get_product' ) && wc_get_product( $productId ) ? (string) wc_get_product( $productId )->get_regular_price() : '' );
+		$total     = '' === $priceStr ? null : InstallmentSchedule::minor( $priceStr );
+		if ( null === $total ) {
+			$e['installment_schedule_template'] = 'price_required_for_installments';
+			return $out;
+		}
+		$errors = InstallmentSchedule::validate( $parsed['template'], $total );
+		if ( array() !== $errors ) {
+			$e['installment_schedule_template'] = $errors['installment_schedule_template'];
+		}
+		return $out;
 	}
 
 	/**

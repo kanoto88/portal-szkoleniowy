@@ -69,3 +69,27 @@ test( 'przypomnienia: tydzień przed terminem raty, raz, bez pierwszej raty i op
 	assert_same( array( 3 ), InstallmentReminders::due( $rows, $dt( '2037-05-10 08:00' ), $tz ) );
 	assert_same( array( 2 ), InstallmentReminders::due( $rows, $dt( '2037-04-12 08:00' ), $tz, 7 ) );
 } );
+
+test( 'raty: kwoty i tekst edytora (parse ↔ format)', static function (): void {
+	assert_same( 120050, InstallmentSchedule::minor( '1200,50' ) );
+	assert_same( 120000, InstallmentSchedule::minor( '1200' ) );
+	assert_same( 150, InstallmentSchedule::minor( '1.5' ) );
+	assert_same( null, InstallmentSchedule::minor( '1,234' ) );
+	assert_same( null, InstallmentSchedule::minor( '-5' ) );
+	$r = InstallmentSchedule::parseLines( "1000,00\n\n 500,50  2037-05-15 \n" );
+	assert_same( null, $r['error'] );
+	assert_same( array( 'version' => 1, 'items' => array( array( 'amount_minor' => 100000 ), array( 'amount_minor' => 50050, 'due' => '2037-05-15' ) ) ), $r['template'] );
+	assert_same( "1000,00\n500,50 2037-05-15", InstallmentSchedule::toLines( $r['template'] ) );
+	assert_same( 'invalid_installment_line', InstallmentSchedule::parseLines( '1 2 3' )['error'] );
+	assert_same( '', InstallmentSchedule::toLines( null ) );
+} );
+
+test( 'rachunek i święta', static function (): void {
+	assert_same( '61109010140000071219812874', \Pracownia\Portal\Domain\Iban::normalizePl( 'PL 61 1090-1014 0000 0712 1981 2874' ) );
+	assert_same( null, \Pracownia\Portal\Domain\Iban::normalizePl( '61109010140000071219812875' ) );
+	assert_same( null, \Pracownia\Portal\Domain\Iban::normalizePl( '123' ) );
+	assert_same( '61 1090 1014 0000 0712 1981 2874', \Pracownia\Portal\Domain\Iban::format( '61109010140000071219812874' ) );
+	$h = \Pracownia\Portal\Domain\Holidays::parse( "2037-12-25, 2037-01-01\n2037-12-25 2037-02-30 x" );
+	assert_same( array( '2037-01-01', '2037-12-25' ), $h['dates'] );
+	assert_same( array( '2037-02-30', 'x' ), $h['invalid'] );
+} );
