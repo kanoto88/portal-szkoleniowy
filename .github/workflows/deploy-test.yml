@@ -55,7 +55,7 @@ jobs:
 
       - name: Wyszukanie instalacji WordPressa na serwerze (tylko odczyt)
         run: |
-          $SSH_CMD 'echo "Katalog domowy: $HOME"; echo "Katalog bieżący: $(pwd)"; echo "--- wp-config.php:"; find "$HOME" -maxdepth 8 -name wp-config.php -not -path "*/node_modules/*" 2>/dev/null | head -10; echo "--- katalogi w domowym:"; ls -1 "$HOME" 2>&1 | head -20'
+          $SSH_CMD 'echo "Katalog domowy: $HOME"; echo "Katalog bieżący: $(pwd)"; echo "--- wp-config.php:"; find "$HOME" -maxdepth 8 -name wp-config.php -not -path "*/node_modules/*" 2>/dev/null | head -10; echo "--- wp-load.php:"; find "$HOME" -maxdepth 8 -name wp-load.php 2>/dev/null | head -10; echo "--- wp-content:"; find "$HOME" -maxdepth 8 -type d -name wp-content 2>/dev/null | head -10; echo "--- public_html:"; ls -1 "$HOME/public_html" 2>&1 | head -20; echo "--- katalogi w domowym:"; ls -1 "$HOME" 2>&1 | head -20'
 
       - name: Wdrożenie wtyczki i motywu
         if: inputs.tryb == 'wdroz'
