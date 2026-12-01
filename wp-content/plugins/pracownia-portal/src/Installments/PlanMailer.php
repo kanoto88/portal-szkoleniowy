@@ -81,16 +81,17 @@ final class PlanMailer {
 			PaymentPlanService::transferTitle( $planId, $number ),
 			Iban::format( (string) $plan['bank_account_snapshot'] )
 		);
-		$to   = array( (string) $plan['registration']['participant_email'] );
-		$payer = (string) $plan['payer']['email'];
-		if ( strtolower( $payer ) !== strtolower( $to[0] ) ) {
-			$to[] = $payer;
+		// Płatnik jest adresem rozstrzygającym (to on płaci): jeśli jego wiadomość nie wyjdzie, nie wysyłamy nic i zadanie
+		// ponowi całość. Kopia dla uczestnika (gdy to inna osoba) jest dodatkiem i jej błąd nie blokuje przypomnienia.
+		$subject     = sprintf( 'Rata %d: termin wpłaty %s', $number, (string) $row['due_date'] );
+		$payer       = (string) $plan['payer']['email'];
+		$participant = (string) $plan['registration']['participant_email'];
+		if ( ! wp_mail( $payer, $subject, $text ) ) {
+			return array();
 		}
-		$sent = array();
-		foreach ( $to as $addr ) {
-			if ( wp_mail( $addr, sprintf( 'Rata %d: termin wpłaty %s', $number, (string) $row['due_date'] ), $text ) ) {
-				$sent[] = $addr;
-			}
+		$sent = array( $payer );
+		if ( strtolower( $payer ) !== strtolower( $participant ) && wp_mail( $participant, $subject, $text ) ) {
+			$sent[] = $participant;
 		}
 		return $sent;
 	}

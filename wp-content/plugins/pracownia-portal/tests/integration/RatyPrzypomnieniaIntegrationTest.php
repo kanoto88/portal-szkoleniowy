@@ -108,3 +108,33 @@ test( 'zadanie rat jest zaplanowane cyklicznie', static function (): void {
 	$scheduled = function_exists( 'as_has_scheduled_action' ) ? as_has_scheduled_action( InstallmentJobs::HOOK, array(), InstallmentJobs::GROUP ) : false !== wp_next_scheduled( InstallmentJobs::HOOK );
 	assert_true( (bool) $scheduled );
 } );
+
+test( 'przypomnienia rat: brak wysyłki do płatnika cofa znacznik, błąd kopii dla uczestnika nie blokuje', static function (): void {
+	global $wpdb;
+	$plan = rp_plan( 'rem4@example.com' );
+	$wpdb->update( $wpdb->prefix . 'psz_payment_plans', array( 'status' => 'active' ), array( 'id' => $plan ) );
+	$payer = (string) $wpdb->get_var( $wpdb->prepare( "SELECT email FROM {$wpdb->prefix}psz_installment_payers WHERE plan_id = %d", $plan ) );
+	$other = 'uczestnik-inny@example.com';
+	$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_registrations r JOIN {$wpdb->prefix}psz_payment_plans p ON p.registration_id = r.id SET r.participant_email = %s WHERE p.id = %d", $other, $plan ) );
+	$now = new DateTimeImmutable( '2037-05-10 08:00:00', wp_timezone() );
+	$col = static fn() => $wpdb->get_var( $wpdb->prepare( "SELECT reminder_sent_at FROM {$wpdb->prefix}psz_payment_installments WHERE plan_id = %d AND installment_number = 2", $plan ) );
+
+	$sent = array();
+	$hook = static function ( $short, $atts ) use ( &$sent, $payer ) {
+		$sent[] = $atts['to'];
+		return $atts['to'] !== $payer; // płatnik: błąd
+	};
+	add_filter( 'pre_wp_mail', $hook, 10, 2 );
+	InstallmentJobs::run( $now );
+	remove_filter( 'pre_wp_mail', $hook, 10 );
+	assert_same( null, $col(), 'błąd wysyłki do płatnika: ponowienie' );
+	assert_true( ! in_array( $other, $sent, true ), 'kopia nie idzie przed płatnikiem' );
+
+	$hook2 = static function ( $short, $atts ) use ( $other ) {
+		return $atts['to'] !== $other; // uczestnik: błąd
+	};
+	add_filter( 'pre_wp_mail', $hook2, 10, 2 );
+	InstallmentJobs::run( $now );
+	remove_filter( 'pre_wp_mail', $hook2, 10 );
+	assert_true( null !== $col(), 'błąd kopii nie blokuje' );
+} );
