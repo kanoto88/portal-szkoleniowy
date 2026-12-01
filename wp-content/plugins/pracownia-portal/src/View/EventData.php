@@ -40,8 +40,18 @@ final class EventData {
 			return null;
 		}
 		$scheduled = array_values( array_filter( $sessions, static fn( array $s ): bool => 'scheduled' === $s['session_status'] ) );
-		$first     = $scheduled[0] ?? null;
-		$last      = $scheduled ? $scheduled[ count( $scheduled ) - 1 ] : null;
+		// Kolejność wierszy to kolejność redakcyjna, nie chronologiczna (§8.1: pierwszy i ostatni dzień).
+		$first = null;
+		$last  = null;
+		foreach ( $scheduled as $s ) {
+			if ( null === $first || $s['starts_local'] < $first['starts_local'] ) {
+				$first = $s;
+			}
+			if ( null === $last || $s['ends_local'] > $last['ends_local'] ) {
+				$last = $s;
+			}
+		}
+		usort( $sessions, static fn( array $a, array $b ): int => strcmp( (string) $a['starts_local'], (string) $b['starts_local'] ) );
 
 		$firstUtc = null;
 		if ( $first ) {

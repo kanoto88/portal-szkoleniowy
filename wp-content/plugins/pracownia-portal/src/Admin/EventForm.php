@@ -137,7 +137,7 @@ final class EventForm {
 		}
 
 		try {
-			self::persist( $eventId, (int) $trainingId, $locationId, $status, (int) $capacity, $in, $sale, $sessions, $trainers );
+			self::persist( $eventId, (int) $trainingId, $locationId, $status, (int) $capacity, $in, $sale, $sessions, $trainers, $wasPublished );
 		} catch ( RuntimeException $ex ) {
 			return array( 'save' => 'save_failed' );
 		}
@@ -209,7 +209,7 @@ final class EventForm {
 	 * @param list<array<string,mixed>>          $sessions
 	 * @param list<array<string,mixed>>          $trainers
 	 */
-	private static function persist( int $eventId, int $trainingId, int|null|false $locationId, string $status, int $capacity, array $in, array $sale, array $sessions, array $trainers ): void {
+	private static function persist( int $eventId, int $trainingId, int|null|false $locationId, string $status, int $capacity, array $in, array $sale, array $sessions, array $trainers, bool $wasPublished ): void {
 		// Najpierw tabele własne w jednej transakcji (sesje i prowadzący); dopiero po jej zatwierdzeniu pola.
 		// Błąd cofa całość, więc nieudany zapis nie zostawia częściowo zmienionego terminu.
 		global $wpdb;
@@ -227,7 +227,7 @@ final class EventForm {
 			throw $ex instanceof RuntimeException ? $ex : new RuntimeException( $ex->getMessage(), 0, $ex );
 		}
 
-		self::assignSlug( $eventId, $trainingId, $locationId, $sessions );
+		self::assignSlug( $eventId, $trainingId, $locationId, $sessions, $wasPublished );
 
 		self::set( $eventId, 'training_id', $trainingId );
 		self::set( $eventId, 'location_id', is_int( $locationId ) && $locationId > 0 ? $locationId : null );
@@ -247,8 +247,9 @@ final class EventForm {
 	 *
 	 * @param list<array<string,mixed>> $sessions
 	 */
-	private static function assignSlug( int $eventId, int $trainingId, int|null|false $locationId, array $sessions ): void {
-		if ( in_array( get_post_status( $eventId ), array( 'publish', 'future', 'private', \Pracownia\Portal\Content\LifecycleGuard::ARCHIVED ), true ) ) {
+	private static function assignSlug( int $eventId, int $trainingId, int|null|false $locationId, array $sessions, bool $wasPublished ): void {
+		// Pierwsza publikacja (zapis ze statusem publish, ale wcześniej nieopublikowany) też generuje adres.
+		if ( $wasPublished || in_array( get_post_status( $eventId ), array( 'private', \Pracownia\Portal\Content\LifecycleGuard::ARCHIVED ), true ) ) {
 			return;
 		}
 		$first = null;

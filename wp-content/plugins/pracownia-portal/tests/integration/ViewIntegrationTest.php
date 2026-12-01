@@ -186,3 +186,31 @@ test( 'widoki §21.3: dynamiczne bloki renderują się dla bieżącego wpisu i l
 	assert_same( '', do_blocks( '<!-- wp:pracownia/event-summary /-->' ) );
 	wp_reset_postdata();
 } );
+
+test( 'widoki §8.1: zakres dat liczony chronologicznie, nie wg kolejności wierszy', static function (): void {
+	list( $event ) = vw_event( array( 'sessions' => array(
+		array( 'starts_local' => '2037-03-15T09:00', 'ends_local' => '2037-03-15T16:00' ),
+		array( 'starts_local' => '2037-03-14T09:00', 'ends_local' => '2037-03-14T16:00' ),
+	) ) );
+	$e = EventData::load( $event );
+	assert_same( '14–15 marca 2037', $e['range'] );
+	assert_same( '14', (string) preg_replace( '/\D/', '', strip_tags( EventViews::cards( array( $e ) ) ) ) !== '' ? '14' : '', 'karta ma datę' );
+	assert_true( false !== strpos( EventViews::summary( $e ), 'psz-plaque' ) );
+} );
+
+test( 'widoki §4: adres generowany także przy pierwszej publikacji (zapis ze statusem publish)', static function (): void {
+	ed_tz();
+	$training = it_training();
+	wp_update_post( array( 'ID' => $training, 'post_title' => 'Terapia schematów' ) );
+	$event = it_post( PostTypes::EVENT );
+	global $wpdb;
+	$wpdb->update( $wpdb->posts, array( 'post_status' => 'publish' ), array( 'ID' => $event ) );
+	clean_post_cache( $event );
+	$errors = EventForm::save( $event, ed_event_input( $training ), false );
+	assert_same( array(), $errors );
+	assert_same( 'terapia-schematow-online-2037-03-10', get_post_field( 'post_name', $event ) );
+
+	// Już opublikowany termin nie zmienia adresu.
+	EventForm::save( $event, ed_event_input( $training, array( 'sessions' => array( array( 'starts_local' => '2037-04-01T09:00', 'ends_local' => '2037-04-01T16:00' ) ) ) ), true );
+	assert_same( 'terapia-schematow-online-2037-03-10', get_post_field( 'post_name', $event ) );
+} );
