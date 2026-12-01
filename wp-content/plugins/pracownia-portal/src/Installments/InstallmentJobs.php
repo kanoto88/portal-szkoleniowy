@@ -88,18 +88,31 @@ final class InstallmentJobs {
 		return $sent;
 	}
 
-	/** Dosyła dokumenty WooCommerce planom po pierwszej wpłacie, którym nie udało się ich utworzyć od razu. */
+	/**
+	 * Dosyła i naprawia dokumenty WooCommerce planów po pierwszej wpłacie: plany bez dokumentu oraz plany z nierozwiązaną
+	 * sprawą `installment_order_sync` (np. nieudany zapis statusu istniejącego dokumentu).
+	 */
 	private static function documents(): int {
 		global $wpdb;
 		if ( ! function_exists( 'wc_create_order' ) ) {
 			return 0;
 		}
-		$ids  = (array) $wpdb->get_col( "SELECT id FROM {$wpdb->prefix}psz_payment_plans WHERE order_id IS NULL AND status IN ('active','overdue','paid') ORDER BY id LIMIT 50" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$done = 0;
-		foreach ( $ids as $id ) {
-			if ( 'created' === InstallmentOrderService::sync( (int) $id ) ) {
+		$missing = (array) $wpdb->get_col( "SELECT id FROM {$wpdb->prefix}psz_payment_plans WHERE order_id IS NULL AND status IN ('active','overdue','paid') ORDER BY id LIMIT 50" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$failed  = (array) $wpdb->get_col( "SELECT DISTINCT entity_id FROM {$wpdb->prefix}psz_events WHERE entity_type = 'payment_plan' AND event_type = 'installment_order_sync' AND status = 'needs_reconciliation' ORDER BY entity_id LIMIT 50" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$done    = 0;
+		foreach ( array_unique( array_map( 'intval', array_merge( $missing, $failed ) ) ) as $id ) {
+			try {
+				$res = InstallmentOrderService::sync( $id );
+			} catch ( \Throwable $e ) {
+				continue;
+			}
+			if ( 'failed' === $res ) {
+				continue;
+			}
+			if ( in_array( $res, array( 'created', 'updated' ), true ) ) {
 				++$done;
 			}
+			$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_events SET status = 'done', updated_at = %s WHERE entity_type = 'payment_plan' AND entity_id = %d AND event_type = 'installment_order_sync' AND status = 'needs_reconciliation'", gmdate( 'Y-m-d H:i:s' ), $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		}
 		return $done;
 	}

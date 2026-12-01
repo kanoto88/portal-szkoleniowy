@@ -132,3 +132,19 @@ test( 'dokument rat: zadanie godzinowe dosyła brakujący dokument', static func
 	assert_same( 'inst-active', rd_order_of( $plan )->get_status() );
 	assert_same( 'unchanged', InstallmentOrderService::sync( $plan ), 'ponowna synchronizacja bez zmian' );
 } );
+
+test( 'dokument rat: zadanie naprawia istniejący dokument z nierozwiązaną sprawą synchronizacji', static function (): void {
+	global $wpdb;
+	$plan = rp_plan( 'doc5@example.com' );
+	S::record( rv_in( $plan, 'op-doc5-' . $plan, (int) rv_inst( $plan )[0]['amount_minor'] ) );
+	$order = rd_order_of( $plan );
+	// Symulacja nieudanego zapisu statusu: dokument został w starym stanie, plan jest już spłacony.
+	$wpdb->update( $wpdb->prefix . 'psz_payment_plans', array( 'status' => 'paid' ), array( 'id' => $plan ) );
+	$t = gmdate( 'Y-m-d H:i:s' );
+	$wpdb->insert( $wpdb->prefix . 'psz_events', array( 'entity_type' => 'payment_plan', 'entity_id' => $plan, 'event_type' => 'installment_order_sync', 'actor_type' => 'system', 'payload' => '{}', 'idempotency_key' => 'installment_order_sync:' . $plan . ':test', 'status' => 'needs_reconciliation', 'created_at' => $t, 'updated_at' => $t ) );
+	assert_same( 'inst-active', wc_get_order( $order->get_id() )->get_status() );
+	InstallmentJobs::run( new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) );
+	assert_same( 'inst-paid', wc_get_order( $order->get_id() )->get_status(), 'status naprawiony' );
+	assert_same( 'done', (string) $wpdb->get_var( $wpdb->prepare( "SELECT status FROM {$wpdb->prefix}psz_events WHERE idempotency_key = %s", 'installment_order_sync:' . $plan . ':test' ) ) );
+} );
+
