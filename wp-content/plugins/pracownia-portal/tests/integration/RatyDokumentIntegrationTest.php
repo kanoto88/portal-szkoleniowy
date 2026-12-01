@@ -28,7 +28,7 @@ test( 'dokument rat: statusy własne, niepłacone i niezwiązane z „w realizac
 		assert_true( ! in_array( 'installment-' . $s, wc_get_is_paid_statuses(), true ), 'nie jest statusem opłaconym: ' . $s );
 		assert_true( ! in_array( 'installment-' . $s, array( 'processing', 'completed' ), true ) );
 	}
-	assert_true( null !== get_post_status_object( 'wc-installment-active' ) );
+	assert_true( null !== get_post_status_object( 'wc-inst-active' ) );
 } );
 
 test( 'dokument rat: powstaje po pierwszej wpłacie, raz, bez ruszania stanu magazynu', static function (): void {
@@ -45,7 +45,7 @@ test( 'dokument rat: powstaje po pierwszej wpłacie, raz, bez ruszania stanu mag
 	S::record( rv_in( $plan, 'op-doc-rest-' . $plan, 100 ) );
 	$order = rd_order_of( $plan );
 	assert_true( $order instanceof WC_Order, 'dokument po pierwszej wpłacie' );
-	assert_same( 'installment-active', $order->get_status() );
+	assert_same( 'inst-active', $order->get_status() );
 	assert_same( 'yes', $order->get_meta( 'psz_no_stock_mutation' ) );
 	assert_same( (string) $plan, (string) $order->get_meta( 'psz_plan_id' ) );
 	assert_same( 120000.0, (float) $order->get_total() * 100 );
@@ -60,18 +60,18 @@ test( 'dokument rat: powstaje po pierwszej wpłacie, raz, bez ruszania stanu mag
 	// Kolejna wpłata nie tworzy drugiego dokumentu i nie zmienia statusu, dopóki plan jest aktywny.
 	S::record( rv_in( $plan, 'op-doc-next-' . $plan, (int) $inst[1]['amount_minor'] ) );
 	assert_same( $order->get_id(), rd_order_of( $plan )->get_id() );
-	assert_same( 'installment-active', wc_get_order( $order->get_id() )->get_status() );
+	assert_same( 'inst-active', wc_get_order( $order->get_id() )->get_status() );
 
 	// Spłata całości.
 	S::record( rv_in( $plan, 'op-doc-last-' . $plan, (int) $inst[2]['amount_minor'] ) );
-	assert_same( 'installment-paid', wc_get_order( $order->get_id() )->get_status() );
+	assert_same( 'inst-paid', wc_get_order( $order->get_id() )->get_status() );
 	assert_same( 1, count( wc_get_orders( array( 'limit' => 5, 'return' => 'ids', 'status' => array_keys( wc_get_order_statuses() ), 'meta_query' => array( array( 'key' => 'psz_plan_id', 'value' => (string) $plan ) ) ) ) ), 'jeden dokument na plan' );
 	assert_same( $stock, rd_stock( $event ) );
 
 	// Odwrócenie ostatniej wpłaty cofa status z „spłacony” do „aktywny”.
 	$last = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}psz_payment_receipts WHERE bank_operation_id = %s", 'op-doc-last-' . $plan ) );
 	S::reverse( $last, 'Zwrot przez bank', 1 );
-	assert_same( 'installment-active', wc_get_order( $order->get_id() )->get_status() );
+	assert_same( 'inst-active', wc_get_order( $order->get_id() )->get_status() );
 } );
 
 test( 'dokument rat: odwrócenie pierwszej wpłaty zostawia dokument i dodaje notatkę', static function (): void {
@@ -80,7 +80,7 @@ test( 'dokument rat: odwrócenie pierwszej wpłaty zostawia dokument i dodaje no
 	$id   = rd_order_of( $plan )->get_id();
 	S::reverse( (int) $rec['receipt_id'], 'Zwrot przez bank', 1 );
 	$order = wc_get_order( $id );
-	assert_same( 'installment-active', $order->get_status(), 'status bez zmiany' );
+	assert_same( 'inst-active', $order->get_status(), 'status bez zmiany' );
 	$notes = array_map( static fn( $n ) => (string) $n->content, wc_get_order_notes( array( 'order_id' => $id ) ) );
 	assert_true( in_array( 'Pierwsza wpłata planu została odwrócona; sprawa w kontroli Finansów.', $notes, true ), implode( ' | ', $notes ) );
 } );
@@ -129,6 +129,6 @@ test( 'dokument rat: zadanie godzinowe dosyła brakujący dokument', static func
 	assert_same( null, rd_order_of( $plan ) );
 	$res = InstallmentJobs::run( new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) );
 	assert_true( $res['documents'] >= 1, 'dosłano dokument' );
-	assert_same( 'installment-active', rd_order_of( $plan )->get_status() );
+	assert_same( 'inst-active', rd_order_of( $plan )->get_status() );
 	assert_same( 'unchanged', InstallmentOrderService::sync( $plan ), 'ponowna synchronizacja bez zmian' );
 } );

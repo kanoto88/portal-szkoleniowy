@@ -17,18 +17,22 @@ final class InstallmentOrderService {
 
 	/** Plan → status dokumentu (bez prefiksu `wc-`). Plan `reserved` nie ma własnego statusu: dokument zostaje, jak był. */
 	private const MAP = array(
-		'active'    => 'installment-active',
-		'overdue'   => 'installment-overdue',
-		'paid'      => 'installment-paid',
-		'cancelled' => 'installment-cancelled',
+		'active'    => 'inst-active',
+		'overdue'   => 'inst-overdue',
+		'paid'      => 'inst-paid',
+		'cancelled' => 'inst-cancelled',
 	);
 
+	/**
+	 * Slug statusu w WooCommerce (z prefiksem `wc-`) ma limit 20 znaków (kolumna `post_status`/`status`), więc
+	 * `wc-installment-active` (21) zostałby obcięty. Dlatego krótki przedrostek `inst-` zamiast `installment-`.
+	 */
 	public const STATUSES = array(
-		'wc-installment-active'    => 'Raty: aktywny',
-		'wc-installment-overdue'   => 'Raty: zaległy',
-		'wc-installment-paid'      => 'Raty: spłacony',
-		'wc-installment-cancelled' => 'Raty: anulowany',
-		'wc-installment-refunded'  => 'Raty: zwrócony',
+		'wc-inst-active'    => 'Raty: aktywny',
+		'wc-inst-overdue'   => 'Raty: zaległy',
+		'wc-inst-paid'      => 'Raty: spłacony',
+		'wc-inst-cancelled' => 'Raty: anulowany',
+		'wc-inst-refunded'  => 'Raty: zwrócony',
 	);
 
 	public static function register(): void {
@@ -93,7 +97,7 @@ final class InstallmentOrderService {
 		$created = false;
 
 		if ( ! $order instanceof \WC_Order ) {
-			if ( null === $target || 'installment-cancelled' === $target ) {
+			if ( null === $target || 'inst-cancelled' === $target ) {
 				return 'skipped'; // Bez pierwszej wpłaty dokumentu nie ma.
 			}
 			$order = self::create( $plan );
@@ -111,7 +115,7 @@ final class InstallmentOrderService {
 			}
 		}
 
-		if ( null !== $target && 'wc-' . $target !== 'wc-' . $order->get_status() ) {
+		if ( null !== $target && $target !== $order->get_status() ) {
 			$order->set_status( $target, 'Plan ratalny ' . $planId . ': ' );
 			$order->save();
 			return $created ? 'created' : 'updated';
