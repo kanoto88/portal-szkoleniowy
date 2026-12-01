@@ -141,17 +141,63 @@ final class PlanCancellation {
 		return $done;
 	}
 
-	/** Dokument WooCommerce i wiadomości po zatwierdzeniu: ich błąd nie cofa anulowania. */
+	/** Dokument WooCommerce i wiadomości po zatwierdzeniu: ich błąd nie cofa anulowania, a wiadomości są ponawiane przez zadanie. */
 	private static function afterCommit( int $planId, int $paid ): void {
-		global $wpdb;
 		InstallmentOrderService::syncOrRecord( $planId, 0 );
+		self::notify( $planId, 'installment_cancel_mail' );
+		if ( $paid > 0 ) {
+			self::notify( $planId, 'installment_refund_mail' );
+		}
+	}
+
+	/** Wysyła wiadomość i zapisuje wynik w dzienniku: nieudana zostaje `needs_reconciliation` do ponowienia. */
+	private static function notify( int $planId, string $type ): void {
+		global $wpdb;
+		$t = gmdate( 'Y-m-d H:i:s' );
+		$wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->prefix}psz_events (entity_type, entity_id, event_type, actor_type, actor_id, payload, idempotency_key, status, created_at, updated_at) VALUES (%s, %d, %s, %s, NULL, %s, %s, %s, %s, %s)", 'payment_plan', $planId, $type, 'system', '{}', $type . ':' . $planId, 'needs_reconciliation', $t, $t ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$eventId = (int) $wpdb->get_var( $wpdb->prepare( "SELECT event_id FROM {$wpdb->prefix}psz_payment_plans WHERE id = %d", $planId ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$e       = EventData::load( $eventId );
 		$title   = null === $e ? '' : (string) $e['title'];
-		PlanMailer::sendCancellation( $planId, $title, $paid );
-		if ( $paid > 0 ) {
-			PlanMailer::sendRefundDue( $planId, $title, $paid, InstallmentOptions::financeEmail() );
+		$paid    = self::paidMinor( $planId );
+		try {
+			$ok = 'installment_refund_mail' === $type
+				? PlanMailer::sendRefundDue( $planId, $title, (int) $paid, InstallmentOptions::financeEmail() )
+				: PlanMailer::sendCancellation( $planId, $title, (int) $paid );
+		} catch ( Throwable $ex ) {
+			$ok = false;
 		}
+		if ( $ok ) {
+			$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_events SET status = 'done', updated_at = %s WHERE idempotency_key = %s", gmdate( 'Y-m-d H:i:s' ), $type . ':' . $planId ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		}
+	}
+
+	/**
+	 * Ponawia nieudane wiadomości o anulowaniu (klient, zadanie zwrotu dla Finansów).
+	 *
+	 * @return int liczba wiadomości, które ponowiono
+	 */
+	public static function resumeNotifications(): int {
+		global $wpdb;
+		$rows = (array) $wpdb->get_results( "SELECT entity_id, event_type FROM {$wpdb->prefix}psz_events WHERE entity_type = 'payment_plan' AND event_type IN ('installment_cancel_mail','installment_refund_mail') AND status = 'needs_reconciliation' ORDER BY id LIMIT 50", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		foreach ( $rows as $r ) {
+			self::notify( (int) $r['entity_id'], (string) $r['event_type'] );
+		}
+		return count( $rows );
+	}
+
+	/** Nieodwrócone wpływy planu (także nadpłata); null przy błędzie odczytu. */
+	private static function paidMinor( int $planId ): ?int {
+		global $wpdb;
+		$v = $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(amount_minor), 0) FROM {$wpdb->prefix}psz_payment_receipts WHERE plan_id = %d AND status <> 'reversed'", $planId ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return null === $v ? null : (int) $v;
+	}
+
+	/**
+	 * Oznacza zadanie zwrotu jako rozliczone (zwrot wykonano poza systemem).
+	 */
+	public static function markRefundDone( int $planId ): bool {
+		global $wpdb;
+		return 1 === $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_events SET status = 'done', updated_at = %s WHERE idempotency_key = %s AND status = 'needs_reconciliation'", gmdate( 'Y-m-d H:i:s' ), 'installment_refund_due:' . $planId ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	/** @param array<string,mixed> $payload */

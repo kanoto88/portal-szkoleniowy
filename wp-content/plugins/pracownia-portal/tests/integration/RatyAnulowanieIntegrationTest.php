@@ -132,3 +132,39 @@ test( 'anulowanie planu: saldo do zwrotu obejmuje nadpłatę bez alokacji', stat
 	assert_same( 'needs_reconciliation', (string) $wpdb->get_var( $wpdb->prepare( "SELECT status FROM {$wpdb->prefix}psz_events WHERE idempotency_key = %s", 'installment_refund_due:' . $plan ) ) );
 } );
 
+test( 'anulowanie planu: nieudane wiadomości są ponawiane, zadanie zwrotu widoczne na ekranie Finansów i zamykane', static function (): void {
+	global $wpdb;
+	$plan = rp_plan( 'can9@example.com' );
+	S::record( rv_in( $plan, 'op-can9-' . $plan, (int) rv_inst( $plan )[0]['amount_minor'] ) );
+	rp_capture( static function () use ( $plan ) {
+		C::cancel( $plan, 'Rezygnacja, poczta nie działa', 7 );
+	}, false ); // wp_mail zwraca false
+	assert_same( 'needs_reconciliation', (string) $wpdb->get_var( $wpdb->prepare( "SELECT status FROM {$wpdb->prefix}psz_events WHERE idempotency_key = %s", 'installment_cancel_mail:' . $plan ) ) );
+	assert_same( 'needs_reconciliation', (string) $wpdb->get_var( $wpdb->prepare( "SELECT status FROM {$wpdb->prefix}psz_events WHERE idempotency_key = %s", 'installment_refund_mail:' . $plan ) ) );
+
+	$mails = rp_capture( static fn() => \Pracownia\Portal\Installments\InstallmentJobs::run( new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) ) );
+	assert_true( count( array_filter( $mails, static fn( $m ) => 'can9@example.com' === $m['to'] && false !== strpos( (string) $m['subject'], 'Anulowano plan' ) ) ) >= 1, 'ponowiona wiadomość do klienta' );
+	assert_same( 'done', (string) $wpdb->get_var( $wpdb->prepare( "SELECT status FROM {$wpdb->prefix}psz_events WHERE idempotency_key = %s", 'installment_cancel_mail:' . $plan ) ) );
+	assert_same( 'done', (string) $wpdb->get_var( $wpdb->prepare( "SELECT status FROM {$wpdb->prefix}psz_events WHERE idempotency_key = %s", 'installment_refund_mail:' . $plan ) ) );
+
+	$prev = get_current_user_id();
+	$kses = false !== has_filter( 'title_save_pre', 'wp_filter_kses' );
+	wp_set_current_user( 1 );
+	ob_start();
+	\Pracownia\Portal\Admin\InstallmentPayments::render();
+	$html = (string) ob_get_clean();
+	assert_true( false !== strpos( $html, 'Do zwrotu po anulowaniu' ) && false !== strpos( $html, 'name="plan_id" value="' . $plan . '"' ), 'ekran pokazuje zadanie zwrotu' );
+	assert_true( \Pracownia\Portal\Installments\PlanCancellation::markRefundDone( $plan ) );
+	assert_true( ! \Pracownia\Portal\Installments\PlanCancellation::markRefundDone( $plan ), 'drugie oznaczenie nic nie robi' );
+	ob_start();
+	\Pracownia\Portal\Admin\InstallmentPayments::render();
+	$after = (string) ob_get_clean();
+	wp_set_current_user( $prev );
+	if ( $kses ) {
+		kses_init_filters();
+	} else {
+		kses_remove_filters();
+	}
+	assert_true( false === strpos( $after, 'name="plan_id" value="' . $plan . '"' ), 'po rozliczeniu plan znika z listy zwrotów' );
+} );
+
