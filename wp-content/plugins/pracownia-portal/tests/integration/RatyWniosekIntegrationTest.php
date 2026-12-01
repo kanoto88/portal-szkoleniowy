@@ -221,3 +221,16 @@ test( 'wniosek ratalny: formularz pokazuje rachunek przed akceptacją; digest zm
 	assert_true( $before !== PaymentPlanService::digest( $e ), 'zmiana rachunku zmienia skrót' );
 	InstallmentSettings::save( array( 'bank_account' => '61109010140000071219812874', 'holidays' => '', 'reminder_days' => '7' ) );
 } );
+
+test( 'wniosek ratalny: odzyskiwanie nie tworzy planu dla zapisu, który zwolnił miejsce', static function (): void {
+	$event = rw_event( 10 );
+	$d     = rw_digest( $event );
+	$pid   = (int) get_post_meta( $event, 'psz_product_id', true );
+	$svc   = \Pracownia\Portal\Seat\Wp\ServiceFactory::create( static fn( int $id ): int => $pid );
+	$seat  = $svc->acquire( $event, 'installment:' . $event . ':klucz-zwolnione-aaaa1', array( 'training_id' => (int) get_post_meta( $event, 'psz_training_id', true ), 'participant_first_name' => 'Zofia', 'participant_last_name' => 'Zwolniona', 'participant_email' => 'zw@example.com', 'status' => 'installment_requested', 'source' => 'installment', 'price_snapshot' => '1200.00', 'currency_snapshot' => 'PLN' ) );
+	$stock = rw_stock( $event );
+	assert_true( $svc->release( (int) $seat->registrationId, 'release:test-zw', 'test' )->ok() );
+	assert_same( $stock + 1, rw_stock( $event ) );
+	assert_same( 'failed', PaymentPlanService::submit( $event, 'klucz-zwolnione-aaaa1', rw_clean( 'zw@example.com' ), $d )['status'] );
+	assert_same( $stock + 1, rw_stock( $event ), 'miejsce nie zostało zajęte ponownie' );
+} );

@@ -121,6 +121,12 @@ final class PaymentPlanService {
 				if ( RegistrationStatus::INSTALLMENT_REQUESTED !== $status ) {
 					return $fail( self::FAILED );
 				}
+				// Odzyskiwanie tylko, gdy zapis nadal trzyma miejsce; po zwolnieniu (cykl zamknięty) nie wolno tworzyć planu.
+				$owned = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}psz_seat_cycles WHERE registration_id = %d AND released_at IS NULL AND active_registration_id IS NOT NULL", $prior ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				if ( $owned < 1 ) {
+					$wpdb->update( $wpdb->prefix . 'psz_registrations', array( 'status' => RegistrationStatus::CANCELLED, 'updated_at' => gmdate( 'Y-m-d H:i:s' ) ), array( 'id' => $prior ) );
+					return $fail( self::FAILED );
+				}
 				$recovered = self::planForRegistration( $prior, $eventId, $e, $clean, $digest, $now );
 				return null === $recovered ? $fail( self::FAILED ) : array( 'status' => self::CREATED, 'plan_id' => $recovered, 'errors' => array() );
 			}
