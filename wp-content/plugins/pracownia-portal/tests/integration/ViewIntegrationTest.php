@@ -214,3 +214,15 @@ test( 'widoki §4: adres generowany także przy pierwszej publikacji (zapis ze s
 	EventForm::save( $event, ed_event_input( $training, array( 'sessions' => array( array( 'starts_local' => '2037-04-01T09:00', 'ends_local' => '2037-04-01T16:00' ) ) ) ), true );
 	assert_same( 'terapia-schematow-online-2037-03-10', get_post_field( 'post_name', $event ) );
 } );
+
+test( 'widoki §7–8: wyjątek lokalizacji sesji jest widoczny przy sesji', static function (): void {
+	$main  = it_post( PostTypes::LOCATION, 'publish', array( 'city' => 'Gdańsk', 'is_active' => true ), 'Sala główna' );
+	$other = it_post( PostTypes::LOCATION, 'publish', array( 'city' => 'Sopot', 'address' => 'ul. Morska 2', 'is_active' => true ), 'Sala wyjazdowa' );
+	list( $event ) = vw_event( array( 'location_id' => (string) $main, 'sessions' => array(
+		array( 'starts_local' => '2037-03-14T09:00', 'ends_local' => '2037-03-14T16:00' ),
+		array( 'starts_local' => '2037-03-15T09:00', 'ends_local' => '2037-03-15T16:00', 'location_id' => (string) $other ),
+	) ) );
+	$html = vw_html( $event, 'sessions' );
+	assert_same( 1, substr_count( $html, 'psz-session__venue' ), 'tylko sesja z wyjątkiem' );
+	assert_true( false !== strpos( $html, 'Sala wyjazdowa, ul. Morska 2, Sopot' ) );
+} );

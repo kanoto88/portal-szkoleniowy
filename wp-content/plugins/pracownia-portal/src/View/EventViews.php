@@ -116,9 +116,19 @@ final class EventViews {
 			$h        .= '<li class="psz-session' . ( $cancelled ? ' psz-session--cancelled' : '' ) . '"><span class="psz-session__no">Sesja ' . ( (int) $i + 1 ) . '</span> '
 				. '<span class="psz-session__date">' . esc_html( PolishDate::full( (string) $s['starts_local'] ) ) . '</span>, '
 				. '<span class="psz-session__time">' . esc_html( PolishDate::timeRange( (string) $s['starts_local'], (string) $s['ends_local'] ) ) . '</span>'
-				. ( $cancelled ? ' <strong>(odwołana)</strong>' : '' ) . '</li>';
+				. ( $cancelled ? ' <strong>(odwołana)</strong>' : '' )
+				. self::venue( $s['venue'] ?? null ) . '</li>';
 		}
 		return $h . '</ol></section>';
+	}
+
+	/** Miejsce inne niż w terminie, przy konkretnej sesji. @param array<string,string>|null $v */
+	private static function venue( ?array $v ): string {
+		if ( null === $v ) {
+			return '';
+		}
+		$parts = array_filter( array( $v['name'], $v['address'], $v['city'] ), static fn( string $x ): bool => '' !== $x );
+		return ' <span class="psz-session__venue">Miejsce: ' . esc_html( implode( ', ', $parts ) ) . '</span>';
 	}
 
 	/** Program, cele i link do szkolenia (§10.2). @param array<string,mixed> $e */

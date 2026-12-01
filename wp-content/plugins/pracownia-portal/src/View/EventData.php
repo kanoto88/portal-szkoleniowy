@@ -52,6 +52,11 @@ final class EventData {
 			}
 		}
 		usort( $sessions, static fn( array $a, array $b ): int => strcmp( (string) $a['starts_local'], (string) $b['starts_local'] ) );
+		// Wyjątek lokalizacji sesji (Punkt 2 §7–8): pokazujemy go tylko, gdy różni się od lokalizacji terminu.
+		foreach ( $sessions as $i => $s ) {
+			$sid                      = (int) ( $s['location_id'] ?? 0 );
+			$sessions[ $i ]['venue'] = $sid > 0 && $sid !== (int) ( $f['location_id'] ?? 0 ) ? self::location( $sid ) : null;
+		}
 
 		$firstUtc = null;
 		if ( $first ) {
