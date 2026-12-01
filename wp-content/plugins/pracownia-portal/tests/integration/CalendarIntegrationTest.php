@@ -158,8 +158,8 @@ test( 'kalendarz: lista pokazuje dni sesji nieciągłych i stan sprzedaży', sta
 		'is_online' => false, 'location' => array( 'city' => 'Kraków' ), 'state' => 'sold_out', 'state_label' => 'Wyprzedane',
 	) );
 	$sessions = array(
-		array( 'event_id' => 7, 'starts_local' => $month . '-05T09:00' ),
-		array( 'event_id' => 7, 'starts_local' => $month . '-19T09:00' ),
+		array( 'event_id' => 7, 'starts_local' => $month . '-05 09:00:00' ),
+		array( 'event_id' => 7, 'starts_local' => $month . '-19 09:00:00' ),
 	);
 	$html = \Pracownia\Portal\View\CalendarViews::calendar( $y, $m, $sessions, $events, array(), 'http://localhost/terminy/kalendarz/' );
 	assert_true( false !== strpos( $html, '5 ' ) && false !== strpos( $html, '19 ' ), 'oba dni sesji na liście' );
