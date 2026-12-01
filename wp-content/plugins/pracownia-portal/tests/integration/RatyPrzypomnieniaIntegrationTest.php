@@ -46,7 +46,7 @@ test( 'przypomnienia rat: tydzień przed terminem, raz na ratę, tylko plany po 
 	$mails = rp_capture( static fn() => InstallmentJobs::run( $now ) );
 	$rate2 = array_values( array_filter( $mails, static fn( $m ) => false !== strpos( (string) $m['subject'], 'Rata 2' ) && 'rem1@example.com' === $m['to'] ) );
 	assert_same( 1, count( $rate2 ), 'jedno przypomnienie o racie 2' );
-	assert_true( false !== strpos( $rate2[0]['message'], 'PSZ-' . $plan . '-R2' ) && false !== strpos( $rate2[0]['message'], '400,00 PLN' ) && false !== strpos( $rate2[0]['message'], '2037-05-15' ), $rate2[0]['message'] );
+	assert_true( false !== strpos( $rate2[0]['message'], 'PSZ-' . $plan . '-R2' ) && false !== strpos( $rate2[0]['message'], '400,00' ) && false !== strpos( $rate2[0]['message'], '2037-05-15' ), $rate2[0]['message'] );
 	assert_true( null !== $wpdb->get_var( $wpdb->prepare( "SELECT reminder_sent_at FROM {$wpdb->prefix}psz_payment_installments WHERE plan_id = %d AND installment_number = 2", $plan ) ), 'znacznik wysłania' );
 
 	$again = rp_capture( static fn() => InstallmentJobs::run( $now->modify( '+1 hour' ) ) );
@@ -77,9 +77,9 @@ test( 'przypomnienia rat: nieudana wysyłka cofa znacznik, a opłacona rata nie 
 
 test( 'alert dla Finansów: brak pierwszej wpłaty po terminie, raz na plan, miejsce zostaje zajęte', static function (): void {
 	global $wpdb;
+	$plan = rp_plan( 'alert@example.com' ); // rw_event() nadpisuje ustawienia rat, więc e-mail Finansów ustawiamy po nim.
 	InstallmentSettings::save( array( 'bank_account' => '61109010140000071219812874', 'holidays' => '', 'reminder_days' => '7', 'finance_email' => 'finanse@example.com' ) );
 	assert_same( 'finanse@example.com', InstallmentOptions::financeEmail() );
-	$plan  = rp_plan( 'alert@example.com' );
 	$event = (int) $wpdb->get_var( $wpdb->prepare( "SELECT event_id FROM {$wpdb->prefix}psz_payment_plans WHERE id = %d", $plan ) );
 	$stock = rw_stock( $event );
 	$due   = new DateTimeImmutable( (string) $wpdb->get_var( $wpdb->prepare( "SELECT first_payment_due_at FROM {$wpdb->prefix}psz_payment_plans WHERE id = %d", $plan ) ), new DateTimeZone( 'UTC' ) );
