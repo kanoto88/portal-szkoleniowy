@@ -103,8 +103,11 @@ final class PlanCancellation {
 					self::must( $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_payment_plans SET status = 'cancelled', retention_until = {$retention}, updated_at = %s WHERE id = %d", $t, $planId ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					self::must( $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_events SET status = 'done', updated_at = %s WHERE idempotency_key = %s", $t, 'installment_plan_cancelling:' . $planId ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					self::event( 'installment_plan_cancelled', $planId, 'done', array( 'reason' => $reason, 'operator_id' => $operatorId, 'paid_minor' => $paid ), $t );
+					// Wiadomości zapisane razem z anulowaniem: nawet po przerwaniu zaraz po zatwierdzeniu zadanie je wyśle.
+					self::event( 'installment_cancel_mail', $planId, 'needs_reconciliation', array(), $t );
 					if ( $paid > 0 ) {
 						self::event( 'installment_refund_due', $planId, 'needs_reconciliation', array( 'paid_minor' => $paid ), $t );
+						self::event( 'installment_refund_mail', $planId, 'needs_reconciliation', array(), $t );
 					}
 					self::must( $wpdb->query( 'COMMIT' ) );
 				} catch ( Throwable $ex ) {

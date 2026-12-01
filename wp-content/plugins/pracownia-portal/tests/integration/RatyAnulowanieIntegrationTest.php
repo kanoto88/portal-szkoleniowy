@@ -168,3 +168,24 @@ test( 'anulowanie planu: nieudane wiadomości są ponawiane, zadanie zwrotu wido
 	assert_true( false === strpos( $after, 'name="plan_id" value="' . $plan . '"' ), 'po rozliczeniu plan znika z listy zwrotów' );
 } );
 
+test( 'anulowanie planu: ekran zwrotów pokazuje bieżące saldo po korekcie wpływu', static function (): void {
+	$plan = rp_plan( 'can10@example.com' );
+	$a    = S::record( rv_in( $plan, 'op-can10a-' . $plan, (int) rv_inst( $plan )[0]['amount_minor'] ) );
+	S::record( rv_in( $plan, 'op-can10b-' . $plan, 12345 ) );
+	C::cancel( $plan, 'Rezygnacja z korektą', 7 );
+	S::reverse( (int) $a['receipt_id'], 'Błędny wpływ po anulowaniu', 1 );
+	$prev = get_current_user_id();
+	$kses = false !== has_filter( 'title_save_pre', 'wp_filter_kses' );
+	wp_set_current_user( 1 );
+	ob_start();
+	\Pracownia\Portal\Admin\InstallmentPayments::render();
+	$html = (string) ob_get_clean();
+	wp_set_current_user( $prev );
+	if ( $kses ) {
+		kses_init_filters();
+	} else {
+		kses_remove_filters();
+	}
+	assert_true( false !== strpos( $html, '123,45' ), 'saldo = pozostały wpływ 123,45, nie kwota z chwili anulowania' );
+} );
+
