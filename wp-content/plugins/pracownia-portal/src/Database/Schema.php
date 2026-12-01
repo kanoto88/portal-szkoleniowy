@@ -180,7 +180,7 @@ final class Schema {
   KEY correlation_id (correlation_id)
 ) {$c};",
 
-			// §16.2 Plan ratalny: jeden na zapis; kwoty w najmniejszych jednostkach waluty, daty planu w UTC.
+			// §16.2 Plan ratalny (rezerwacja nie wygasa; termin pierwszej wpłaty tylko alarmuje Finanse): jeden na zapis; kwoty w najmniejszych jednostkach waluty, daty planu w UTC.
 			'psz_payment_plans' => "CREATE TABLE {$p}psz_payment_plans (
   id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
   registration_id BIGINT(20) UNSIGNED NOT NULL,
@@ -189,9 +189,9 @@ final class Schema {
   total_minor BIGINT(20) UNSIGNED NOT NULL,
   currency CHAR(3) NOT NULL,
   status VARCHAR(16) NOT NULL,
-  reservation_expires_at DATETIME NOT NULL,
-  grace_expires_at DATETIME NOT NULL,
-  retention_until DATETIME NOT NULL,
+  first_payment_due_at DATETIME NOT NULL,
+  first_payment_overdue_notified_at DATETIME NULL,
+  retention_until DATETIME NULL,
   accepted_at DATETIME NOT NULL,
   schedule_snapshot LONGTEXT NOT NULL,
   bank_account_snapshot VARCHAR(64) NOT NULL,
@@ -201,7 +201,7 @@ final class Schema {
   PRIMARY KEY  (id),
   UNIQUE KEY registration_id (registration_id),
   KEY event_status (event_id, status),
-  KEY status_grace (status, grace_expires_at),
+  KEY status_first_due (status, first_payment_due_at),
   KEY retention_until (retention_until)
 ) {$c};",
 

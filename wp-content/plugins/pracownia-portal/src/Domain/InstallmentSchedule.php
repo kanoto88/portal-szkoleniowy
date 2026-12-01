@@ -4,7 +4,7 @@
  * waluty (integer), para plan + numer raty unikalna.
  *
  * Szablon: {"version":1,"items":[{"amount_minor":50000},{"amount_minor":50000,"due":"2027-02-15"}, …]}.
- * Termin pierwszej raty wynika z rezerwacji (koniec okresu ochronnego), więc pierwsza pozycja nie ma `due`;
+ * Termin pierwszej raty wynika z terminu pierwszej wpłaty, więc pierwsza pozycja nie ma `due`;
  * pozostałe mają daty rosnące.
  */
 
@@ -61,14 +61,14 @@ final class InstallmentSchedule {
 	}
 
 	/**
-	 * Migawka planu: numeruje raty i ustawia termin pierwszej na dzień końca okresu ochronnego.
+	 * Migawka planu: numeruje raty i ustawia termin pierwszej na dzień terminu pierwszej wpłaty.
 	 * Druga rata musi wypadać po pierwszej; w przeciwnym razie plan byłby zaległy od startu.
 	 *
 	 * @param array<string,mixed> $template poprawny wg validate()
 	 * @return list<array{number:int,amount_minor:int,due_date:string}>|null null, gdy druga rata nie jest po pierwszej
 	 */
-	public static function snapshot( array $template, DateTimeImmutable $graceExpiresAt, DateTimeZone $tz ): ?array {
-		$first = $graceExpiresAt->setTimezone( $tz )->format( 'Y-m-d' );
+	public static function snapshot( array $template, DateTimeImmutable $firstPaymentDueAt, DateTimeZone $tz ): ?array {
+		$first = $firstPaymentDueAt->setTimezone( $tz )->format( 'Y-m-d' );
 		$out   = array();
 		foreach ( array_values( $template['items'] ) as $i => $item ) {
 			$due = 0 === $i ? $first : (string) $item['due'];

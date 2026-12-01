@@ -18,21 +18,16 @@ test( 'dni robocze: pn–pt bez świąt, dzień złożenia się nie liczy', stat
 	assert_true( $threw );
 } );
 
-test( 'okno rezerwacji: wcześniejszy z terminów i ochrona przed pierwszą sesją', static function () use ( $tz, $dt ): void {
-	$w = InstallmentWindow::compute( $dt( '2037-03-02 10:00' ), $dt( '2037-04-01 00:00' ), $dt( '2037-05-01 09:00' ), 5, 2, array(), $tz );
+test( 'termin pierwszej wpłaty: dni robocze od wniosku, rezerwacja nie wygasa', static function () use ( $tz, $dt ): void {
+	$w = InstallmentWindow::compute( $dt( '2037-03-02 10:00' ), $dt( '2037-04-01 00:00' ), $dt( '2037-05-01 09:00' ), 5, array(), $tz );
 	assert_same( 'ok', $w['status'] );
-	assert_same( '2037-03-09 23:59:59', $w['reservation_expires_at']->format( 'Y-m-d H:i:s' ) );
-	assert_same( '2037-03-11 23:59:59', $w['grace_expires_at']->format( 'Y-m-d H:i:s' ) );
-
-	$cap = InstallmentWindow::compute( $dt( '2037-03-30 10:00' ), $dt( '2037-04-01 00:00' ), $dt( '2037-05-01 09:00' ), 5, 2, array(), $tz );
-	assert_same( 'ok', $cap['status'] );
-	assert_same( '2037-04-01 00:00:00', $cap['reservation_expires_at']->format( 'Y-m-d H:i:s' ), 'zamknięcie wniosków ogranicza rezerwację' );
-
-	assert_same( 'closed', InstallmentWindow::compute( $dt( '2037-04-02 10:00' ), $dt( '2037-04-01 00:00' ), $dt( '2037-05-01 09:00' ), 5, 2, array(), $tz )['status'] );
-	$near = InstallmentWindow::compute( $dt( '2037-03-02 10:00' ), $dt( '2037-03-10 00:00' ), $dt( '2037-03-11 09:00' ), 5, 2, array(), $tz );
-	assert_same( 'too_near', $near['status'], 'okres ochronny nie mieści się przed pierwszą sesją' );
-	assert_same( null, $near['grace_expires_at'] );
-	assert_same( 'ok', InstallmentWindow::compute( $dt( '2037-03-02 10:00' ), $dt( '2037-06-01 00:00' ), $dt( '2037-06-01 09:00' ), 2, 0, array(), $tz )['status'], 'bez okresu ochronnego' );
+	assert_same( '2037-03-09 23:59:59', $w['first_payment_due_at']->format( 'Y-m-d H:i:s' ) );
+	// Termin może wypaść po zamknięciu wniosków i po starcie: nie jest granicą zwolnienia miejsca, tylko progiem alarmu.
+	$late = InstallmentWindow::compute( $dt( '2037-03-30 10:00' ), $dt( '2037-04-01 00:00' ), $dt( '2037-04-02 09:00' ), 5, array(), $tz );
+	assert_same( 'ok', $late['status'] );
+	assert_same( '2037-04-06 23:59:59', $late['first_payment_due_at']->format( 'Y-m-d H:i:s' ) );
+	assert_same( 'closed', InstallmentWindow::compute( $dt( '2037-04-02 10:00' ), $dt( '2037-04-01 00:00' ), $dt( '2037-05-01 09:00' ), 5, array(), $tz )['status'], 'po zamknięciu wniosków' );
+	assert_same( 'closed', InstallmentWindow::compute( $dt( '2037-05-02 10:00' ), $dt( '2037-06-01 00:00' ), $dt( '2037-05-01 09:00' ), 5, array(), $tz )['status'], 'po starcie pierwszej sesji' );
 } );
 
 test( 'harmonogram: walidacja szablonu', static function (): void {
@@ -52,7 +47,7 @@ test( 'harmonogram: walidacja szablonu', static function (): void {
 	assert_same( 'first_installment_has_no_due_date', InstallmentSchedule::validate( $bad, 200000 )['installment_schedule_template'] );
 } );
 
-test( 'harmonogram: migawka — pierwsza rata na koniec okresu ochronnego, druga musi być później', static function () use ( $tz, $dt ): void {
+test( 'harmonogram: migawka — pierwsza rata na termin pierwszej wpłaty, druga musi być później', static function () use ( $tz, $dt ): void {
 	$tpl = array( 'version' => 1, 'items' => array( array( 'amount_minor' => 100000 ), array( 'amount_minor' => 50000, 'due' => '2037-04-15' ), array( 'amount_minor' => 50000, 'due' => '2037-05-15' ) ) );
 	$s   = InstallmentSchedule::snapshot( $tpl, $dt( '2037-03-11 23:59:59' ), $tz );
 	assert_same( array( array( 'number' => 1, 'amount_minor' => 100000, 'due_date' => '2037-03-11' ), array( 'number' => 2, 'amount_minor' => 50000, 'due_date' => '2037-04-15' ), array( 'number' => 3, 'amount_minor' => 50000, 'due_date' => '2037-05-15' ) ), $s );
