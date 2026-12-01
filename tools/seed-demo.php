@@ -4,6 +4,7 @@
 use Pracownia\Portal\Admin\EventForm;
 use Pracownia\Portal\Admin\TrainingForm;
 use Pracownia\Portal\Content\PostTypes;
+use Pracownia\Portal\Seat\Wp\ServiceFactory;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	fwrite( STDERR, "Uruchom przez: wp eval-file\n" );
@@ -68,14 +69,14 @@ foreach ( array( 'krakow' => array( 'Sala szkoleniowa', 'ul. Przykładowa 1', 'K
 
 $tr = static fn( string ...$keys ): array => array_map( static fn( string $k ): array => array( 'trainer_id' => $trainers[ $k ]['id'], 'role_label' => $trainers[ $k ]['role'] ), $keys );
 
-// Szkolenia stacjonarne/online z terminami: [tytuł, opis, prowadzący, miejsce, daty, cena, miejsca, stan]
+// Szkolenia stacjonarne/online z terminami: [tytuł, opis, prowadzący, miejsce, daty, cena, miejsca, zajęte miejsca]
 $events = array(
 	array( 'Regulacja emocji w pracy z dziećmi i młodzieżą', 'Dwa dni praktyki dla nauczycieli i psychologów: od rozumienia emocji do konkretnych narzędzi, które zastosujesz w klasie następnego dnia.', array( 'ak', 'pn' ), 'krakow', array( '2027-03-13', '2027-03-14' ), '890', 12, null ),
-	array( 'Bliskość i dialog w parze: jak dbać o relację?', 'Seminarium online dla par i terapeutów pracujących z parami.', array( 'mz' ), null, array( '2027-04-10', '2027-04-11' ), '790', 12, 3 ),
-	array( 'Profilaktyka wypalenia zawodowego u psychoterapeutów', 'Warsztat o zasobach, granicach i regeneracji w zawodzie pomagania.', array( 'jl', 'ak' ), 'warszawa', array( '2027-06-05', '2027-06-06' ), '990', 12, 0 ),
+	array( 'Bliskość i dialog w parze: jak dbać o relację?', 'Seminarium online dla par i terapeutów pracujących z parami.', array( 'mz' ), null, array( '2027-04-10', '2027-04-11' ), '790', 12, 9 ),
+	array( 'Profilaktyka wypalenia zawodowego u psychoterapeutów', 'Warsztat o zasobach, granicach i regeneracji w zawodzie pomagania.', array( 'jl', 'ak' ), 'warszawa', array( '2027-06-05', '2027-06-06' ), '990', 12, 12 ),
 );
 foreach ( $events as $ev ) {
-	list( $title, $desc, $keys, $place, $days, $price, $capacity, $stock ) = $ev;
+	list( $title, $desc, $keys, $place, $days, $price, $capacity, $taken ) = $ev;
 	$training = $post( PostTypes::TRAINING, $title, array( 'post_excerpt' => $desc ) );
 	$errors   = TrainingForm::save( $training, array(
 		'delivery_model' => 'scheduled',
@@ -104,8 +105,24 @@ foreach ( $events as $ev ) {
 		$fail( "termin {$title}", $errors );
 	}
 	$publish( $event );
-	if ( null !== $stock ) {
-		wc_update_product_stock( (int) get_post_meta( $event, 'psz_product_id', true ), $stock, 'set' );
+	// Zajęte miejsca tworzymy przez usługę domenową (zapis + cykl miejsca), nie przez ręczną zmianę stanu (Punkt 2 §13).
+	if ( $taken > 0 ) {
+		$service = ServiceFactory::create( static fn( int $eventId ): int => (int) get_post_meta( $eventId, 'psz_product_id', true ), 5 );
+		for ( $i = 1; $i <= $taken; $i++ ) {
+			$res = $service->acquire( $event, "demo-seed-{$event}-{$i}", array(
+				'training_id'            => $training,
+				'participant_first_name' => 'Demo',
+				'participant_last_name'  => 'Uczestnik ' . $i,
+				'participant_email'      => "demo{$i}@example.com",
+				'status'                 => 'installment_requested',
+				'source'                 => 'manual',
+				'price_snapshot'         => number_format( (float) $price, 2, '.', '' ),
+				'currency_snapshot'      => 'PLN',
+			) );
+			if ( 'done' !== $res->status ) {
+				$fail( "zajęcie miejsca {$i} w terminie {$title}", array( 'status' => $res->status ) );
+			}
+		}
 	}
 }
 

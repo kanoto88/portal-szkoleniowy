@@ -78,3 +78,5 @@ jobs:
           wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo.php" --path="$WP_DIR" | tee /tmp/seed.log
           grep -q "Dane przykładowe utworzone" /tmp/seed.log
           curl -fsS http://127.0.0.1:8080/terminy/ | grep -q "Regulacja emocji w pracy z dziećmi"
+          curl -fsS http://127.0.0.1:8080/terminy/ | grep -q "Ostatnie miejsca"
+          curl -fsS http://127.0.0.1:8080/terminy/ | grep -q "Brak miejsc"
