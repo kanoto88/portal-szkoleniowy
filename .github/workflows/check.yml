@@ -56,6 +56,8 @@ jobs:
           ln -s "$GITHUB_WORKSPACE/wp-content/plugins/pracownia-portal" "$WP_DIR/wp-content/plugins/pracownia-portal"
           ln -s "$GITHUB_WORKSPACE/wp-content/themes/pracownia-rozwoju" "$WP_DIR/wp-content/themes/pracownia-rozwoju"
           wp theme activate pracownia-rozwoju --path="$WP_DIR"
+          wp theme list --path="$WP_DIR"
+          test "$(wp option get stylesheet --path="$WP_DIR")" = "pracownia-rozwoju"
           wp plugin activate pracownia-portal --path="$WP_DIR"
           wp plugin list --path="$WP_DIR"
           wp core version --path="$WP_DIR"
