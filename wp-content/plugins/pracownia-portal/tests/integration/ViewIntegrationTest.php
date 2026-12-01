@@ -47,7 +47,7 @@ test( 'widoki: szablony motywu używają wyłącznie zarejestrowanych bloków', 
 } );
 
 test( 'widoki §4: adresy archiwów i terminu zgodne ze specyfikacją', static function (): void {
-	update_option( 'permalink_structure', '/%postname%/' );
+	$GLOBALS['wp_rewrite']->set_permalink_structure( '/%postname%/' );
 	flush_rewrite_rules( false );
 	assert_same( home_url( '/terminy/' ), get_post_type_archive_link( PostTypes::EVENT ) );
 	assert_same( home_url( '/szkolenia/' ), get_post_type_archive_link( PostTypes::TRAINING ) );
