@@ -25,6 +25,7 @@ final class Plugin {
 		add_action( 'init', array( Fields::class, 'register' ) );
 		add_action( 'init', array( PostTypes::class, 'maybe_flush_rewrites' ), 99 );
 		Blocks::register();
+		\Pracownia\Portal\Installments\Endpoint::register();
 		ContentGuard::register();
 		CatalogGuard::register();
 		LifecycleGuard::register();
