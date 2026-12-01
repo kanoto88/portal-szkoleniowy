@@ -85,3 +85,34 @@ test( 'anulowanie planu: plan w pełni spłacony nie jest anulowany, ekran Finan
 	}
 	assert_true( false !== strpos( $html, 'Anuluj plan' ) && false !== strpos( $html, 'name="plan_id" value="' . $plan2 . '"' ), 'formularz anulowania przy planie' );
 } );
+
+test( 'anulowanie planu: retencja bez wpłat, częściowo opłacona rata anulowana, plan „cancelling” blokuje wpłaty i jest dokańczany', static function (): void {
+	global $wpdb;
+	$plan = rp_plan( 'can5@example.com' );
+	$inst = rv_inst( $plan );
+	S::record( rv_in( $plan, 'op-can5-' . $plan, (int) $inst[0]['amount_minor'] + 100 ) ); // rata 1 opłacona, rata 2 częściowo
+	assert_same( 'partially_paid', rv_inst( $plan )[1]['status'] );
+	$event = rd_event( $plan );
+	$held  = rd_stock( $event );
+	C::cancel( $plan, 'Rezygnacja z częściową wpłatą', 7 );
+	assert_same( 'cancelled', rv_inst( $plan )[1]['status'], 'częściowo opłacona rata przestaje być płatna' );
+	assert_same( null, $wpdb->get_var( $wpdb->prepare( "SELECT retention_until FROM {$wpdb->prefix}psz_payment_plans WHERE id = %d", $plan ) ), 'przy wpłatach retencja nie startuje automatycznie' );
+
+	$empty = rp_plan( 'can6@example.com' );
+	C::cancel( $empty, 'Rezygnacja bez wpłat', 7, new DateTimeImmutable( '2037-03-01 10:00:00', new DateTimeZone( 'UTC' ) ) );
+	assert_same( '2037-03-15 10:00:00', $wpdb->get_var( $wpdb->prepare( "SELECT retention_until FROM {$wpdb->prefix}psz_payment_plans WHERE id = %d", $empty ) ), 'retencja 14 dni od anulowania' );
+
+	// Przerwane anulowanie: plan w stanie „cancelling” nie przyjmuje wpłat, zadanie dokańcza i zwalnia miejsce.
+	$stuck = rp_plan( 'can7@example.com' );
+	$se    = rd_event( $stuck );
+	$sheld = rd_stock( $se );
+	$t     = gmdate( 'Y-m-d H:i:s' );
+	$wpdb->update( $wpdb->prefix . 'psz_payment_plans', array( 'status' => 'cancelling' ), array( 'id' => $stuck ) );
+	$wpdb->insert( $wpdb->prefix . 'psz_events', array( 'entity_type' => 'payment_plan', 'entity_id' => $stuck, 'event_type' => 'installment_plan_cancelling', 'actor_type' => 'user', 'payload' => wp_json_encode( array( 'reason' => 'Przerwane anulowanie', 'operator_id' => 7 ) ), 'idempotency_key' => 'installment_plan_cancelling:' . $stuck, 'status' => 'needs_reconciliation', 'created_at' => $t, 'updated_at' => $t ) );
+	assert_same( S::PLAN_CANCELLED, S::record( rv_in( $stuck, 'op-can7-' . $stuck, 100 ) )['status'], 'w trakcie anulowania wpłaty nie księgujemy' );
+	\Pracownia\Portal\Installments\InstallmentJobs::run( new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) );
+	assert_same( 'cancelled', $wpdb->get_var( $wpdb->prepare( "SELECT status FROM {$wpdb->prefix}psz_payment_plans WHERE id = %d", $stuck ) ) );
+	assert_same( $sheld + 1, rd_stock( $se ), 'miejsce zwolnione przez zadanie' );
+	assert_same( 'done', $wpdb->get_var( $wpdb->prepare( "SELECT status FROM {$wpdb->prefix}psz_events WHERE idempotency_key = %s", 'installment_plan_cancelling:' . $stuck ) ) );
+} );
+

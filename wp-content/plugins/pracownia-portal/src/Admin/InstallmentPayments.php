@@ -21,7 +21,7 @@ final class InstallmentPayments {
 	private const REC      = 'psz_record_receipt';
 	private const REV      = 'psz_reverse_receipt';
 	private const CAN      = 'psz_cancel_plan';
-	private const STATUSES = array( 'reserved' => 'zarezerwowany', 'active' => 'aktywny', 'overdue' => 'zaległy', 'paid' => 'spłacony', 'cancelled' => 'anulowany' );
+	private const STATUSES = array( 'reserved' => 'zarezerwowany', 'active' => 'aktywny', 'overdue' => 'zaległy', 'paid' => 'spłacony', 'cancelled' => 'anulowany', 'cancelling' => 'anulowanie w toku' );
 
 	public static function register(): void {
 		add_action( 'admin_menu', array( self::class, 'menu' ) );
@@ -163,7 +163,7 @@ final class InstallmentPayments {
 		submit_button( 'Zaksięguj' );
 		echo '</form>';
 
-		$plans = (array) $wpdb->get_results( "SELECT p.id, p.status, p.total_minor, p.currency, p.first_payment_due_at, r.participant_first_name AS fn, r.participant_last_name AS ln, r.participant_email AS em, r.status AS rstatus FROM {$wpdb->prefix}psz_payment_plans p JOIN {$wpdb->prefix}psz_registrations r ON r.id = p.registration_id WHERE p.status IN ('reserved','active','overdue') ORDER BY p.first_payment_due_at ASC LIMIT 200", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$plans = (array) $wpdb->get_results( "SELECT p.id, p.status, p.total_minor, p.currency, p.first_payment_due_at, r.participant_first_name AS fn, r.participant_last_name AS ln, r.participant_email AS em, r.status AS rstatus FROM {$wpdb->prefix}psz_payment_plans p JOIN {$wpdb->prefix}psz_registrations r ON r.id = p.registration_id WHERE p.status IN ('reserved','active','overdue','cancelling') ORDER BY p.first_payment_due_at ASC LIMIT 200", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		echo '<h2>Otwarte plany</h2>';
 		if ( array() === $plans ) {
 			echo '<p>Brak otwartych planów.</p>';

@@ -3,8 +3,9 @@
  * Anulowanie planu ratalnego przez Finanse (§16.2): zwolnienie miejsca `domain`, zapis → `cancelled`, plan i
  * niezapłacone raty → `cancelled`, dokument WooCommerce → `wc-inst-cancelled`, wiadomość do klienta.
  *
- * Kolejność chroni spójność: najpierw zwolnienie miejsca (idempotentny klucz, więc ponowienie jest bezpieczne), dopiero po
- * jego potwierdzeniu jedna transakcja zmienia zapis, plan i raty. Wpłaty zaksięgowane przed anulowaniem zostają w rejestrze;
+ * Kolejność chroni spójność: najpierw trwały zamiar anulowania (plan `cancelling` blokuje księgowanie wpłat), potem zwolnienie
+ * miejsca (idempotentny klucz), dopiero po jego potwierdzeniu jedna transakcja zmienia zapis, plan i raty. Przerwane anulowanie
+ * dokańcza zadanie godzinowe (`resumePending`) z powodem i operatorem zapisanymi w dzienniku. Wpłaty zaksięgowane przed anulowaniem zostają w rejestrze;
  * ich zwrot to zadanie dla Finansów (e-mail i sprawa `installment_refund_due`), a nie automat.
  * Plan w pełni spłacony (`paid`) nie jest anulowany tą ścieżką — to rozliczenie zwrotu poza zakresem.
  */
@@ -55,6 +56,16 @@ final class PlanCancellation {
 				if ( 'paid' === $plan['status'] ) {
 					return array( 'status' => self::NOT_CANCELLABLE );
 				}
+				// 0. Trwały zamiar anulowania: od teraz wpłaty nie są księgowane, a przerwany proces dokończy zadanie.
+				if ( 'cancelling' !== $plan['status'] ) {
+					$t0 = $utc->format( 'Y-m-d H:i:s' );
+					try {
+						self::must( $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_payment_plans SET status = 'cancelling', updated_at = %s WHERE id = %d AND status NOT IN ('cancelled','paid')", $t0, $planId ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						self::event( 'installment_plan_cancelling', $planId, 'needs_reconciliation', array( 'reason' => $reason, 'operator_id' => $operatorId ), $t0 );
+					} catch ( Throwable $ex ) {
+						return array( 'status' => self::FAILED );
+					}
+				}
 				$regId   = (int) $plan['registration_id'];
 				$eventId = (int) $plan['event_id'];
 				$e       = EventData::load( $eventId );
@@ -76,8 +87,12 @@ final class PlanCancellation {
 				$wpdb->query( 'START TRANSACTION' );
 				try {
 					self::must( $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_registrations SET status = %s, review_due_at = NULL, updated_at = %s WHERE id = %d AND status IN (%s, %s, %s)", RegistrationStatus::CANCELLED, $t, $regId, RegistrationStatus::INSTALLMENT_REQUESTED, RegistrationStatus::PAYMENT_REVIEW, RegistrationStatus::CONFIRMED ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-					self::must( $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_payment_installments SET status = 'cancelled', updated_at = %s WHERE plan_id = %d AND status IN ('scheduled','overdue')", $t, $planId ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-					self::must( $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_payment_plans SET status = 'cancelled', updated_at = %s WHERE id = %d", $t, $planId ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					self::must( $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_payment_installments SET status = 'cancelled', updated_at = %s WHERE plan_id = %d AND status IN ('scheduled','overdue','partially_paid')", $t, $planId ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					// Retencja danych płatnika startuje przy anulowaniu (14 dni), ale tylko bez wpłat: przy zaksięgowanych wpłatach
+					// zostaje podstawa przetwarzania (rozliczenie), więc termin usunięcia nie jest ustawiany automatycznie.
+					$retention = 0 === $paid ? $wpdb->prepare( '%s', $utc->modify( '+14 days' )->format( 'Y-m-d H:i:s' ) ) : 'NULL';
+					self::must( $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_payment_plans SET status = 'cancelled', retention_until = {$retention}, updated_at = %s WHERE id = %d", $t, $planId ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					self::must( $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_events SET status = 'done', updated_at = %s WHERE idempotency_key = %s", $t, 'installment_plan_cancelling:' . $planId ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					self::event( 'installment_plan_cancelled', $planId, 'done', array( 'reason' => $reason, 'operator_id' => $operatorId, 'paid_minor' => $paid ), $t );
 					if ( $paid > 0 ) {
 						self::event( 'installment_refund_due', $planId, 'needs_reconciliation', array( 'paid_minor' => $paid ), $t );
@@ -97,14 +112,30 @@ final class PlanCancellation {
 		return $out;
 	}
 
+	/**
+	 * Dokańcza przerwane anulowania (plan `cancelling`), używając powodu i operatora z dziennika.
+	 *
+	 * @return int liczba dokończonych anulowań
+	 */
+	public static function resumePending( ?DateTimeImmutable $now = null ): int {
+		global $wpdb;
+		$ids  = (array) $wpdb->get_col( "SELECT id FROM {$wpdb->prefix}psz_payment_plans WHERE status = 'cancelling' ORDER BY id LIMIT 50" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$done = 0;
+		foreach ( $ids as $id ) {
+			$payload = json_decode( (string) $wpdb->get_var( $wpdb->prepare( "SELECT payload FROM {$wpdb->prefix}psz_events WHERE idempotency_key = %s", 'installment_plan_cancelling:' . (int) $id ) ), true ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$reason  = is_array( $payload ) ? (string) ( $payload['reason'] ?? '' ) : '';
+			$op      = is_array( $payload ) ? (int) ( $payload['operator_id'] ?? 0 ) : 0;
+			if ( self::CANCELLED === self::cancel( (int) $id, $reason, $op, $now )['status'] ) {
+				++$done;
+			}
+		}
+		return $done;
+	}
+
 	/** Dokument WooCommerce i wiadomości po zatwierdzeniu: ich błąd nie cofa anulowania. */
 	private static function afterCommit( int $planId, int $paid ): void {
 		global $wpdb;
-		try {
-			InstallmentOrderService::sync( $planId );
-		} catch ( Throwable $e ) {
-			unset( $e );
-		}
+		InstallmentOrderService::syncOrRecord( $planId, 0 );
 		$eventId = (int) $wpdb->get_var( $wpdb->prepare( "SELECT event_id FROM {$wpdb->prefix}psz_payment_plans WHERE id = %d", $planId ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$e       = EventData::load( $eventId );
 		$title   = null === $e ? '' : (string) $e['title'];

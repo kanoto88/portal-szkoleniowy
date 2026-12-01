@@ -66,6 +66,23 @@ final class InstallmentOrderService {
 	}
 
 	/**
+	 * Synchronizacja po zatwierdzonej operacji: błąd lub wyjątek zostawia sprawę `installment_order_sync`
+	 * (otwieraną ponownie przy kolejnym błędzie), którą dokańcza zadanie godzinowe.
+	 */
+	public static function syncOrRecord( int $planId, int $refId ): void {
+		global $wpdb;
+		try {
+			if ( 'failed' !== self::sync( $planId ) ) {
+				return;
+			}
+		} catch ( \Throwable $e ) {
+			unset( $e );
+		}
+		$t = gmdate( 'Y-m-d H:i:s' );
+		$wpdb->query( $wpdb->prepare( "INSERT INTO {$wpdb->prefix}psz_events (entity_type, entity_id, event_type, actor_type, actor_id, payload, idempotency_key, status, created_at, updated_at) VALUES (%s, %d, %s, %s, NULL, %s, %s, %s, %s, %s) ON DUPLICATE KEY UPDATE status = VALUES(status), updated_at = VALUES(updated_at)", 'payment_plan', $planId, 'installment_order_sync', 'system', (string) wp_json_encode( array( 'ref_id' => $refId ) ), 'installment_order_sync:' . $planId . ':' . $refId, 'needs_reconciliation', $t, $t ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
 	 * Tworzy (raz) albo aktualizuje dokument planu.
 	 *
 	 * @return string created|updated|unchanged|skipped|failed
