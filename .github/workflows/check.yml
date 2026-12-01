@@ -55,7 +55,10 @@ jobs:
           wp option update woocommerce_custom_orders_table_enabled yes --path="$WP_DIR"
           ln -s "$GITHUB_WORKSPACE/wp-content/plugins/pracownia-portal" "$WP_DIR/wp-content/plugins/pracownia-portal"
           ln -s "$GITHUB_WORKSPACE/wp-content/themes/pracownia-rozwoju" "$WP_DIR/wp-content/themes/pracownia-rozwoju"
-          wp theme activate pracownia-rozwoju --path="$WP_DIR"
+          # Po świeżej instalacji WooCommerce przekierowuje pierwsze polecenie (kreator wdrożenia), więc aktywacja może nie zadziałać.
+          wp theme activate pracownia-rozwoju --path="$WP_DIR" || true
+          wp theme activate pracownia-rozwoju --path="$WP_DIR" || true
+          test "$(wp option get stylesheet --path="$WP_DIR")" = "pracownia-rozwoju"
           wp plugin activate pracownia-portal --path="$WP_DIR"
           wp plugin list --path="$WP_DIR"
           wp core version --path="$WP_DIR"
@@ -77,6 +80,11 @@ jobs:
         run: |
           wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo.php" --path="$WP_DIR" | tee /tmp/seed.log
           grep -q "Dane przykładowe utworzone" /tmp/seed.log
+          wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo-taksonomie.php" --path="$WP_DIR" | tee /tmp/seed-tax.log
+          grep -q "Taksonomie przypisane: 6" /tmp/seed-tax.log
+          curl -fsS "http://127.0.0.1:8080/szkolenia/?temat=emocje" | grep -q "Regulacja emocji"
+          curl -fsS "http://127.0.0.1:8080/szkolenia/?miasto=Krak%C3%B3w" | grep -q "Regulacja emocji"
+          curl -fsS "http://127.0.0.1:8080/terminy/kalendarz/?miesiac=2027-03" | grep -q "psz-calendar"
           curl -fsS http://127.0.0.1:8080/terminy/ | grep -q "Regulacja emocji w pracy z dziećmi"
           curl -fsS http://127.0.0.1:8080/terminy/ | grep -q "Ostatnie miejsca"
           curl -fsS http://127.0.0.1:8080/terminy/ | grep -q "Brak miejsc"

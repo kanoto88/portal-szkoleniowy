@@ -130,17 +130,63 @@ final class TrainingViews {
 		return 'Najbliższy termin: ' . $e['range'] . ' · ' . ( $e['is_online'] ? 'Online' : (string) ( $e['location']['city'] ?? '' ) );
 	}
 
-	/** Formularz wyszukiwania i filtra modelu (GET, bez JS). */
-	public static function filters( string $q, string $model, int $total ): string {
-		$h  = '<form class="psz-filters" method="get" action="' . esc_url( home_url( '/szkolenia/' ) ) . '" role="search">';
-		$h .= '<label>Szukaj <input type="search" name="szukaj" value="' . esc_attr( $q ) . '"></label> ';
-		$h .= '<label>Rodzaj <select name="rodzaj"><option value="">Wszystkie</option>'
+	private const LABELS = array( 'temat' => 'Temat', 'format' => 'Format', 'grupa' => 'Grupa docelowa', 'poziom' => 'Poziom', 'miasto' => 'Miasto' );
+
+	/**
+	 * Formularz wyszukiwania i filtrów (GET, bez JS), liczba wyników i aktywne filtry z możliwością
+	 * pojedynczego usunięcia (Punkt 3 §7.1–7.2).
+	 *
+	 * @param array<string,string>                              $filters temat, format, grupa, poziom, miasto
+	 * @param array<string,list<array{slug:string,name:string}>> $options
+	 * @param list<string>                                      $cities
+	 */
+	public static function filters( string $q, string $model, int $total, array $filters = array(), array $options = array(), array $cities = array() ): string {
+		$action = home_url( '/szkolenia/' );
+		$h      = '<form class="psz-filters" method="get" action="' . esc_url( $action ) . '" role="search">';
+		$h     .= '<label>Szukaj <input type="search" name="szukaj" value="' . esc_attr( $q ) . '"></label> ';
+		$h     .= '<label>Rodzaj <select name="rodzaj"><option value="">Wszystkie</option>'
 			. '<option value="scheduled"' . selected( $model, 'scheduled', false ) . '>Szkolenia z terminami</option>'
 			. '<option value="self_paced"' . selected( $model, 'self_paced', false ) . '>Kursy online</option></select></label> ';
-		$h .= '<button class="psz-btn" type="submit">Pokaż</button>';
-		$h .= '</form><p class="psz-results" aria-live="polite">' . esc_html( self::count( $total ) ) . '</p>';
-		if ( '' !== $q || '' !== $model ) {
-			$h .= '<p><a class="psz-link" href="' . esc_url( home_url( '/szkolenia/' ) ) . '">Wyczyść filtry</a></p>';
+		foreach ( $options as $param => $list ) {
+			if ( array() === $list ) {
+				continue;
+			}
+			$h .= '<label>' . esc_html( self::LABELS[ $param ] ?? $param ) . ' <select name="' . esc_attr( $param ) . '"><option value="">Wszystkie</option>';
+			foreach ( $list as $o ) {
+				$h .= '<option value="' . esc_attr( $o['slug'] ) . '"' . selected( $filters[ $param ] ?? '', $o['slug'], false ) . '>' . esc_html( $o['name'] ) . '</option>';
+			}
+			$h .= '</select></label> ';
+		}
+		if ( array() !== $cities ) {
+			$h .= '<label>Miasto <select name="miasto"><option value="">Wszystkie</option>';
+			foreach ( $cities as $c ) {
+				$h .= '<option value="' . esc_attr( $c ) . '"' . selected( $filters['miasto'] ?? '', $c, false ) . '>' . esc_html( $c ) . '</option>';
+			}
+			$h .= '</select></label> ';
+		}
+		$h .= '<button class="psz-btn" type="submit">Pokaż</button></form>';
+		$h .= '<p class="psz-results" aria-live="polite">' . esc_html( self::count( $total ) ) . '</p>';
+
+		// Aktywne filtry: każdy usuwa się osobno, pozostałe zostają.
+		$current = array_filter( array( 'szukaj' => $q, 'rodzaj' => $model ) + $filters, static fn( $v ): bool => '' !== (string) $v );
+		$chips   = '';
+		$names   = array( 'szukaj' => 'Szukaj', 'rodzaj' => 'Rodzaj' ) + self::LABELS;
+		foreach ( $current as $param => $value ) {
+			$label = (string) $value;
+			if ( 'rodzaj' === $param ) {
+				$label = 'self_paced' === $value ? 'Kursy online' : 'Szkolenia z terminami';
+			} elseif ( isset( $options[ $param ] ) ) {
+				foreach ( $options[ $param ] as $o ) {
+					if ( $o['slug'] === $value ) {
+						$label = $o['name'];
+					}
+				}
+			}
+			$chips .= '<li><a href="' . esc_url( add_query_arg( array_diff_key( array_map( 'strval', $current ), array( $param => 1 ) ), $action ) ) . '" aria-label="Usuń filtr: ' . esc_attr( ( $names[ $param ] ?? $param ) . ' ' . $label ) . '">'
+				. esc_html( ( $names[ $param ] ?? $param ) . ': ' . $label ) . ' ×</a></li>';
+		}
+		if ( '' !== $chips ) {
+			$h .= '<ul class="psz-chips" aria-label="Aktywne filtry">' . $chips . '</ul><p><a class="psz-link" href="' . esc_url( $action ) . '">Wyczyść wszystkie filtry</a></p>';
 		}
 		return $h;
 	}

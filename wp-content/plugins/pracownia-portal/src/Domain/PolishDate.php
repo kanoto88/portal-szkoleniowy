@@ -18,6 +18,8 @@ final class PolishDate {
 	private const WEEKDAYS_SHORT = array( 1 => 'pon.', 2 => 'wt.', 3 => 'śr.', 4 => 'czw.', 5 => 'pt.', 6 => 'sob.', 7 => 'niedz.' );
 	private const MONTHS_GEN    = array( 1 => 'stycznia', 2 => 'lutego', 3 => 'marca', 4 => 'kwietnia', 5 => 'maja', 6 => 'czerwca', 7 => 'lipca', 8 => 'sierpnia', 9 => 'września', 10 => 'października', 11 => 'listopada', 12 => 'grudnia' );
 
+	private const MONTHS_NOM    = array( 1 => 'styczeń', 2 => 'luty', 3 => 'marzec', 4 => 'kwiecień', 5 => 'maj', 6 => 'czerwiec', 7 => 'lipiec', 8 => 'sierpień', 9 => 'wrzesień', 10 => 'październik', 11 => 'listopad', 12 => 'grudzień' );
+
 	private static function parse( string $local ): DateTimeImmutable {
 		$d = DateTimeImmutable::createFromFormat( '!Y-m-d H:i:s', $local, new DateTimeZone( 'UTC' ) );
 		if ( false === $d ) {
@@ -96,5 +98,13 @@ final class PolishDate {
 	public static function dayMonthShort( string $local ): string {
 		$d = self::parse( $local );
 		return (int) $d->format( 'j' ) . ' ' . mb_substr( self::MONTHS_GEN[ (int) $d->format( 'n' ) ], 0, 3 );
+	}
+
+	/** „marzec 2027”. */
+	public static function monthTitle( int $year, int $month ): string {
+		if ( $month < 1 || $month > 12 ) {
+			throw new \InvalidArgumentException( 'Niepoprawny miesiąc.' );
+		}
+		return self::MONTHS_NOM[ $month ] . ' ' . $year;
 	}
 }
