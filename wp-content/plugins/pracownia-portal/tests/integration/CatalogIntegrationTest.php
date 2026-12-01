@@ -1,0 +1,203 @@
+<?php
+use Pracownia\Portal\Admin\TrainingForm;
+use Pracownia\Portal\Content\PostTypes;
+use Pracownia\Portal\Content\TrainerRelations;
+use Pracownia\Portal\View\EventQuery;
+use Pracownia\Portal\View\TrainerData;
+use Pracownia\Portal\View\TrainingData;
+use Pracownia\Portal\View\TrainingQuery;
+use Pracownia\Portal\View\TrainingViews;
+
+/** Opublikowane szkolenie terminowe. */
+function ct_training( string $title = 'Szkolenie katalogowe', array $over = array() ): int {
+	$id = it_post( PostTypes::TRAINING, 'draft', array(), $title );
+	wp_update_post( array( 'ID' => $id, 'post_excerpt' => 'Krótkie streszczenie' ) );
+	$errors = TrainingForm::save( $id, array_merge( array( 'delivery_model' => 'scheduled', 'schedule_kind' => 'short_program', 'program' => 'Dzień 1', 'goals' => 'Cel A', 'requirements' => 'Brak' ), $over ) );
+	if ( array() !== $errors ) {
+		throw new RuntimeException( json_encode( $errors ) );
+	}
+	wp_update_post( array( 'ID' => $id, 'post_status' => 'publish' ) );
+	return $id;
+}
+
+/** Opublikowany kurs. */
+function ct_course( string $title, string $price, array $access ): int {
+	$id = it_post( PostTypes::TRAINING, 'draft', array(), $title );
+	$errors = TrainingForm::save( $id, array_merge( array( 'delivery_model' => 'self_paced', 'course_price' => $price ), $access ) );
+	if ( array() !== $errors ) {
+		throw new RuntimeException( json_encode( $errors ) );
+	}
+	wp_update_post( array( 'ID' => $id, 'post_status' => 'publish' ) );
+	return $id;
+}
+
+test( 'katalog: szablony katalogu i prowadzących istnieją i używają zarejestrowanych bloków', static function (): void {
+	$dir = dirname( __DIR__, 4 ) . '/themes/pracownia-rozwoju/templates';
+	$registry = WP_Block_Type_Registry::get_instance();
+	foreach ( array( 'single-psz_training', 'archive-psz_training', 'single-psz_trainer', 'archive-psz_trainer' ) as $name ) {
+		assert_true( is_file( "{$dir}/{$name}.html" ), "brak szablonu {$name}" );
+	}
+	foreach ( glob( $dir . '/*.html' ) as $file ) {
+		$walk = static function ( array $blocks ) use ( &$walk, $registry, $file ): void {
+			foreach ( $blocks as $b ) {
+				if ( ! empty( $b['blockName'] ) && 0 === strpos( $b['blockName'], 'pracownia/' ) ) {
+					assert_true( $registry->is_registered( $b['blockName'] ), basename( $file ) . ': ' . $b['blockName'] );
+				}
+				$walk( $b['innerBlocks'] ?? array() );
+			}
+		};
+		$walk( parse_blocks( (string) file_get_contents( $file ) ) );
+	}
+} );
+
+test( 'szkolenie §9: strona z terminami, prowadzącymi i programem', static function (): void {
+	$trainer  = it_post( PostTypes::TRAINER, 'publish', array(), 'Ewa Prowadząca' );
+	$training = ct_training( 'Praca z lękiem' );
+	TrainerRelations::setForTraining( $training, array( array( 'trainer_id' => $trainer, 'role_label' => 'psycholożka' ) ) );
+	vw_event( array( 'price' => '500', 'sessions' => array( array( 'starts_local' => '2037-05-10T09:00', 'ends_local' => '2037-05-10T16:00' ) ) ), $training );
+	vw_event( array( 'price' => '700', 'sessions' => array( array( 'starts_local' => '2037-06-10T09:00', 'ends_local' => '2037-06-10T16:00' ) ) ), $training );
+
+	$t = TrainingData::load( $training );
+	assert_same( 2, count( $t['events'] ) );
+	assert_true( '' !== $t['price_from'], 'cena „od” przy różnych cenach' );
+
+	$GLOBALS['post'] = get_post( $training );
+	setup_postdata( $GLOBALS['post'] );
+	$html = do_blocks( '<!-- wp:pracownia/training-summary /--><!-- wp:pracownia/training-body /--><!-- wp:pracownia/training-trainers /--><!-- wp:pracownia/training-offer /-->' );
+	wp_reset_postdata();
+	foreach ( array( 'Praca z lękiem', 'Krótkie streszczenie', 'Cel A', 'Dzień 1', 'Ewa Prowadząca', 'psz-event-card', 'Kilkudniowe', 'id="oferta"' ) as $needle ) {
+		assert_true( false !== strpos( $html, $needle ), "brak „{$needle}”" );
+	}
+	assert_true( false === strpos( $html, 'Kup dostęp' ), 'szkolenie terminowe nie sprzedaje dostępu' );
+} );
+
+test( 'szkolenie §9: brak terminów — komunikat i powrót do katalogu', static function (): void {
+	$training = ct_training( 'Szkolenie bez terminów' );
+	$html     = TrainingViews::offer( TrainingData::load( $training ) );
+	assert_true( false !== strpos( $html, 'Brak zaplanowanych terminów' ) && false !== strpos( $html, '/szkolenia/' ) && false !== strpos( $html, '/kontakt/' ) );
+} );
+
+test( 'kurs §9: cena brutto, czas dostępu, zakup bezpośrednio na stronie', static function (): void {
+	$id = ct_course( 'Kurs testowy', '390', array( 'access_duration_mode' => 'fixed', 'access_duration_value' => '6', 'access_duration_unit' => 'month' ) );
+	$t  = TrainingData::load( $id );
+	assert_true( $t['is_course'] && 'Kurs do samodzielnej pracy' === $t['kind_label'] );
+	assert_same( '6 miesięcy', $t['access_label'] );
+	assert_true( $t['can_buy'] && false !== strpos( (string) $t['buy_url'], 'add-to-cart=' ) );
+	$html = TrainingViews::offer( $t );
+	foreach ( array( 'Kup dostęp', '390', '6 miesięcy', 'liczony od potwierdzenia płatności', 'nie wystawia certyfikatu' ) as $needle ) {
+		assert_true( false !== strpos( $html, $needle ), "brak „{$needle}”" );
+	}
+	assert_true( false === strpos( $html, 'psz-event-card' ), 'kurs nie ma fikcyjnego terminu' );
+
+	$forever = ct_course( 'Kurs bezterminowy', '450', array( 'access_duration_mode' => 'indefinite' ) );
+	$h       = TrainingViews::offer( TrainingData::load( $forever ) );
+	assert_true( false !== strpos( $h, 'bezterminowo' ) && false === strpos( $h, 'liczony od potwierdzenia' ) );
+} );
+
+test( 'katalog §7: karty, wyszukiwanie, filtr rodzaju, paginacja', static function (): void {
+	ct_training( 'Katalog Alfa unikat' );
+	ct_course( 'Katalog Beta kurs unikat', '100', array( 'access_duration_mode' => 'indefinite' ) );
+
+	$all = TrainingQuery::search( 'unikat' );
+	assert_same( 2, $all['total'] );
+	assert_same( 1, TrainingQuery::search( 'unikat', 'self_paced' )['total'] );
+	assert_same( 1, TrainingQuery::search( 'unikat', 'scheduled' )['total'] );
+	assert_same( 0, TrainingQuery::search( 'zzzbrak' )['total'] );
+	assert_same( 1, count( TrainingQuery::search( 'unikat', '', 1, 1 )['ids'] ) );
+	assert_same( 1, count( TrainingQuery::search( 'unikat', '', 2, 1 )['ids'] ) );
+
+	$_GET['szukaj'] = 'Beta';
+	$html = do_blocks( '<!-- wp:pracownia/training-list {"limit":5,"paged":true} /-->' );
+	unset( $_GET['szukaj'] );
+	assert_true( false !== strpos( $html, 'Katalog Beta kurs unikat' ) && false === strpos( $html, 'Katalog Alfa unikat' ), 'wyszukiwanie po tytule' );
+	assert_true( false !== strpos( $html, '1 wynik' ) && false !== strpos( $html, 'Dostęp po zakupie · bezterminowo' ) && false !== strpos( $html, 'Zobacz kurs' ) );
+
+	$_GET['szukaj'] = 'zzzbrak';
+	$none = do_blocks( '<!-- wp:pracownia/training-list {"paged":true} /-->' );
+	unset( $_GET['szukaj'] );
+	assert_true( false !== strpos( $none, 'Nie znaleziono szkoleń' ) && false !== strpos( $none, '0 wyników' ) );
+
+	$_GET['szukaj'] = 'unikat';
+	$page1 = do_blocks( '<!-- wp:pracownia/training-list {"limit":1,"paged":true} /-->' );
+	unset( $_GET['szukaj'] );
+	assert_true( false !== strpos( $page1, 'rel="next"' ) && false === strpos( $page1, 'rel="prev"' ), 'pierwsza strona ma tylko „następne”' );
+} );
+
+test( 'katalog §7.3: karta szkolenia nie pokazuje dokładnej liczby miejsc', static function (): void {
+	$training = ct_training( 'Szkolenie z kartą' );
+	vw_event( array(), $training );
+	$html = TrainingViews::cards( array( TrainingData::load( $training ) ) );
+	assert_true( false !== strpos( $html, 'Najbliższy termin' ) && false === strpos( $html, 'Zostało' ) );
+} );
+
+test( 'katalog: niewidoczne są szkice i wpisy prywatne', static function (): void {
+	$draft = it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'scheduled', 'schedule_kind' => 'short_program' ), 'Szkic katalogowy unikatowy' );
+	assert_same( 0, TrainingQuery::search( 'Szkic katalogowy unikatowy' )['total'] );
+	assert_same( null, TrainingData::load( $draft ) );
+} );
+
+test( 'prowadzący §11: lista, profil, szkolenia i terminy; bez danych prywatnych', static function (): void {
+	$trainer  = it_post( PostTypes::TRAINER, 'publish', array(), 'Jan Profilowy' );
+	wp_update_post( array( 'ID' => $trainer, 'post_content' => 'Biografia <script>alert(1)</script>prowadzącego' ) );
+	$training = ct_training( 'Szkolenie profilowe' );
+	TrainerRelations::setForTraining( $training, array( array( 'trainer_id' => $trainer, 'role_label' => 'superwizor' ) ) );
+	list( $event ) = vw_event( array(), $training );
+
+	assert_same( array( $training ), TrainerData::trainingIds( $trainer ) );
+	assert_same( array( $event ), TrainerData::upcomingEventIds( $trainer ) );
+
+	$GLOBALS['post'] = get_post( $trainer );
+	setup_postdata( $GLOBALS['post'] );
+	$html = do_blocks( '<!-- wp:pracownia/trainer-profile /--><!-- wp:pracownia/trainer-trainings /--><!-- wp:pracownia/trainer-events /-->' );
+	wp_reset_postdata();
+	foreach ( array( 'Jan Profilowy', 'superwizor', 'Biografia', 'Szkolenie profilowe', 'psz-event-card', 'Najbliższe terminy' ) as $needle ) {
+		assert_true( false !== strpos( $html, $needle ), "brak „{$needle}”" );
+	}
+	assert_true( false === strpos( $html, '<script>alert' ), 'biografia jest filtrowana' );
+
+	$grid = do_blocks( '<!-- wp:pracownia/trainer-list /-->' );
+	assert_true( false !== strpos( $grid, 'Jan Profilowy' ) && false !== strpos( $grid, 'psz-trainer__initials' ) );
+
+	$draft = it_post( PostTypes::TRAINER, 'draft', array(), 'Szkic prowadzącego' );
+	assert_same( null, TrainerData::load( $draft ) );
+	assert_true( false === strpos( do_blocks( '<!-- wp:pracownia/trainer-list /-->' ), 'Szkic prowadzącego' ) );
+} );
+
+test( 'adresy §4: /szkolenia/{slug}/ i /prowadzacy/{slug}/', static function (): void {
+	$GLOBALS['wp_rewrite']->set_permalink_structure( '/%postname%/' );
+	foreach ( array( PostTypes::TRAINING, PostTypes::EVENT, PostTypes::TRAINER ) as $type ) {
+		unregister_post_type( $type );
+	}
+	PostTypes::register();
+	flush_rewrite_rules( false );
+	$training = ct_training( 'Praca z traumą adresową' );
+	$trainer  = it_post( PostTypes::TRAINER, 'publish', array(), 'Anna Adresowa' );
+	assert_same( home_url( '/szkolenia/praca-z-trauma-adresowa/' ), get_permalink( $training ) );
+	assert_same( home_url( '/prowadzacy/anna-adresowa/' ), get_permalink( $trainer ) );
+} );
+
+test( 'prowadzący: terminy wg efektywnego przypisania (lista własna terminu zastępuje listę szkolenia)', static function (): void {
+	$a        = it_post( PostTypes::TRAINER, 'publish', array(), 'Prowadzący A' );
+	$b        = it_post( PostTypes::TRAINER, 'publish', array(), 'Prowadzący B' );
+	$training = ct_training( 'Szkolenie z zastępstwem' );
+	TrainerRelations::setForTraining( $training, array( array( 'trainer_id' => $a, 'role_label' => '' ) ) );
+	list( $inherited ) = vw_event( array( 'sessions' => array( array( 'starts_local' => '2037-05-10T09:00', 'ends_local' => '2037-05-10T16:00' ) ) ), $training );
+	list( $overridden ) = vw_event( array( 'sessions' => array( array( 'starts_local' => '2037-06-10T09:00', 'ends_local' => '2037-06-10T16:00' ) ) ), $training );
+	TrainerRelations::setForEvent( $overridden, array( array( 'trainer_id' => $b, 'role_label' => '' ) ) );
+
+	assert_same( array( $inherited ), TrainerData::upcomingEventIds( $a ), 'A prowadzi tylko termin dziedziczący' );
+	assert_same( array( $overridden ), TrainerData::upcomingEventIds( $b ), 'B prowadzi tylko termin z listą własną' );
+} );
+
+test( 'katalog §7.3: cena „od” pomija terminy, których nie da się kupić', static function (): void {
+	$training = ct_training( 'Szkolenie z ceną od' );
+	list( $cheap, $cheapProduct ) = vw_event( array( 'price' => '500', 'sessions' => array( array( 'starts_local' => '2037-05-10T09:00', 'ends_local' => '2037-05-10T16:00' ) ) ), $training );
+	vw_event( array( 'price' => '700', 'sessions' => array( array( 'starts_local' => '2037-06-10T09:00', 'ends_local' => '2037-06-10T16:00' ) ) ), $training );
+	assert_true( false !== strpos( TrainingData::load( $training )['price_from'], '500' ), 'obie dostępne: od 500' );
+
+	update_post_meta( $cheapProduct, '_stock', 0 ); // wyprzedany
+	clean_post_cache( $cheapProduct );
+	$t = TrainingData::load( $training );
+	assert_same( 2, count( $t['events'] ), 'wyprzedany termin zostaje na liście dat' );
+	assert_same( '', $t['price_from'], 'jedna kupowalna cena: bez „od”' );
+} );

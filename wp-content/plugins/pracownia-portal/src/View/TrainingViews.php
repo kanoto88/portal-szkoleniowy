@@ -1,0 +1,214 @@
+<?php
+/**
+ * HTML stron szkolenia, katalogu i prowadzących. Punkt 3 §7, §9, §11.
+ * Cała treść pochodząca z bazy przechodzi przez escapowanie; opisy długie przez wp_kses_post.
+ */
+
+declare(strict_types=1);
+
+namespace Pracownia\Portal\View;
+
+use Pracownia\Portal\Domain\PolishDate;
+
+final class TrainingViews {
+
+	/** Nagłówek strony szkolenia: tytuł, streszczenie, format. @param array<string,mixed> $t */
+	public static function summary( array $t ): string {
+		$h  = '<header class="psz-training-summary">';
+		$h .= '<p class="psz-tag">' . esc_html( $t['is_course'] ? 'Kurs online' : 'Szkolenie' ) . '</p>';
+		$h .= '<h1 class="psz-event-title">' . esc_html( (string) $t['title'] ) . '</h1>';
+		if ( '' !== $t['summary'] ) {
+			$h .= '<p class="psz-lead">' . esc_html( (string) $t['summary'] ) . '</p>';
+		}
+		$facts = array();
+		if ( '' !== $t['kind_label'] ) {
+			$facts[] = (string) $t['kind_label'];
+		}
+		foreach ( (array) $t['formats'] as $f ) {
+			$facts[] = (string) $f;
+		}
+		if ( $t['is_course'] && '' !== $t['access_label'] ) {
+			$facts[] = 'Dostęp: ' . $t['access_label'];
+		}
+		if ( array() !== $facts ) {
+			$h .= '<p class="psz-facts">' . esc_html( implode( ' · ', $facts ) ) . '</p>';
+		}
+		$h .= '<p><a class="psz-btn psz-btn--red" href="#oferta">' . esc_html( $t['is_course'] ? 'Kup dostęp' : 'Zobacz terminy' ) . '</a></p>';
+		return $h . '</header>';
+	}
+
+	/** Grupa docelowa i wymagania, cele, program. @param array<string,mixed> $t */
+	public static function body( array $t ): string {
+		$h = '';
+		foreach ( array( 'goals' => 'Czego się nauczysz', 'requirements' => 'Wymagania', 'program' => 'Program' ) as $key => $heading ) {
+			if ( '' !== $t[ $key ] ) {
+				$h .= '<section class="psz-section"><h2>' . esc_html( $heading ) . '</h2>' . wp_kses_post( wpautop( (string) $t[ $key ] ) ) . '</section>';
+			}
+		}
+		return $h;
+	}
+
+	/** Terminy albo panel zakupu kursu. @param array<string,mixed> $t */
+	public static function offer( array $t ): string {
+		return $t['is_course'] ? self::coursePanel( $t ) : self::events( $t );
+	}
+
+	/** @param array<string,mixed> $t */
+	private static function events( array $t ): string {
+		$h = '<section class="psz-section" id="oferta"><h2>Terminy</h2>';
+		if ( array() === $t['events'] ) {
+			$h .= '<p class="psz-empty">Brak zaplanowanych terminów.</p>'
+				. '<p><a class="psz-link" href="' . esc_url( home_url( '/szkolenia/' ) ) . '">← Wróć do katalogu</a> · '
+				. '<a class="psz-link" href="' . esc_url( home_url( '/kontakt/' ) ) . '">Napisz do nas</a></p>';
+		} else {
+			$h .= EventViews::cards( $t['events'] );
+		}
+		return $h . '</section>';
+	}
+
+	/** @param array<string,mixed> $t */
+	private static function coursePanel( array $t ): string {
+		$h = '<section class="psz-section psz-course-panel" id="oferta"><h2>Dostęp do kursu</h2>';
+		if ( '' !== $t['price_html'] ) {
+			$h .= '<p class="psz-price">' . wp_kses_post( (string) $t['price_html'] ) . ' <span class="psz-price__note">brutto · jednorazowa opłata</span></p>';
+		}
+		$h .= '<ul class="psz-course-facts">';
+		if ( '' !== $t['access_label'] ) {
+			$h .= '<li><strong>Czas dostępu:</strong> ' . esc_html( (string) $t['access_label'] ) . ( 'bezterminowo' === $t['access_label'] ? '' : ', liczony od potwierdzenia płatności' ) . '</li>';
+		}
+		$h .= '<li>Kurs nie śledzi postępu i nie wystawia certyfikatu.</li></ul>';
+		if ( $t['can_buy'] ) {
+			$h .= '<p><a class="psz-btn psz-btn--red" href="' . esc_url( (string) $t['buy_url'] ) . '">Kup dostęp</a></p>';
+		} else {
+			$h .= '<p class="psz-unavailable">Zakup tego kursu jest chwilowo niedostępny.</p>';
+		}
+		return $h . '</section>';
+	}
+
+	/**
+	 * Karta szkolenia w katalogu (§7.3): bez dokładnej liczby miejsc.
+	 *
+	 * @param list<array<string,mixed>> $trainings
+	 */
+	public static function cards( array $trainings ): string {
+		if ( array() === $trainings ) {
+			return '<p class="psz-empty">Nie znaleziono szkoleń. Zmień wyszukiwanie lub <a href="' . esc_url( home_url( '/szkolenia/' ) ) . '">wyczyść filtry</a>.</p>';
+		}
+		$h = '<ul class="psz-training-list">';
+		foreach ( $trainings as $t ) {
+			$h .= '<li class="psz-training-card"><a class="psz-training-card__link" href="' . esc_url( (string) $t['url'] ) . '">';
+			if ( '' !== $t['photo'] ) {
+				$h .= '<img class="psz-training-card__photo" src="' . esc_url( (string) $t['photo'] ) . '" alt="" loading="lazy">';
+			}
+			$h .= '<span class="psz-training-card__body"><span class="psz-tag">' . esc_html( $t['is_course'] ? 'Kurs online' : ( implode( ' · ', (array) $t['formats'] ) ?: 'Szkolenie' ) ) . '</span>';
+			$h .= '<span class="psz-training-card__title">' . esc_html( (string) $t['title'] ) . '</span>';
+			if ( '' !== $t['summary'] ) {
+				$h .= '<span class="psz-training-card__summary">' . esc_html( (string) $t['summary'] ) . '</span>';
+			}
+			if ( array() !== $t['trainers'] ) {
+				$h .= '<span class="psz-training-card__meta">Prowadzi: ' . esc_html( implode( ', ', array_column( $t['trainers'], 'name' ) ) ) . '</span>';
+			}
+			$h .= '<span class="psz-training-card__meta">' . esc_html( self::availability( $t ) ) . '</span></span>';
+			$price = $t['is_course'] ? $t['price_html'] : ( '' !== $t['price_from'] ? $t['price_from'] : '' );
+			$h    .= '<span class="psz-training-card__side">'
+				. ( '' !== $price ? '<span class="psz-event-card__price">' . ( $t['is_course'] || '' === $t['price_from'] ? '' : 'od ' ) . wp_kses_post( (string) $price ) . '</span>' : '' )
+				. '<span class="psz-btn psz-btn--ghost">' . esc_html( $t['is_course'] ? 'Zobacz kurs' : 'Zobacz szkolenie' ) . '</span></span>';
+			$h .= '</a></li>';
+		}
+		return $h . '</ul>';
+	}
+
+	/** @param array<string,mixed> $t */
+	private static function availability( array $t ): string {
+		if ( $t['is_course'] ) {
+			return 'Dostęp po zakupie' . ( '' !== $t['access_label'] ? ' · ' . $t['access_label'] : '' );
+		}
+		$e = $t['next_event'];
+		if ( null === $e || '' === $e['range'] ) {
+			return 'Brak zaplanowanych terminów';
+		}
+		return 'Najbliższy termin: ' . $e['range'] . ' · ' . ( $e['is_online'] ? 'Online' : (string) ( $e['location']['city'] ?? '' ) );
+	}
+
+	/** Formularz wyszukiwania i filtra modelu (GET, bez JS). */
+	public static function filters( string $q, string $model, int $total ): string {
+		$h  = '<form class="psz-filters" method="get" action="' . esc_url( home_url( '/szkolenia/' ) ) . '" role="search">';
+		$h .= '<label>Szukaj <input type="search" name="szukaj" value="' . esc_attr( $q ) . '"></label> ';
+		$h .= '<label>Rodzaj <select name="rodzaj"><option value="">Wszystkie</option>'
+			. '<option value="scheduled"' . selected( $model, 'scheduled', false ) . '>Szkolenia z terminami</option>'
+			. '<option value="self_paced"' . selected( $model, 'self_paced', false ) . '>Kursy online</option></select></label> ';
+		$h .= '<button class="psz-btn" type="submit">Pokaż</button>';
+		$h .= '</form><p class="psz-results" aria-live="polite">' . esc_html( self::count( $total ) ) . '</p>';
+		if ( '' !== $q || '' !== $model ) {
+			$h .= '<p><a class="psz-link" href="' . esc_url( home_url( '/szkolenia/' ) ) . '">Wyczyść filtry</a></p>';
+		}
+		return $h;
+	}
+
+	private static function count( int $n ): string {
+		if ( 1 === $n ) {
+			return '1 wynik';
+		}
+		return $n . ( $n % 10 >= 2 && $n % 10 <= 4 && ( $n % 100 < 12 || $n % 100 > 14 ) ? ' wyniki' : ' wyników' );
+	}
+
+	/** Lista prowadzących (siatka). @param list<array<string,mixed>> $trainers */
+	public static function trainerGrid( array $trainers ): string {
+		if ( array() === $trainers ) {
+			return '<p class="psz-empty">Brak opublikowanych prowadzących.</p>';
+		}
+		$h = '<ul class="psz-trainer-list psz-trainer-list--grid">';
+		foreach ( $trainers as $t ) {
+			$h .= '<li class="psz-trainer"><a href="' . esc_url( (string) $t['url'] ) . '" class="psz-trainer__link">';
+			$h .= '' !== $t['photo']
+				? '<img class="psz-trainer__photo" src="' . esc_url( (string) $t['photo'] ) . '" alt="" loading="lazy">'
+				: '<span class="psz-trainer__initials" aria-hidden="true">' . esc_html( self::initials( (string) $t['name'] ) ) . '</span>';
+			$h .= '<span class="psz-trainer__name">' . esc_html( (string) $t['name'] ) . '</span>';
+			$h .= array() !== $t['roles'] ? '<span class="psz-trainer__role">' . esc_html( implode( ', ', $t['roles'] ) ) . '</span>' : '';
+			$h .= '</a></li>';
+		}
+		return $h . '</ul>';
+	}
+
+	/** Profil prowadzącego (§11): zdjęcie, imię, biografia. @param array<string,mixed> $t */
+	public static function trainerProfile( array $t ): string {
+		$h  = '<header class="psz-trainer-profile">';
+		$h .= '' !== $t['photo']
+			? '<img class="psz-trainer-profile__photo" src="' . esc_url( (string) $t['photo'] ) . '" alt="' . esc_attr( (string) $t['name'] ) . '">'
+			: '<span class="psz-trainer__initials psz-trainer-profile__photo" aria-hidden="true">' . esc_html( self::initials( (string) $t['name'] ) ) . '</span>';
+		$h .= '<div><h1 class="psz-event-title">' . esc_html( (string) $t['name'] ) . '</h1>';
+		if ( array() !== $t['roles'] ) {
+			$h .= '<p class="psz-lead">' . esc_html( implode( ', ', $t['roles'] ) ) . '</p>';
+		}
+		$h .= '</div></header>';
+		if ( '' !== trim( (string) $t['bio'] ) ) {
+			$h .= '<section class="psz-section"><h2>O prowadzącym</h2>' . wp_kses_post( wpautop( (string) $t['bio'] ) ) . '</section>';
+		}
+		return $h;
+	}
+
+	/** @param list<array<string,mixed>> $trainings */
+	public static function trainerTrainings( array $trainings ): string {
+		if ( array() === $trainings ) {
+			return '';
+		}
+		return '<section class="psz-section"><h2>Prowadzone szkolenia</h2>' . self::cards( $trainings ) . '</section>';
+	}
+
+	/** @param list<array<string,mixed>> $events */
+	public static function trainerEvents( array $events ): string {
+		if ( array() === $events ) {
+			return '';
+		}
+		return '<section class="psz-section"><h2>Najbliższe terminy</h2>' . EventViews::cards( $events ) . '</section>';
+	}
+
+	private static function initials( string $name ): string {
+		$parts = preg_split( '/\s+/u', trim( $name ) ) ?: array();
+		$out   = '';
+		foreach ( array_slice( $parts, 0, 2 ) as $p ) {
+			$out .= mb_strtoupper( mb_substr( $p, 0, 1 ) );
+		}
+		return $out;
+	}
+}
