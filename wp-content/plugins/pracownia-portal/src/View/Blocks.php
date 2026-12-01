@@ -135,6 +135,27 @@ final class Blocks {
 		);
 
 		register_block_type(
+			'pracownia/hero-slider',
+			array(
+				'api_version'     => 3,
+				'attributes'      => array( 'limit' => array( 'type' => 'integer', 'default' => 4 ) ),
+				'render_callback' => static function ( array $attrs ): string {
+					$items = array();
+					foreach ( TrainingQuery::hero( (int) ( $attrs['limit'] ?? 4 ) ) as $id ) {
+						$t = TrainingData::load( $id );
+						if ( null !== $t ) {
+							$items[] = $t;
+						}
+					}
+					if ( count( $items ) > 1 ) {
+						wp_enqueue_script( 'pracownia-hero', plugins_url( 'assets/hero.js', PRACOWNIA_PORTAL_FILE ), array(), PRACOWNIA_PORTAL_VERSION, true );
+					}
+					return HeroViews::slider( $items );
+				},
+			)
+		);
+
+		register_block_type(
 			'pracownia/events-browser',
 			array(
 				'api_version'     => 3,

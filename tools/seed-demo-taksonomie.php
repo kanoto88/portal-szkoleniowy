@@ -32,3 +32,21 @@ foreach ( $map as $title => $terms ) {
 	++$done;
 }
 echo "Taksonomie przypisane: {$done} szkoleń.\n";
+
+// Hero strony głównej: cztery pozycje w stałej kolejności (żywe, online, kurs).
+$hero = array(
+	'Regulacja emocji w pracy z dziećmi i młodzieżą',
+	'Bliskość i dialog w parze: jak dbać o relację?',
+	'Wprowadzenie do pracy z traumą',
+	'Podstawy superwizji',
+);
+$n = 0;
+foreach ( $hero as $i => $title ) {
+	$posts = get_posts( array( 'post_type' => 'psz_training', 'post_status' => 'publish', 'title' => $title, 'numberposts' => 1, 'fields' => 'ids' ) );
+	if ( array() !== $posts ) {
+		update_post_meta( (int) $posts[0], '_psz_hero', '1' );
+		update_post_meta( (int) $posts[0], '_psz_hero_order', (string) ( $i + 1 ) );
+		++$n;
+	}
+}
+echo "Hero: {$n} pozycji.\n";

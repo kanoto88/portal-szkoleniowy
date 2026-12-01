@@ -96,4 +96,30 @@ final class TrainingQuery {
 		);
 		return array_map( 'intval', $ids );
 	}
+
+	/**
+	 * Szkolenia wskazane do hero (opublikowane, z flagą), wg kolejności z pola, potem alfabetycznie.
+	 *
+	 * @return list<int>
+	 */
+	public static function hero( int $limit = 4 ): array {
+		$ids   = get_posts(
+			array(
+				'post_type'        => PostTypes::TRAINING,
+				'post_status'      => 'publish',
+				'fields'           => 'ids',
+				'numberposts'      => 100,
+				'meta_key'         => \Pracownia\Portal\Admin\HeroBox::META_FLAG, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value'       => '1', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+				'suppress_filters' => false,
+			)
+		);
+		$items = array();
+		foreach ( $ids as $id ) {
+			$order   = (int) get_post_meta( (int) $id, \Pracownia\Portal\Admin\HeroBox::META_ORDER, true );
+			$items[] = array( (int) $id, $order > 0 ? $order : 999, mb_strtolower( get_the_title( (int) $id ) ) );
+		}
+		usort( $items, static fn( array $a, array $b ): int => array( $a[1], $a[2], $a[0] ) <=> array( $b[1], $b[2], $b[0] ) );
+		return array_slice( array_column( $items, 0 ), 0, max( 1, min( \Pracownia\Portal\Admin\HeroBox::MAX_SLIDES, $limit ) ) );
+	}
 }
