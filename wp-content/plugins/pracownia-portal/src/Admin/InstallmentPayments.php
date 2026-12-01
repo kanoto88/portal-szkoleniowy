@@ -11,6 +11,7 @@ namespace Pracownia\Portal\Admin;
 
 use Pracownia\Portal\Domain\InstallmentSchedule;
 use Pracownia\Portal\Installments\PaymentPlanService;
+use Pracownia\Portal\Installments\PlanCancellation;
 use Pracownia\Portal\Installments\PaymentReceiptService;
 use Pracownia\Portal\Installments\PlanMailer;
 
@@ -19,12 +20,14 @@ final class InstallmentPayments {
 	private const SLUG     = 'psz-raty-wplaty';
 	private const REC      = 'psz_record_receipt';
 	private const REV      = 'psz_reverse_receipt';
+	private const CAN      = 'psz_cancel_plan';
 	private const STATUSES = array( 'reserved' => 'zarezerwowany', 'active' => 'aktywny', 'overdue' => 'zaległy', 'paid' => 'spłacony', 'cancelled' => 'anulowany' );
 
 	public static function register(): void {
 		add_action( 'admin_menu', array( self::class, 'menu' ) );
 		add_action( 'admin_post_' . self::REC, array( self::class, 'handleRecord' ) );
 		add_action( 'admin_post_' . self::REV, array( self::class, 'handleReverse' ) );
+		add_action( 'admin_post_' . self::CAN, array( self::class, 'handleCancel' ) );
 	}
 
 	public static function menu(): void {
@@ -87,6 +90,14 @@ final class InstallmentPayments {
 		self::back( $res['status'], isset( $res['fields'] ) ? implode( ',', $res['fields'] ) : '' );
 	}
 
+	public static function handleCancel(): void {
+		self::guard( self::CAN );
+		$id     = isset( $_POST['plan_id'] ) ? (int) $_POST['plan_id'] : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$reason = isset( $_POST['reason'] ) ? (string) wp_unslash( $_POST['reason'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$res    = PlanCancellation::cancel( $id, $reason, get_current_user_id() );
+		self::back( 'cancel_' . $res['status'], 'reason' );
+	}
+
 	private static function guard( string $action ): void {
 		if ( ! current_user_can( 'manage_woocommerce' ) && ! current_user_can( 'manage_options' ) ) {
 			wp_die( 'Brak uprawnień.', 403 );
@@ -101,6 +112,8 @@ final class InstallmentPayments {
 
 	private static function message( string $status, string $fields ): array {
 		$ok = array(
+			'cancel_' . PlanCancellation::CANCELLED => 'Plan anulowany, miejsce zwolnione.',
+			'cancel_' . PlanCancellation::REPLAY    => 'Ten plan jest już anulowany (bez zmian).',
 			PaymentReceiptService::RECORDED => 'Wpłata zaksięgowana.',
 			PaymentReceiptService::REPLAY   => 'Ta operacja jest już zaksięgowana (bez zmian).',
 			PaymentReceiptService::REVERSED => 'Wpływ odwrócony.',
@@ -109,6 +122,12 @@ final class InstallmentPayments {
 			return array( 'success', $ok[ $status ] );
 		}
 		$err = array(
+			'cancel_' . PlanCancellation::INVALID           => 'Podaj uzasadnienie anulowania (min. 5 znaków).',
+			'cancel_' . PlanCancellation::NO_PLAN           => 'Nie ma takiego planu.',
+			'cancel_' . PlanCancellation::NOT_CANCELLABLE   => 'Plan w pełni spłacony nie jest anulowany tą ścieżką.',
+			'cancel_' . PlanCancellation::SEAT_NOT_RELEASED => 'Nie udało się zwolnić miejsca; nic nie zmieniono. Spróbuj ponownie.',
+			'cancel_' . PlanCancellation::BUSY              => 'Plan jest właśnie przetwarzany. Spróbuj ponownie.',
+			'cancel_' . PlanCancellation::FAILED            => 'Nie udało się anulować planu. Spróbuj ponownie.',
 			PaymentReceiptService::INVALID            => 'Sprawdź pola: ' . $fields . '.',
 			PaymentReceiptService::NO_PLAN            => 'Nie ma takiego planu.',
 			PaymentReceiptService::PLAN_CANCELLED     => 'Plan jest anulowany — wpłaty nie księgujemy (sprawa zwrotu poza tym ekranem).',
@@ -160,6 +179,9 @@ final class InstallmentPayments {
 				echo '<tr><td>' . (int) $i['n'] . '</td><td>' . esc_html( PaymentPlanService::transferTitle( $pid, (int) $i['n'] ) ) . '</td><td>' . esc_html( 1 === (int) $i['n'] ? 'do ' . wp_date( 'Y-m-d', (int) strtotime( (string) $p['first_payment_due_at'] . ' UTC' ) ) : (string) $i['due_date'] ) . '</td><td>' . esc_html( PlanMailer::money( (int) $i['amount_minor'], $cur ) ) . '</td><td>' . esc_html( PlanMailer::money( (int) $i['paid'], $cur ) ) . '</td><td>' . esc_html( (string) $i['status'] ) . '</td></tr>';
 			}
 			echo '</tbody></table>';
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin:8px 0 16px"><input type="hidden" name="action" value="' . esc_attr( self::CAN ) . '"><input type="hidden" name="plan_id" value="' . $pid . '">';
+			wp_nonce_field( self::CAN, '_wpnonce', false );
+			echo '<input name="reason" placeholder="Powód anulowania (min. 5 znaków)" required minlength="5" maxlength="500" class="regular-text"> <button class="button" onclick="return confirm(\'Anulować plan i zwolnić miejsce?\');">Anuluj plan</button></form>';
 		}
 
 		$per    = 50;

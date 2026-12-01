@@ -116,6 +116,46 @@ final class PlanMailer {
 		return wp_mail( $to, 'Raty: brak pierwszej wpłaty (plan ' . $planId . ')', $text );
 	}
 
+	/** Wiadomość do płatnika (i uczestnika, jeśli to inna osoba) o anulowaniu planu. */
+	public static function sendCancellation( int $planId, string $eventTitle, int $paidMinor ): bool {
+		$plan = PaymentPlanService::load( $planId );
+		if ( null === $plan || ! is_array( $plan['registration'] ) || ! is_array( $plan['payer'] ) ) {
+			return false;
+		}
+		$text = sprintf(
+			"Plan ratalny na szkolenie „%s” (plan %d) został anulowany, a miejsce zwolnione.\n%s\nW razie pytań odpowiedz na tę wiadomość.\n\nPracownia Rozwoju",
+			$eventTitle,
+			$planId,
+			$paidMinor > 0 ? sprintf( "Zaksięgowane wpłaty (%s) zostaną rozliczone przez nasz dział finansów; skontaktujemy się w sprawie zwrotu.\n", self::money( $paidMinor, (string) $plan['currency'] ) ) : "Nie zaksięgowano żadnych wpłat.\n"
+		);
+		$payer = (string) $plan['payer']['email'];
+		$ok    = wp_mail( $payer, 'Anulowano plan ratalny (plan ' . $planId . ')', $text );
+		$part  = (string) $plan['registration']['participant_email'];
+		if ( strtolower( $part ) !== strtolower( $payer ) ) {
+			wp_mail( $part, 'Anulowano plan ratalny (plan ' . $planId . ')', $text );
+		}
+		return $ok;
+	}
+
+	/** Zadanie dla Finansów: anulowany plan ma zaksięgowane wpłaty do zwrotu (zwrot wykonuje człowiek). */
+	public static function sendRefundDue( int $planId, string $eventTitle, int $paidMinor, string $to ): bool {
+		$plan = PaymentPlanService::load( $planId );
+		if ( null === $plan || ! is_array( $plan['registration'] ) ) {
+			return false;
+		}
+		$r    = $plan['registration'];
+		$text = sprintf(
+			"Anulowano plan ratalny z zaksięgowanymi wpłatami.\n\nSzkolenie: %s\nUczestnik: %s %s <%s>\nPlan: %d\nDo rozliczenia: %s\n\nZwrot wykonaj ręcznie; system go nie zleca.",
+			$eventTitle,
+			$r['participant_first_name'],
+			$r['participant_last_name'],
+			$r['participant_email'],
+			$planId,
+			self::money( $paidMinor, (string) $plan['currency'] )
+		);
+		return wp_mail( $to, 'Raty: zwrot po anulowaniu planu ' . $planId, $text );
+	}
+
 	/** @param array<string,mixed> $plan */
 	private static function scheduleText( array $plan ): string {
 		$cur = (string) $plan['currency'];
