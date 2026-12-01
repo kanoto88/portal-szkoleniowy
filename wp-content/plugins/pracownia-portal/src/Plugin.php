@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pracownia\Portal;
 
+use Pracownia\Portal\Admin\HeroBox;
 use Pracownia\Portal\Admin\Metaboxes;
 use Pracownia\Portal\Content\CatalogGuard;
 use Pracownia\Portal\Content\ContentGuard;
@@ -30,6 +31,7 @@ final class Plugin {
 		PurchaseGuard::register();
 		if ( is_admin() ) {
 			Metaboxes::register();
+			HeroBox::register();
 		}
 		// Kolejne moduły domenowe rejestrujemy tutaj, każdy w osobnym kroku.
 	}
