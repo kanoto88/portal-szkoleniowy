@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       tryb:
-        description: 'sprawdz = tylko połączenie i odczyt (bez zmian); wdroz = wyślij wtyczkę i motyw'
+        description: 'sprawdz = tylko połączenie i odczyt (bez zmian); wdroz = wyślij wtyczkę i motyw; dane-przykladowe = utwórz przykładowe szkolenia, terminy i kursy'
         type: choice
-        options: [sprawdz, wdroz]
+        options: [sprawdz, wdroz, dane-przykladowe]
         default: sprawdz
       aktywuj:
         description: 'Po wdrożeniu aktywuj wtyczkę i motyw (wymaga WP-CLI na serwerze)'
@@ -72,3 +72,10 @@ jobs:
         if: inputs.tryb == 'wdroz' && inputs.aktywuj
         run: |
           $SSH_CMD 'cd "'"$WP_PATH"'" && wp plugin activate pracownia-portal && wp theme activate pracownia-rozwoju && wp plugin list --status=active && wp core version'
+
+      - name: Dane przykładowe i adresy
+        if: inputs.tryb == 'dane-przykladowe'
+        run: |
+          rsync -z -e "sshpass -e ssh -p $SSH_PORT -o StrictHostKeyChecking=yes -o PubkeyAuthentication=no" \
+            tools/seed-demo.php "$SSH_USER@$SSH_HOST:tmp/psz-seed-demo.php"
+          $SSH_CMD 'cd "'"$WP_PATH"'" && wp rewrite structure "/%postname%/" --hard && wp eval-file "$HOME/tmp/psz-seed-demo.php"; rc=$?; rm -f "$HOME/tmp/psz-seed-demo.php"; cd "'"$WP_PATH"'" && wp rewrite flush --hard; exit $rc'

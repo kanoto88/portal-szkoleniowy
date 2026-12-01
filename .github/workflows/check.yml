@@ -73,3 +73,8 @@ jobs:
           for i in $(seq 1 30); do curl -fsS -o /dev/null http://127.0.0.1:8080/ && break; sleep 1; done
           bash "$GITHUB_WORKSPACE/wp-content/plugins/pracownia-portal/tests/integration/http-smoke.sh" http://127.0.0.1:8080 || { tail -50 /tmp/wp-server.log; exit 1; }
 
+      - name: Dane przykładowe (skrypt tools/seed-demo.php)
+        run: |
+          wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo.php" --path="$WP_DIR" | tee /tmp/seed.log
+          grep -q "Dane przykładowe utworzone" /tmp/seed.log
+          curl -fsS http://127.0.0.1:8080/terminy/ | grep -q "Regulacja emocji w pracy z dziećmi"
