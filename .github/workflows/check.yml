@@ -77,6 +77,11 @@ jobs:
         run: |
           wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo.php" --path="$WP_DIR" | tee /tmp/seed.log
           grep -q "Dane przykładowe utworzone" /tmp/seed.log
+          wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo-taksonomie.php" --path="$WP_DIR" | tee /tmp/seed-tax.log
+          grep -q "Taksonomie przypisane: 6" /tmp/seed-tax.log
+          curl -fsS "http://127.0.0.1:8080/szkolenia/?temat=emocje" | grep -q "Regulacja emocji"
+          curl -fsS "http://127.0.0.1:8080/szkolenia/?miasto=Krak%C3%B3w" | grep -q "Regulacja emocji"
+          curl -fsS "http://127.0.0.1:8080/terminy/kalendarz/?miesiac=2027-03" | grep -q "psz-calendar"
           curl -fsS http://127.0.0.1:8080/terminy/ | grep -q "Regulacja emocji w pracy z dziećmi"
           curl -fsS http://127.0.0.1:8080/terminy/ | grep -q "Ostatnie miejsca"
           curl -fsS http://127.0.0.1:8080/terminy/ | grep -q "Brak miejsc"

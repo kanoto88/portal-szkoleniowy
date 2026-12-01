@@ -136,3 +136,27 @@ a { color: inherit; }
 .psz-lead { font-size: 18px; max-width: 60ch; }
 .psz-unavailable { padding: 12px 16px; border: 1px solid var(--psz-line); background: var(--psz-beige); }
 .psz-btn--ghost { display: inline-block; padding: 10px 16px; border: 1px solid var(--psz-black); background: transparent; color: var(--psz-black); font-weight: 600; font-size: 14px; }
+
+/* ---------- Kalendarz i filtry terminów ---------- */
+.psz-view-tabs { display: flex; gap: 0; margin: 16px 0; }
+.psz-view-tabs a { padding: 10px 20px; border: 1px solid var(--psz-black); text-decoration: none; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+.psz-view-tabs a + a { border-left: 0; }
+.psz-view-tabs a.is-active { background: var(--psz-black); color: #fff; }
+.psz-chips { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.psz-chips a { display: inline-block; padding: 6px 12px; border: 1px solid var(--psz-black); text-decoration: none; font-size: 14px; }
+.psz-calendar__nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 16px 0; }
+.psz-calendar__nav h2 { margin: 0; font-size: 28px; text-transform: capitalize; }
+.psz-calendar__grid { width: 100%; border-collapse: collapse; table-layout: fixed; display: none; }
+.psz-calendar__grid th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; padding: 8px; border-bottom: 3px solid var(--psz-black); }
+.psz-calendar__grid td { vertical-align: top; height: 96px; padding: 6px 8px; border: 1px solid var(--psz-line); }
+.psz-calendar__grid td.has-events { background: var(--psz-beige); }
+.psz-calendar__grid td.is-empty { background: transparent; border-color: transparent; }
+.psz-calendar__day { display: block; font-size: 12px; color: var(--psz-grey-2); }
+.psz-calendar__event { display: block; font-size: 13px; line-height: 1.25; margin-top: 4px; font-weight: 600; }
+.psz-calendar__list { list-style: none; margin: 0; padding: 0; border-top: 3px solid var(--psz-black); }
+.psz-calendar__list li { border-bottom: 1px solid var(--psz-line); }
+.psz-calendar__list a { display: grid; grid-template-columns: 170px 1fr auto; gap: 12px; padding: 14px 0; text-decoration: none; }
+.psz-calendar__when { color: var(--psz-grey-2); }
+.psz-calendar__what { font-family: var(--psz-serif); font-size: 18px; }
+@media (min-width: 721px) { .psz-calendar__grid { display: table; } }
+@media (max-width: 720px) { .psz-calendar__list a { grid-template-columns: 1fr; gap: 2px; } }

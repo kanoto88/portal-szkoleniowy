@@ -15,6 +15,10 @@ final class Blocks {
 	public static function register(): void {
 		add_action( 'init', array( self::class, 'register_blocks' ) );
 		add_action( 'init', array( self::class, 'register_catalog_blocks' ) );
+		add_filter( 'query_vars', static function ( array $vars ): array {
+			$vars[] = 'psz_view';
+			return $vars;
+		} );
 		add_action( 'template_redirect', array( self::class, 'no_cache_on_event' ) );
 	}
 
@@ -64,14 +68,7 @@ final class Blocks {
 							$events[] = $e;
 						}
 					}
-					$nav = '';
-					if ( ! empty( $attrs['paged'] ) && ( $page > 1 || $more ) ) {
-						$base = remove_query_arg( 'strona' );
-						$nav  = '<nav class="psz-pagination" aria-label="Strony listy terminów">'
-							. ( $page > 1 ? '<a rel="prev" href="' . esc_url( 2 === $page ? $base : add_query_arg( 'strona', $page - 1, $base ) ) . '">← Wcześniejsze terminy</a>' : '' )
-							. ( $more ? '<a rel="next" href="' . esc_url( add_query_arg( 'strona', $page + 1, $base ) ) . '">Późniejsze terminy →</a>' : '' )
-							. '</nav>';
-					}
+					$nav = ! empty( $attrs['paged'] ) ? self::pagination( $page, $more, 'Strony listy terminów', 'Wcześniejsze terminy', 'Późniejsze terminy' ) : '';
 					return '<div class="psz-event-list-wrap">' . EventViews::cards( $events ) . $nav . '</div>';
 				},
 			)
@@ -138,6 +135,14 @@ final class Blocks {
 		);
 
 		register_block_type(
+			'pracownia/events-browser',
+			array(
+				'api_version'     => 3,
+				'render_callback' => static fn(): string => self::render_events_browser(),
+			)
+		);
+
+		register_block_type(
 			'pracownia/training-list',
 			array(
 				'api_version'     => 3,
@@ -149,30 +154,115 @@ final class Blocks {
 				'render_callback' => static function ( array $attrs ): string {
 					$paged = ! empty( $attrs['paged'] );
 					$limit = max( 1, min( 50, (int) ( $attrs['limit'] ?? 12 ) ) );
-					$q     = '';
-					$model = in_array( (string) ( $attrs['model'] ?? '' ), TrainingQuery::MODELS, true ) ? (string) $attrs['model'] : '';
-					$page  = 1;
+					$q       = '';
+					$model   = in_array( (string) ( $attrs['model'] ?? '' ), TrainingQuery::MODELS, true ) ? (string) $attrs['model'] : '';
+					$page    = 1;
+					$filters = array();
+					$options = array();
+					$cities  = array();
 					if ( $paged ) { // phpcs:disable WordPress.Security.NonceVerification.Recommended
 						$q     = isset( $_GET['szukaj'] ) && is_scalar( $_GET['szukaj'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['szukaj'] ) ) : '';
 						$rodz  = isset( $_GET['rodzaj'] ) && is_scalar( $_GET['rodzaj'] ) ? sanitize_key( (string) $_GET['rodzaj'] ) : '';
 						$model = in_array( $rodz, TrainingQuery::MODELS, true ) ? $rodz : $model;
 						$page  = isset( $_GET['strona'] ) ? max( 1, (int) $_GET['strona'] ) : 1;
+						$options = TrainingQuery::filterOptions();
+						$cities  = EventQuery::cities();
+						foreach ( array_keys( TrainingQuery::TAXONOMIES ) as $param ) {
+							$slug = isset( $_GET[ $param ] ) && is_scalar( $_GET[ $param ] ) ? sanitize_title( (string) $_GET[ $param ] ) : '';
+							// Przyjmujemy tylko istniejące terminy, żeby nie budować zapytań z dowolnych wartości.
+							foreach ( $options[ $param ] ?? array() as $o ) {
+								if ( $o['slug'] === $slug ) {
+									$filters[ $param ] = $slug;
+								}
+							}
+						}
+						$city = isset( $_GET['miasto'] ) && is_scalar( $_GET['miasto'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['miasto'] ) ) : '';
+						if ( in_array( $city, $cities, true ) ) {
+							$filters['miasto'] = $city;
+						}
 					} // phpcs:enable
-					$res   = TrainingQuery::search( $q, $model, $page, $limit );
+					$res   = TrainingQuery::search( $q, $model, $page, $limit, $filters );
 					$items = self::trainings( $res['ids'] );
-					$html  = $paged ? TrainingViews::filters( $q, $model, $res['total'] ) : '';
+					$html  = $paged ? TrainingViews::filters( $q, $model, $res['total'], $filters, $options, $cities ) : '';
 					$html .= TrainingViews::cards( $items );
-					if ( $paged && ( $res['total'] > $page * $limit || $page > 1 ) ) {
-						$base  = remove_query_arg( 'strona' );
-						$html .= '<nav class="psz-pagination" aria-label="Strony katalogu">'
-							. ( $page > 1 ? '<a rel="prev" href="' . esc_url( 2 === $page ? $base : add_query_arg( 'strona', $page - 1, $base ) ) . '">← Poprzednie</a>' : '' )
-							. ( $res['total'] > $page * $limit ? '<a rel="next" href="' . esc_url( add_query_arg( 'strona', $page + 1, $base ) ) . '">Następne →</a>' : '' )
-							. '</nav>';
+					if ( $paged ) {
+						$html .= self::pagination( $page, $res['total'] > $page * $limit, 'Strony katalogu', 'Poprzednie', 'Następne' );
 					}
 					return '<div class="psz-training-list-wrap">' . $html . '</div>';
 				},
 			)
 		);
+	}
+
+	/** Filtry listy/kalendarza terminów z adresu (tylko znane klucze i wartości). @return array<string,string> */
+	private static function eventFilters(): array {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		$city   = isset( $_GET['miasto'] ) && is_scalar( $_GET['miasto'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['miasto'] ) ) : '';
+		$format = isset( $_GET['format'] ) && is_scalar( $_GET['format'] ) ? sanitize_key( (string) $_GET['format'] ) : '';
+		// phpcs:enable
+		return array(
+			'miasto' => in_array( $city, EventQuery::cities(), true ) ? $city : '',
+			'format' => in_array( $format, EventQuery::FORMATS, true ) ? $format : '',
+		);
+	}
+
+	/** Przeglądarka terminów: przełącznik lista/kalendarz, filtry, lista z paginacją albo kalendarz miesiąca. */
+	public static function render_events_browser(): string {
+		$view    = 'calendar' === get_query_var( 'psz_view' ) ? 'calendar' : 'list';
+		$filters = self::eventFilters();
+		$qf      = array( 'city' => $filters['miasto'], 'format' => $filters['format'] );
+		$archive = (string) ( get_post_type_archive_link( PostTypes::EVENT ) ?: home_url( '/terminy/' ) );
+		$base    = 'calendar' === $view ? trailingslashit( $archive ) . 'kalendarz/' : $archive;
+		$cities  = EventQuery::cities();
+
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		$month = isset( $_GET['miesiac'] ) && is_scalar( $_GET['miesiac'] ) && 1 === preg_match( '/^\d{4}-(0[1-9]|1[0-2])$/', (string) $_GET['miesiac'] ) ? (string) $_GET['miesiac'] : '';
+		$page  = isset( $_GET['strona'] ) ? max( 1, (int) $_GET['strona'] ) : 1;
+		// phpcs:enable
+
+		$h = CalendarViews::tabs( $view, $filters );
+		if ( 'calendar' === $view ) {
+			$cur   = gmdate( 'Y-m' );
+			$max   = gmdate( 'Y-m', (int) strtotime( '+36 months' ) );
+			$month = '' === $month ? ( EventQuery::firstUpcomingMonth( $qf ) ?? $cur ) : $month;
+			$month = max( $cur, min( $max, $month ) );
+			$y     = (int) substr( $month, 0, 4 );
+			$m     = (int) substr( $month, 5, 2 );
+			$sess  = EventQuery::sessionsInMonth( $y, $m, $qf );
+			$data  = array();
+			foreach ( array_unique( array_column( $sess, 'event_id' ) ) as $id ) {
+				$e = EventData::load( (int) $id );
+				if ( null !== $e ) {
+					$data[ (int) $id ] = $e;
+				}
+			}
+			return '<div class="psz-events-browser">' . $h . CalendarViews::filters( $base, $filters, $cities, $month )
+				. CalendarViews::calendar( $y, $m, $sess, $data, $filters, $base ) . '</div>';
+		}
+
+		$limit = 20;
+		$ids   = EventQuery::upcoming( $limit + 1, 0, ( $page - 1 ) * $limit, 0, $qf );
+		$more  = count( $ids ) > $limit;
+		$cards = array();
+		foreach ( array_slice( $ids, 0, $limit ) as $id ) {
+			$e = EventData::load( $id );
+			if ( null !== $e ) {
+				$cards[] = $e;
+			}
+		}
+		return '<div class="psz-events-browser">' . $h . CalendarViews::filters( $base, $filters, $cities, null )
+			. EventViews::cards( $cards ) . self::pagination( $page, $more, 'Strony listy terminów', 'Wcześniejsze terminy', 'Późniejsze terminy' ) . '</div>';
+	}
+
+	private static function pagination( int $page, bool $more, string $label, string $prev, string $next ): string {
+		if ( $page <= 1 && ! $more ) {
+			return '';
+		}
+		$base = remove_query_arg( 'strona' );
+		return '<nav class="psz-pagination" aria-label="' . esc_attr( $label ) . '">'
+			. ( $page > 1 ? '<a rel="prev" href="' . esc_url( 2 === $page ? $base : add_query_arg( 'strona', $page - 1, $base ) ) . '">← ' . esc_html( $prev ) . '</a>' : '' )
+			. ( $more ? '<a rel="next" href="' . esc_url( add_query_arg( 'strona', $page + 1, $base ) ) . '">' . esc_html( $next ) . ' →</a>' : '' )
+			. '</nav>';
 	}
 
 	/** @param list<int> $ids @return list<array<string,mixed>> */

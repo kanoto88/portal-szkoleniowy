@@ -31,3 +31,14 @@ test( 'daty: niepoprawny czas rzuca wyjątek', static function (): void {
 	}
 	assert_true( $thrown );
 } );
+
+test( 'monthTitle: miesiąc w mianowniku i walidacja', static function (): void {
+	assert_same( 'marzec 2027', \Pracownia\Portal\Domain\PolishDate::monthTitle( 2027, 3 ) );
+	$threw = false;
+	try {
+		\Pracownia\Portal\Domain\PolishDate::monthTitle( 2027, 13 );
+	} catch ( \InvalidArgumentException $e ) {
+		$threw = true;
+	}
+	assert_true( $threw );
+} );
