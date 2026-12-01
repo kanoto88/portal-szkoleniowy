@@ -275,11 +275,15 @@ test( 'widoki §8.1: karta terminu pokazuje prowadzących (także odziedziczonyc
 } );
 
 test( 'motyw: linki względne uwzględniają podkatalog instalacji', static function (): void {
-	$filter = static function ( $url ) { return str_replace( 'http://localhost', 'http://localhost/portal', $url ); };
+	$base   = untrailingslashit( (string) get_option( 'home' ) );
+	$filter = static function ( $url ) use ( $base ) { return 0 === strpos( (string) $url, $base . '/portal' ) ? $url : $base . '/portal' . substr( (string) $url, strlen( $base ) ); };
 	add_filter( 'home_url', $filter, 10, 1 );
-	$out = apply_filters( 'render_block', '<a href="/terminy/">T</a><a href="//cdn.example/x">C</a><a href="/portal/szkolenia/">S</a>', array( 'blockName' => 'core/html', 'attrs' => array() ), new WP_Block( array( 'blockName' => 'core/html' ) ) );
-	remove_filter( 'home_url', $filter, 10 );
-	assert_true( false !== strpos( $out, 'href="http://localhost/portal/terminy/"' ), $out );
+	try {
+		$out = apply_filters( 'render_block', '<a href="/terminy/">T</a><a href="//cdn.example/x">C</a><a href="/portal/szkolenia/">S</a>', array( 'blockName' => 'core/html', 'attrs' => array() ), new WP_Block( array( 'blockName' => 'core/html' ) ) );
+	} finally {
+		remove_filter( 'home_url', $filter, 10 );
+	}
+	assert_true( false !== strpos( $out, 'href="' . $base . '/portal/terminy/"' ), $out . ' | home=' . $base . ' | filtered=' . $filter( $base ) );
 	assert_true( false !== strpos( $out, 'href="//cdn.example/x"' ) && false !== strpos( $out, 'href="/portal/szkolenia/"' ), 'protokolo-względne i już poprawne bez zmian' );
 } );
 

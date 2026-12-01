@@ -54,25 +54,33 @@ test( 'kalendarz: sesje miesiąca, filtry miasto i format, tylko nadchodzące i 
 } );
 
 test( 'kalendarz: render — siatka, lista tekstowa, nawigacja miesięcy i filtry w adresach', static function (): void {
-	$krk = cal_loc( 'Kraków' );
-	list( $event ) = vw_event( array( 'location_id' => (string) $krk, 'sessions' => cal_session( '2038-07-14' ) ) );
+	$krk   = cal_loc( 'Kraków' );
+	$month = gmdate( 'Y-m', (int) strtotime( '+10 months' ) ); // kalendarz obejmuje 36 miesięcy od dziś
+	$title = PolishDate::monthTitle( (int) substr( $month, 0, 4 ), (int) substr( $month, 5, 2 ) );
+	list( $event ) = vw_event( array( 'location_id' => (string) $krk, 'sessions' => cal_session( $month . '-14' ) ) );
 	set_query_var( 'psz_view', 'calendar' );
-	$_GET = array( 'miesiac' => '2038-07', 'miasto' => 'Kraków' );
-	$html = Blocks::render_events_browser();
-	$_GET = array();
-	set_query_var( 'psz_view', '' );
+	$_GET = array( 'miesiac' => $month, 'miasto' => 'Kraków' );
+	try {
+		$html = Blocks::render_events_browser();
+	} finally {
+		$_GET = array();
+		set_query_var( 'psz_view', '' );
+	}
 
-	foreach ( array( 'psz-calendar__grid', 'lipiec 2038', 'psz-calendar__list', 'Kraków', 'rel="prev"', 'rel="next"', 'aria-current="page"', 'Aktywne filtry', 'Usuń filtr: Miasto Kraków', 'kalendarz/' ) as $needle ) {
+	foreach ( array( 'psz-calendar__grid', $title, 'psz-calendar__list', 'Kraków', 'rel="prev"', 'rel="next"', 'aria-current="page"', 'Aktywne filtry', 'Usuń filtr: Miasto Kraków', 'kalendarz/' ) as $needle ) {
 		assert_true( false !== strpos( $html, $needle ), "brak „{$needle}”" );
 	}
 	assert_true( false !== strpos( $html, 'miasto=Krak' ), 'filtr zachowany w nawigacji' );
 	assert_true( false === strpos( $html, 'Brak terminów w tym miesiącu' ), 'miesiąc z terminem nie jest pusty' );
 
-	$_GET = array( 'miesiac' => '2038-09' );
+	$_GET = array( 'miesiac' => gmdate( 'Y-m', (int) strtotime( '+20 months' ) ) );
 	set_query_var( 'psz_view', 'calendar' );
-	$empty = Blocks::render_events_browser();
-	$_GET  = array();
-	set_query_var( 'psz_view', '' );
+	try {
+		$empty = Blocks::render_events_browser();
+	} finally {
+		$_GET = array();
+		set_query_var( 'psz_view', '' );
+	}
 	assert_true( false !== strpos( $empty, 'Brak terminów w tym miesiącu' ) );
 } );
 
@@ -106,34 +114,34 @@ test( 'terminy §8: lista z filtrami miasto/format', static function (): void {
 } );
 
 test( 'katalog §7.2: filtry temat/format/grupa/poziom i miasto, aktywne filtry usuwalne pojedynczo', static function (): void {
-	$training = ct_training( 'Szkolenie filtrowane unikatowe' );
-	$other    = ct_training( 'Szkolenie inne unikatowe' );
+	$training = ct_training( 'Szkolenie filtrowane kwarc' );
+	$other    = ct_training( 'Szkolenie inne kwarc' );
 	wp_set_object_terms( $training, array( 'Emocje filtr' ), 'psz_topic' );
 	wp_set_object_terms( $training, array( 'Nauczyciele filtr' ), 'psz_audience' );
 	wp_set_object_terms( $other, array( 'Trauma filtr' ), 'psz_topic' );
 	$slug = get_term_by( 'name', 'Emocje filtr', 'psz_topic' )->slug;
 
-	assert_same( array( $training ), TrainingQuery::search( 'unikatowe', '', 1, 12, array( 'temat' => $slug ) )['ids'] );
-	assert_same( 2, TrainingQuery::search( 'unikatowe' )['total'] );
-	assert_same( 0, TrainingQuery::search( 'unikatowe', '', 1, 12, array( 'grupa' => 'nie-ma-takiej' ) )['total'] );
+	assert_same( array( $training ), TrainingQuery::search( 'kwarc', '', 1, 12, array( 'temat' => $slug ) )['ids'] );
+	assert_same( 2, TrainingQuery::search( 'kwarc' )['total'] );
+	assert_same( 0, TrainingQuery::search( 'kwarc', '', 1, 12, array( 'grupa' => 'nie-ma-takiej' ) )['total'] );
 
 	$krk = cal_loc( 'Poznań' );
 	vw_event( array( 'location_id' => (string) $krk, 'sessions' => cal_session( '2038-09-01' ) ), $training );
-	assert_same( array( $training ), TrainingQuery::search( 'unikatowe', '', 1, 12, array( 'miasto' => 'Poznań' ) )['ids'] );
-	assert_same( 0, TrainingQuery::search( 'unikatowe', '', 1, 12, array( 'miasto' => 'Nieistniejące' ) )['total'] );
+	assert_same( array( $training ), TrainingQuery::search( 'kwarc', '', 1, 12, array( 'miasto' => 'Poznań' ) )['ids'] );
+	assert_same( 0, TrainingQuery::search( 'kwarc', '', 1, 12, array( 'miasto' => 'Nieistniejące' ) )['total'] );
 
-	$_GET = array( 'szukaj' => 'unikatowe', 'temat' => $slug, 'miasto' => 'Poznań' );
+	$_GET = array( 'szukaj' => 'kwarc', 'temat' => $slug, 'miasto' => 'Poznań' );
 	$html = do_blocks( '<!-- wp:pracownia/training-list {"paged":true} /-->' );
 	$_GET = array();
-	foreach ( array( 'Szkolenie filtrowane unikatowe', 'Aktywne filtry', 'Usuń filtr: Temat Emocje filtr', 'Usuń filtr: Miasto Poznań', 'Wyczyść wszystkie filtry', 'name="temat"', 'name="miasto"' ) as $needle ) {
+	foreach ( array( 'Szkolenie filtrowane kwarc', 'Aktywne filtry', 'Usuń filtr: Temat Emocje filtr', 'Usuń filtr: Miasto Poznań', 'Wyczyść wszystkie filtry', 'name="temat"', 'name="miasto"' ) as $needle ) {
 		assert_true( false !== strpos( $html, $needle ), "brak „{$needle}”" );
 	}
-	assert_true( false === strpos( $html, 'Szkolenie inne unikatowe' ), 'filtr zawęża wyniki' );
+	assert_true( false === strpos( $html, 'Szkolenie inne kwarc' ), 'filtr zawęża wyniki' );
 
-	$_GET = array( 'szukaj' => 'unikatowe', 'temat' => 'nieistniejacy-temat' );
+	$_GET = array( 'szukaj' => 'kwarc', 'temat' => 'nieistniejacy-temat' );
 	$ignored = do_blocks( '<!-- wp:pracownia/training-list {"paged":true} /-->' );
 	$_GET    = array();
-	assert_true( false !== strpos( $ignored, 'Szkolenie inne unikatowe' ), 'nieznany termin taksonomii jest ignorowany' );
+	assert_true( false !== strpos( $ignored, 'Szkolenie inne kwarc' ), 'nieznany termin taksonomii jest ignorowany' );
 } );
 
 test( 'daty: nazwa miesiąca w mianowniku', static function (): void {
