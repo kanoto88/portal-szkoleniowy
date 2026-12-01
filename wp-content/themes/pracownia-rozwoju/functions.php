@@ -19,3 +19,26 @@ add_action(
 		add_editor_style( 'style.css' );
 	}
 );
+
+/**
+ * Szablony używają adresów względem korzeni witryny (np. /terminy/). Przy instalacji w podkatalogu
+ * (https://example.com/portal) przepisujemy je na adres strony głównej WordPressa.
+ */
+add_filter(
+	'render_block',
+	static function ( string $html ): string {
+		if ( false === strpos( $html, 'href="/' ) ) {
+			return $html;
+		}
+		$home = untrailingslashit( home_url() );
+		$path = (string) wp_parse_url( $home, PHP_URL_PATH );
+		if ( '' === $path ) {
+			return $html;
+		}
+		return (string) preg_replace_callback(
+			'#href="(/(?!/)[^"]*)"#',
+			static fn( array $m ): string => 0 === strpos( $m[1], $path . '/' ) || $m[1] === $path ? $m[0] : 'href="' . esc_url( $home . $m[1] ) . '"',
+			$html
+		);
+	}
+);
