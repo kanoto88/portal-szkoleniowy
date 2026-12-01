@@ -54,6 +54,8 @@ test( 'hero B1: slajdy, przyciski i działanie; jeden slajd bez skryptu', static
 
 test( 'hero B1: zapis pola — nonce, uprawnienia, flaga i kolejność', static function (): void {
 	$id    = ct_training( 'Hero zapis' );
+	$prev  = get_current_user_id();
+	$kses  = false !== has_filter( 'title_save_pre', 'wp_filter_kses' );
 	$admin = (int) get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) )[0];
 	wp_set_current_user( $admin );
 
@@ -77,4 +79,12 @@ test( 'hero B1: zapis pola — nonce, uprawnienia, flaga i kolejność', static 
 	assert_same( '', (string) get_post_meta( $id, HeroBox::META_FLAG, true ), 'bez uprawnień nic się nie zapisuje' );
 	$_POST = array();
 	wp_delete_post( $id, true );
+
+	// Przywróć stan wejściowy (zmiana użytkownika przełącza filtry kses, na których polegają inne testy).
+	wp_set_current_user( $prev );
+	if ( $kses ) {
+		kses_init_filters();
+	} else {
+		kses_remove_filters();
+	}
 } );
