@@ -16,7 +16,7 @@ namespace Pracownia\Portal\Database;
 final class Schema {
 
 	/** Podnieść przy każdej zmianie struktury. Installer porównuje z zapisaną wersją. */
-	public const VERSION = '2';
+	public const VERSION = '3';
 
 	public const OPTION_VERSION = 'pracownia_portal_db_version';
 
@@ -29,6 +29,9 @@ final class Schema {
 		'psz_registrations',
 		'psz_seat_cycles',
 		'psz_events',
+		'psz_payment_plans',
+		'psz_payment_installments',
+		'psz_installment_payers',
 	);
 
 	/**
@@ -175,6 +178,63 @@ final class Schema {
   KEY entity (entity_type, entity_id),
   KEY status_created (status, created_at),
   KEY correlation_id (correlation_id)
+) {$c};",
+
+			// §16.2 Plan ratalny: jeden na zapis; kwoty w najmniejszych jednostkach waluty, daty planu w UTC.
+			'psz_payment_plans' => "CREATE TABLE {$p}psz_payment_plans (
+  id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  registration_id BIGINT(20) UNSIGNED NOT NULL,
+  event_id BIGINT(20) UNSIGNED NOT NULL,
+  order_id BIGINT(20) UNSIGNED NULL,
+  total_minor BIGINT(20) UNSIGNED NOT NULL,
+  currency CHAR(3) NOT NULL,
+  status VARCHAR(16) NOT NULL,
+  reservation_expires_at DATETIME NOT NULL,
+  grace_expires_at DATETIME NOT NULL,
+  retention_until DATETIME NOT NULL,
+  accepted_at DATETIME NOT NULL,
+  schedule_snapshot LONGTEXT NOT NULL,
+  bank_account_snapshot VARCHAR(64) NOT NULL,
+  terms_version VARCHAR(32) NOT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY registration_id (registration_id),
+  KEY event_status (event_id, status),
+  KEY status_grace (status, grace_expires_at),
+  KEY retention_until (retention_until)
+) {$c};",
+
+			// §16.2 Raty planu; stan wynika z alokacji wpłat (kolejny krok), `reminder_sent_at` chroni przed podwójnym przypomnieniem.
+			'psz_payment_installments' => "CREATE TABLE {$p}psz_payment_installments (
+  id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  plan_id BIGINT(20) UNSIGNED NOT NULL,
+  installment_number SMALLINT(5) UNSIGNED NOT NULL,
+  amount_minor BIGINT(20) UNSIGNED NOT NULL,
+  due_date DATE NOT NULL,
+  status VARCHAR(16) NOT NULL,
+  reminder_sent_at DATETIME NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY plan_installment (plan_id, installment_number),
+  KEY status_due (status, due_date)
+) {$c};",
+
+			// §16.3 Płatnik wniosku ratalnego (dane chronione, usuwane po `retention_until`).
+			'psz_installment_payers' => "CREATE TABLE {$p}psz_installment_payers (
+  id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  plan_id BIGINT(20) UNSIGNED NOT NULL,
+  payer_type VARCHAR(16) NOT NULL,
+  display_name VARCHAR(190) NOT NULL,
+  billing_address TEXT NOT NULL,
+  tax_id VARCHAR(32) NULL,
+  email VARCHAR(190) NOT NULL,
+  fields_snapshot LONGTEXT NULL,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY plan_id (plan_id),
+  KEY email (email)
 ) {$c};",
 		);
 	}
