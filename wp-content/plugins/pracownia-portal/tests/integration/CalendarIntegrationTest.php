@@ -148,3 +148,21 @@ test( 'daty: nazwa miesiąca w mianowniku', static function (): void {
 	assert_same( 'marzec 2027', PolishDate::monthTitle( 2027, 3 ) );
 	assert_same( 'grudzień 2027', PolishDate::monthTitle( 2027, 12 ) );
 } );
+
+test( 'kalendarz: lista pokazuje dni sesji nieciągłych i stan sprzedaży', static function (): void {
+	$month = gmdate( 'Y-m', (int) strtotime( '+5 months' ) );
+	$y     = (int) substr( $month, 0, 4 );
+	$m     = (int) substr( $month, 5, 2 );
+	$events = array( 7 => array(
+		'url' => 'http://localhost/terminy/x/', 'title' => 'Program X', 'range' => '5 – 19 ' . PolishDate::monthTitle( $y, $m ),
+		'is_online' => false, 'location' => array( 'city' => 'Kraków' ), 'state' => 'sold_out', 'state_label' => 'Wyprzedane',
+	) );
+	$sessions = array(
+		array( 'event_id' => 7, 'starts_local' => $month . '-05T09:00' ),
+		array( 'event_id' => 7, 'starts_local' => $month . '-19T09:00' ),
+	);
+	$html = \Pracownia\Portal\View\CalendarViews::calendar( $y, $m, $sessions, $events, array(), 'http://localhost/terminy/kalendarz/' );
+	assert_true( false !== strpos( $html, '5 ' ) && false !== strpos( $html, '19 ' ), 'oba dni sesji na liście' );
+	assert_true( substr_count( $html, 'Wyprzedane' ) >= 2, 'stan sprzedaży w siatce i na liście' );
+	assert_true( false !== strpos( $html, 'psz-status--sold_out' ), $html );
+} );

@@ -101,7 +101,7 @@ final class CalendarViews {
 			foreach ( array_keys( $byDay[ $d ] ?? array() ) as $eventId ) {
 				if ( isset( $events[ $eventId ] ) ) {
 					$e  = $events[ $eventId ];
-					$h .= '<a class="psz-calendar__event" href="' . esc_url( (string) $e['url'] ) . '">' . esc_html( (string) $e['title'] ) . '</a>';
+					$h .= '<a class="psz-calendar__event" href="' . esc_url( (string) $e['url'] ) . '">' . esc_html( (string) $e['title'] ) . self::status( $e ) . '</a>';
 				}
 			}
 			$h .= '</td>';
@@ -115,7 +115,11 @@ final class CalendarViews {
 		// Alternatywa tekstowa i widok telefonu: chronologiczna lista terminów miesiąca.
 		$h .= '<h3 class="psz-calendar__list-title">Terminy: ' . esc_html( $title ) . '</h3>';
 		$shown = array();
-		$list  = '';
+		$days  = array();
+		foreach ( $sessions as $s ) {
+			$days[ $s['event_id'] ][] = PolishDate::dayMonthShort( $s['starts_local'] );
+		}
+		$list = '';
 		foreach ( $sessions as $s ) {
 			$id = $s['event_id'];
 			if ( isset( $shown[ $id ] ) || ! isset( $events[ $id ] ) ) {
@@ -123,12 +127,23 @@ final class CalendarViews {
 			}
 			$shown[ $id ] = true;
 			$e            = $events[ $id ];
-			$list        .= '<li><a href="' . esc_url( (string) $e['url'] ) . '"><span class="psz-calendar__when">' . esc_html( (string) $e['range'] ) . '</span> '
+			// Konkretne dni sesji w tym miesiącu (program może mieć sesje nieciągłe), a pełny zakres w nawiasie.
+			$when         = implode( ', ', array_unique( $days[ $id ] ) );
+			$list        .= '<li><a href="' . esc_url( (string) $e['url'] ) . '"><span class="psz-calendar__when">' . esc_html( $when ) . '</span> '
 				. '<span class="psz-calendar__what">' . esc_html( (string) $e['title'] ) . '</span> '
-				. '<span class="psz-calendar__where">' . esc_html( $e['is_online'] ? 'Online' : (string) ( $e['location']['city'] ?? '' ) ) . '</span></a></li>';
+				. '<span class="psz-calendar__where">' . esc_html( $e['is_online'] ? 'Online' : (string) ( $e['location']['city'] ?? '' ) ) . '</span> '
+				. '<span class="psz-calendar__range">(' . esc_html( (string) $e['range'] ) . ')</span>' . self::status( $e ) . '</a></li>';
 		}
 		$h .= '' === $list ? '<p class="psz-empty">Brak terminów w tym miesiącu.</p>' : '<ul class="psz-calendar__list">' . $list . '</ul>';
 		return $h . '</section>';
+	}
+
+	/** Stan sprzedaży terminu (wyprzedany, sprzedaż zakończona itd.); bez stanu — nic. @param array<string,mixed> $e */
+	private static function status( array $e ): string {
+		if ( null === ( $e['state'] ?? null ) || '' === (string) $e['state_label'] ) {
+			return '';
+		}
+		return ' <span class="psz-status psz-status--' . esc_attr( (string) $e['state'] ) . '">' . esc_html( (string) $e['state_label'] ) . '</span>';
 	}
 
 	/** @param array<string,string> $args */
