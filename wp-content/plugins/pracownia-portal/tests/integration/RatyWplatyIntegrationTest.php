@@ -83,7 +83,9 @@ test( 'wpłaty rat: odwrócenie pierwszej wpłaty cofa plan i kieruje zapis do k
 	assert_same( S::REVERSED, $rev['status'] );
 	assert_same( 'reserved', $rev['plan_status'] );
 	assert_same( 'payment_review', rv_row( 'psz_registrations', 'id', $reg )['status'] );
-	assert_true( null !== rv_row( 'psz_registrations', 'id', $reg )['review_due_at'], 'termin decyzji ustawiony' );
+	$dueUtc   = (string) rv_row( 'psz_registrations', 'id', $reg )['review_due_at'];
+	$expected = \Pracownia\Portal\Domain\BusinessDays::endOfNth( new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ), 5, \Pracownia\Portal\Content\InstallmentOptions::holidays(), wp_timezone() )->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' );
+	assert_same( substr( $expected, 0, 10 ), substr( $dueUtc, 0, 10 ), 'termin decyzji: 5 dni roboczych od odwrócenia' );
 	assert_same( 1, (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}psz_events WHERE entity_type = 'registration' AND entity_id = %d AND event_type = 'installment_mismatch' AND status = 'needs_reconciliation'", $reg ) ), 'sprawa installment_mismatch' );
 	assert_same( 'scheduled', rv_inst( $plan )[0]['status'] );
 	$r = rv_row( 'psz_payment_receipts', 'id', (int) $rec['receipt_id'] );

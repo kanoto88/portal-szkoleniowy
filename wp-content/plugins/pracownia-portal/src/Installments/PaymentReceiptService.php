@@ -16,6 +16,8 @@ namespace Pracownia\Portal\Installments;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Pracownia\Portal\Content\InstallmentOptions;
+use Pracownia\Portal\Domain\BusinessDays;
 use Pracownia\Portal\Domain\RegistrationStatus;
 use Throwable;
 
@@ -31,6 +33,9 @@ final class PaymentReceiptService {
 	public const NOT_FOUND        = 'not_found';
 	public const BUSY             = 'busy';
 	public const FAILED           = 'failed';
+
+	/** Domyślny okres rozstrzygnięcia `payment_review` (dni robocze). */
+	private const REVIEW_BUSINESS_DAYS = 5;
 
 	/**
 	 * @param array{plan_id:int,bank_operation_id:string,amount_minor:int,booked_on:string,reference?:string,operator_id:int} $in
@@ -222,8 +227,9 @@ final class PaymentReceiptService {
 				$moved = $wpdb->query( $wpdb->prepare( "UPDATE {$regTable} SET status = %s, updated_at = %s WHERE id = %d AND status = %s", RegistrationStatus::PAYMENT_REVIEW, $t, (int) $plan['registration_id'], RegistrationStatus::CONFIRMED ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				self::must( $moved );
 				if ( 1 === $moved ) {
-					$session = PaymentPlanService::firstSessionUtc( (int) $wpdb->get_var( $wpdb->prepare( "SELECT event_id FROM {$wpdb->prefix}psz_payment_plans WHERE id = %d", $planId ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-					$due     = ( $session ?? $utc->modify( '+14 days' ) )->format( 'Y-m-d H:i:s' );
+					// Domyślny termin decyzji: 5 dni roboczych od odwrócenia (rejestr zmian §6), w strefie sklepu, bez świąt.
+					$tz  = wp_timezone();
+					$due = BusinessDays::endOfNth( $utc, self::REVIEW_BUSINESS_DAYS, InstallmentOptions::holidays(), $tz )->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' );
 					self::must( $wpdb->query( $wpdb->prepare( "UPDATE {$regTable} SET review_due_at = %s WHERE id = %d", $due, (int) $plan['registration_id'] ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					self::must( $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->prefix}psz_events (entity_type, entity_id, event_type, actor_type, actor_id, payload, idempotency_key, status, created_at, updated_at) VALUES (%s, %d, %s, %s, NULL, %s, %s, %s, %s, %s)", 'registration', (int) $plan['registration_id'], 'installment_mismatch', 'system', (string) wp_json_encode( array( 'plan_id' => $planId, 'reversed_receipt_id' => $reversedReceiptId, 'review_due_at' => $due ) ), 'installment_mismatch:' . $planId . ':' . $reversedReceiptId, 'needs_reconciliation', $t, $t ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				}
