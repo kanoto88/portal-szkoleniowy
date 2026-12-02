@@ -1,0 +1,109 @@
+name: Klonowanie instalacji na nową domenę
+
+# Uruchamiane ręcznie: Actions → „Klonowanie instalacji na nową domenę” → Run workflow.
+# Kopiuje instalację z sekretu WP_PATH (źródło, tylko odczyt) do drugiej, osobnej instalacji na tym samym serwerze:
+# wp-content i bazę, z podmianą adresów (także w danych serializowanych i w JSON-ie bloków).
+# Zawsze zaczynaj od trybu „podglad” (nic nie zmienia). Tryb „klonuj” NADPISUJE bazę i wp-content celu
+# (po zrobieniu kopii bazy celu i źródła w ~/kopie/) i wymaga wpisania NADPISZ w polu „potwierdzenie”.
+# Wymaga sekretów jak wdrożenie: SSH_HOST, SSH_PORT, SSH_USER, SSH_PASSWORD, WP_PATH.
+on:
+  # Zmiana tego pliku na main uruchamia tylko krok odczytu (bez zmian); to też rejestruje workflow w GitHubie.
+  push:
+    branches: [main]
+    paths: ['.github/workflows/klon-instalacji.yml']
+  workflow_dispatch:
+    inputs:
+      stara_domena:
+        description: 'Obecny adres źródła, dokładnie jak w bazie (opcja home), bez ukośnika na końcu'
+        type: string
+        required: true
+      nowa_domena:
+        description: 'Nowy adres, np. https://prozwoju.pl (bez ukośnika na końcu)'
+        type: string
+        required: true
+      sciezka_docelowa:
+        description: 'Katalog nowej instalacji na serwerze, w takim samym formacie jak sekret WP_PATH'
+        type: string
+        required: true
+      tryb:
+        description: 'podglad = tylko odczyt i próbna podmiana (bez zmian); klonuj = nadpisz bazę i wp-content celu'
+        type: choice
+        options: [podglad, klonuj]
+        default: podglad
+      potwierdzenie:
+        description: 'Dla trybu „klonuj” wpisz NADPISZ (nadpisuje bazę i wp-content instalacji docelowej)'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-test
+  cancel-in-progress: false
+
+jobs:
+  klon:
+    runs-on: ubuntu-latest
+    env:
+      SSHPASS: ${{ secrets.SSH_PASSWORD }}
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_PORT: ${{ secrets.SSH_PORT }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      WP_PATH: ${{ secrets.WP_PATH }}
+      STARA: ${{ inputs.stara_domena }}
+      NOWA: ${{ inputs.nowa_domena }}
+      CEL: ${{ inputs.sciezka_docelowa }}
+      TRYB: ${{ inputs.tryb }}
+      POTWIERDZENIE: ${{ inputs.potwierdzenie }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Narzędzia i sekrety
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
+          for v in SSH_HOST SSH_PORT SSH_USER SSHPASS WP_PATH; do
+            [ -n "${!v}" ] || { echo "::error::Brak sekretu dla $v"; exit 1; }
+          done
+          mkdir -p ~/.ssh
+          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          echo "SSH_CMD=sshpass -e ssh -p $SSH_PORT -o StrictHostKeyChecking=yes -o PubkeyAuthentication=no $SSH_USER@$SSH_HOST" >> "$GITHUB_ENV"
+
+      - name: Sprawdzenie serwera (tylko odczyt)
+        run: |
+          $SSH_CMD 'cd "'"$WP_PATH"'" && command -v wp >/dev/null && echo "WP-CLI: jest" || { echo "WP-CLI: brak"; exit 1; }; wp option get home'
+
+      - name: Sprawdzenie danych wejściowych
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          re_url='^https?://[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]+)?(/[A-Za-z0-9._~-]+)*$'
+          for v in STARA NOWA; do
+            [[ "${!v}" =~ $re_url ]] || { echo "::error::$v nie wygląda na adres http(s) bez ukośnika na końcu: ${!v}"; exit 1; }
+          done
+          [ "$STARA" != "$NOWA" ] || { echo "::error::Adresy są takie same."; exit 1; }
+          re_path='^[A-Za-z0-9._/-]+$'
+          [[ "$CEL" =~ $re_path ]] && [[ "$CEL" != *..* ]] || { echo "::error::Niepoprawna ścieżka docelowa: $CEL"; exit 1; }
+          [ "$CEL" != "$WP_PATH" ] || { echo "::error::Ścieżka docelowa nie może być taka sama jak źródło."; exit 1; }
+          if [ "$TRYB" = "klonuj" ] && [ "$POTWIERDZENIE" != "NADPISZ" ]; then
+            echo "::error::Tryb „klonuj” nadpisuje bazę i wp-content celu. Wpisz NADPISZ w polu „potwierdzenie”."
+            exit 1
+          fi
+
+      - name: Klonowanie (podgląd lub zmiana)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          # Skrypt wysyłamy na serwer i uruchamiamy jako plik (nie przez stdin, żeby polecenia nie połknęły jego treści).
+          $SSH_CMD 'mkdir -p "$HOME/tmp" && cat > "$HOME/tmp/klon-instalacji.sh"' < tools/klon-instalacji.sh
+          args=$(printf '%q ' "$WP_PATH" "$CEL" "$STARA" "$NOWA" "$TRYB")
+          rc=0
+          $SSH_CMD "bash \"\$HOME/tmp/klon-instalacji.sh\" $args </dev/null" || rc=$?
+          $SSH_CMD 'rm -f "$HOME/tmp/klon-instalacji.sh"' || true
+          exit $rc
+
+      - name: Sprawdzenie nowej domeny
+        if: github.event_name == 'workflow_dispatch' && inputs.tryb == 'klonuj'
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -L "$NOWA/" || true)
+          echo "Odpowiedź $NOWA/: HTTP $code"
