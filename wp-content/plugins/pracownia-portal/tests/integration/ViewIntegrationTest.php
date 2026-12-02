@@ -328,4 +328,7 @@ test( 'widoki: nagłówek i stopka motywu mają logo, nawigację, panel uczestni
 		assert_true( '' !== trim( do_blocks( $src ) ), 'część renderuje się niepusto' );
 	}
 	assert_true( false !== strpos( do_blocks( $footer ), 'psz-site-footer__cols' ), 'stopka ma kolumny' );
+	foreach ( array( '/szkolenia/', '/terminy/', '/prowadzacy/' ) as $path ) {
+		assert_true( false !== strpos( $footer, 'href="' . $path . '"' ), 'stopka: skrót ' . $path . ' (spec §5.2)' );
+	}
 } );

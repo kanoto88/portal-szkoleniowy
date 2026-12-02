@@ -304,3 +304,5 @@ a { color: inherit; }
 .psz-home-col .psz-training-card__summary, .psz-home-col .psz-training-card__trainers { display: none; }
 @media (max-width: 720px) { .psz-home { padding-top: 16px; } }
 .psz-site-footer__legal a { text-decoration: none; }
+.psz-site-footer__shortcuts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 16px; font: 400 13px/1.6 Inter, system-ui, sans-serif; }
+.psz-site-footer__shortcuts a { text-decoration: none; color: #cfcac4; }
