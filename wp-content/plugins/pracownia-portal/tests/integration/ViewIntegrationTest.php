@@ -300,3 +300,32 @@ test( 'widoki: limit strony listy jest ograniczony tak, by działało „następ
 	$src = (string) file_get_contents( dirname( __DIR__, 2 ) . '/src/View/Blocks.php' );
 	assert_true( false !== strpos( $src, 'min( 50,' ), 'limit bloku < maksimum zapytania' );
 } );
+
+test( 'widoki: nagłówek i stopka motywu mają logo, nawigację, panel uczestnika i linki prawne', static function (): void {
+	$dir    = dirname( __DIR__, 4 ) . '/themes/pracownia-rozwoju/parts';
+	$header = (string) file_get_contents( $dir . '/header.html' );
+	$footer = (string) file_get_contents( $dir . '/footer.html' );
+	// Logo: tekst z <br> w jednym elemencie podrzędnym, bo display:flex rozbiłby gołe fragmenty tekstu.
+	assert_true( 1 === preg_match( '#<a class="psz-logo" href="/"><span>pracownia<br>rozwoju</span></a>#', $header ), 'logo w jednym elemencie' );
+	foreach ( array( '/szkolenia/', '/prowadzacy/', '/terminy/', '/konto/' ) as $path ) {
+		assert_true( false !== strpos( $header, 'href="' . $path . '"' ) || false !== strpos( $header, '"url":"' . $path . '"' ), 'nagłówek: brak ' . $path );
+	}
+	foreach ( array( '/polityka-prywatnosci/', '/regulamin/', '/dostepnosc/' ) as $path ) {
+		assert_true( false !== strpos( $footer, 'href="' . $path . '"' ), 'stopka: brak ' . $path );
+	}
+	// Obie części muszą się parsować na zarejestrowane bloki i dać niepusty HTML.
+	$registry = WP_Block_Type_Registry::get_instance();
+	foreach ( array( $header, $footer ) as $src ) {
+		$walk = static function ( array $blocks ) use ( &$walk, $registry ): void {
+			foreach ( $blocks as $b ) {
+				if ( ! empty( $b['blockName'] ) ) {
+					assert_true( $registry->is_registered( $b['blockName'] ), 'niezarejestrowany blok ' . $b['blockName'] );
+				}
+				$walk( $b['innerBlocks'] ?? array() );
+			}
+		};
+		$walk( parse_blocks( $src ) );
+		assert_true( '' !== trim( do_blocks( $src ) ), 'część renderuje się niepusto' );
+	}
+	assert_true( false !== strpos( do_blocks( $footer ), 'psz-site-footer__cols' ), 'stopka ma kolumny' );
+} );
