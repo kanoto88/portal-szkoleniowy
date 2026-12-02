@@ -89,8 +89,9 @@ final class TrainingViews {
 	 * Karta szkolenia w katalogu (§7.3): bez dokładnej liczby miejsc.
 	 *
 	 * @param list<array<string,mixed>> $trainings
+	 * @param bool                      $compact     układ strony głównej: pastylka dostępu zamiast przycisku (Punkt 3 §7.3 wymaga przycisku w katalogu)
 	 */
-	public static function cards( array $trainings ): string {
+	public static function cards( array $trainings, bool $compact = false ): string {
 		if ( array() === $trainings ) {
 			return '<p class="psz-empty">Nie znaleziono szkoleń. Zmień wyszukiwanie lub <a href="' . esc_url( home_url( '/szkolenia/' ) ) . '">wyczyść filtry</a>.</p>';
 		}
@@ -106,21 +107,26 @@ final class TrainingViews {
 				$h .= '<span class="psz-training-card__summary">' . esc_html( (string) $t['summary'] ) . '</span>';
 			}
 			if ( array() !== $t['trainers'] ) {
-				$h .= '<span class="psz-training-card__meta">Prowadzi: ' . esc_html( implode( ', ', array_column( $t['trainers'], 'name' ) ) ) . '</span>';
+				$h .= '<span class="psz-training-card__meta psz-training-card__trainers">Prowadzi: ' . esc_html( implode( ', ', array_column( $t['trainers'], 'name' ) ) ) . '</span>';
 			}
-			$h .= '<span class="psz-training-card__meta">' . esc_html( self::availability( $t ) ) . '</span></span>';
+			$h .= $compact && $t['is_course']
+				? '<span class="psz-status">' . esc_html( self::availability( $t, true ) ) . '</span></span>'
+				: '<span class="psz-training-card__meta">' . esc_html( self::availability( $t ) ) . '</span></span>';
 			$price = $t['is_course'] ? $t['price_html'] : ( '' !== $t['price_from'] ? $t['price_from'] : '' );
 			$h    .= '<span class="psz-training-card__side">'
 				. ( '' !== $price ? '<span class="psz-event-card__price">' . ( $t['is_course'] || '' === $t['price_from'] ? '' : 'od ' ) . wp_kses_post( (string) $price ) . '</span>' : '' )
-				. '<span class="psz-btn psz-btn--ghost">' . esc_html( $t['is_course'] ? 'Zobacz kurs' : 'Zobacz szkolenie' ) . '</span></span>';
+				. ( $compact ? '' : '<span class="psz-btn psz-btn--ghost">' . esc_html( $t['is_course'] ? 'Zobacz kurs' : 'Zobacz szkolenie' ) . '</span>' ) . '</span>';
 			$h .= '</a></li>';
 		}
 		return $h . '</ul>';
 	}
 
 	/** @param array<string,mixed> $t */
-	private static function availability( array $t ): string {
+	private static function availability( array $t, bool $compact = false ): string {
 		if ( $t['is_course'] ) {
+			if ( $compact ) {
+				return '' !== $t['access_label'] ? 'Dostęp ' . $t['access_label'] : 'Dostęp po zakupie';
+			}
 			return 'Dostęp po zakupie' . ( '' !== $t['access_label'] ? ' · ' . $t['access_label'] : '' );
 		}
 		$e = $t['next_event'];
