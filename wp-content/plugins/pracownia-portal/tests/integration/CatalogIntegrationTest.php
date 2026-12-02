@@ -88,6 +88,11 @@ test( 'kurs §9: cena brutto, czas dostępu, zakup bezpośrednio na stronie', st
 		assert_true( false !== strpos( $html, $needle ), "brak „{$needle}”" );
 	}
 	assert_true( false === strpos( $html, 'psz-event-card' ), 'kurs nie ma fikcyjnego terminu' );
+	$sum = TrainingViews::summary( $t );
+	foreach ( array( 'psz-breadcrumbs', 'Kursy online', 'psz-pills', 'bez certyfikatu i śledzenia postępu', 'Dostęp: 6 miesięcy' ) as $needle ) {
+		assert_true( false !== strpos( $sum, $needle ), "makieta 5: brak „{$needle}”" );
+	}
+	assert_true( false !== strpos( $html, 'psz-buy-panel__rows' ) && false !== strpos( $html, 'nie wystawiamy' ), 'panel zakupu kursu w ramce' );
 
 	$forever = ct_course( 'Kurs bezterminowy', '450', array( 'access_duration_mode' => 'indefinite' ) );
 	$h       = TrainingViews::offer( TrainingData::load( $forever ) );

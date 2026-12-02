@@ -12,13 +12,17 @@ use Pracownia\Portal\Domain\PolishDate;
 
 final class TrainingViews {
 
-	/** Nagłówek strony szkolenia: tytuł, streszczenie, format. @param array<string,mixed> $t */
+	/** Nagłówek strony szkolenia: okruszki, rodzaj, tytuł, streszczenie, fakty, zdjęcie (makieta 5). @param array<string,mixed> $t */
 	public static function summary( array $t ): string {
-		$h  = '<header class="psz-training-summary">';
-		$h .= '<p class="psz-tag">' . esc_html( $t['is_course'] ? 'Kurs online' : 'Szkolenie' ) . '</p>';
+		$h  = '<nav class="psz-breadcrumbs" aria-label="Okruszki"><a href="' . esc_url( home_url( $t['is_course'] ? '/szkolenia/?rodzaj=self_paced' : '/szkolenia/' ) ) . '">' . esc_html( $t['is_course'] ? 'Kursy online' : 'Szkolenia' ) . '</a> › ' . esc_html( (string) $t['title'] ) . '</nav>';
+		$h .= '<header class="psz-training-summary">';
+		$h .= '<p class="psz-tag psz-tag--red">' . esc_html( $t['is_course'] ? 'Kurs online' : 'Szkolenie' ) . '</p>';
 		$h .= '<h1 class="psz-event-title">' . esc_html( (string) $t['title'] ) . '</h1>';
 		if ( '' !== $t['summary'] ) {
 			$h .= '<p class="psz-lead">' . esc_html( (string) $t['summary'] ) . '</p>';
+		}
+		if ( '' !== (string) $t['photo'] ) {
+			$h .= '<img class="psz-event-banner" src="' . esc_url( (string) $t['photo'] ) . '" alt="" width="780" height="340">';
 		}
 		$facts = array();
 		if ( '' !== $t['kind_label'] ) {
@@ -30,10 +34,13 @@ final class TrainingViews {
 		if ( $t['is_course'] && '' !== $t['access_label'] ) {
 			$facts[] = 'Dostęp: ' . $t['access_label'];
 		}
-		if ( array() !== $facts ) {
-			$h .= '<p class="psz-facts">' . esc_html( implode( ' · ', $facts ) ) . '</p>';
+		if ( $t['is_course'] ) {
+			$facts[] = 'bez certyfikatu i śledzenia postępu';
 		}
-		$h .= '<p><a class="psz-btn psz-btn--red" href="#oferta">' . esc_html( $t['is_course'] ? 'Kup dostęp' : 'Zobacz terminy' ) . '</a></p>';
+		if ( array() !== $facts ) {
+			$h .= '<ul class="psz-pills">' . implode( '', array_map( static fn( string $f ): string => '<li>' . esc_html( $f ) . '</li>', $facts ) ) . '</ul>';
+		}
+		$h .= '<p class="psz-training-summary__cta"><a class="psz-btn psz-btn--red" href="#oferta">' . esc_html( $t['is_course'] ? 'Kup dostęp' : 'Zobacz terminy' ) . '</a></p>';
 		return $h . '</header>';
 	}
 
@@ -66,23 +73,25 @@ final class TrainingViews {
 		return $h . '</section>';
 	}
 
-	/** @param array<string,mixed> $t */
+	/** Panel zakupu kursu w ramce (makieta 5). @param array<string,mixed> $t */
 	private static function coursePanel( array $t ): string {
-		$h = '<section class="psz-section psz-course-panel" id="oferta"><h2>Dostęp do kursu</h2>';
+		$h = '<aside class="psz-course-panel psz-buy-panel" id="oferta" aria-label="Zakup dostępu do kursu"><p class="psz-tag psz-tag--red">Kurs online</p>';
 		if ( '' !== $t['price_html'] ) {
-			$h .= '<p class="psz-price">' . wp_kses_post( (string) $t['price_html'] ) . ' <span class="psz-price__note">brutto · jednorazowa opłata</span></p>';
+			$h .= '<p class="psz-price">' . wp_kses_post( (string) $t['price_html'] ) . '<span class="psz-price__note">brutto · jednorazowa opłata</span></p>';
 		}
-		$h .= '<ul class="psz-course-facts">';
+		$h .= '<dl class="psz-buy-panel__rows">';
 		if ( '' !== $t['access_label'] ) {
-			$h .= '<li><strong>Czas dostępu:</strong> ' . esc_html( (string) $t['access_label'] ) . ( 'bezterminowo' === $t['access_label'] ? '' : ', liczony od potwierdzenia płatności' ) . '</li>';
+			$h .= '<dt>Dostęp</dt><dd>' . esc_html( (string) $t['access_label'] ) . '</dd>';
 		}
-		$h .= '<li>Kurs nie śledzi postępu i nie wystawia certyfikatu.</li></ul>';
+		$h .= '<dt>Certyfikat</dt><dd>nie wystawiamy</dd></dl>';
 		if ( $t['can_buy'] ) {
-			$h .= '<p><a class="psz-btn psz-btn--red" href="' . esc_url( (string) $t['buy_url'] ) . '">Kup dostęp</a></p>';
+			$h .= '<a class="psz-btn psz-btn--red" href="' . esc_url( (string) $t['buy_url'] ) . '">Kup dostęp</a>';
 		} else {
 			$h .= '<p class="psz-unavailable">Zakup tego kursu jest chwilowo niedostępny.</p>';
 		}
-		return $h . '</section>';
+		$h .= '<p class="psz-price__note">' . ( '' !== $t['access_label'] && 'bezterminowo' !== $t['access_label'] ? 'Czas dostępu liczony od potwierdzenia płatności. ' : '' )
+			. 'Kurs nie śledzi postępu i nie wystawia certyfikatu.</p>';
+		return $h . '</aside>';
 	}
 
 	/**
