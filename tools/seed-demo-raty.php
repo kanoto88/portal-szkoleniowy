@@ -78,7 +78,19 @@ if ( array() !== $errors ) {
 }
 $publish( $training );
 
-$days  = array( '2027-03-13', '2027-04-10', '2027-05-08', '2027-06-12', '2027-07-10', '2027-08-14' );
+// Daty względem dziś, żeby seed działał o każdej porze: pierwsze spotkanie w sobotę co najmniej 60 dni od dziś, kolejne co 4 tygodnie.
+$base = new DateTimeImmutable( '+60 days', new DateTimeZone( 'Europe/Warsaw' ) );
+$base = $base->modify( 'next saturday' );
+$days = array();
+$due  = array();
+for ( $k = 0; $k < 6; $k++ ) {
+	$d      = $base->modify( '+' . ( 28 * $k ) . ' days' );
+	$days[] = $d->format( 'Y-m-d' );
+	if ( $k > 0 ) {
+		$due[] = '400,00 ' . $d->modify( '-8 days' )->format( 'Y-m-d' );
+	}
+}
+$schedule = "400,00\n" . implode( "\n", $due );
 $event = $post( PostTypes::EVENT, $title );
 $errors = EventForm::save( $event, array(
 	'training_id'                           => (string) $training,
@@ -91,8 +103,8 @@ $errors = EventForm::save( $event, array(
 	'installments_enabled'                  => '1',
 	'installment_reservation_business_days' => '5',
 	'installment_reservation_cap_count'     => '10',
-	'installment_request_closes_local'      => '2027-03-05T00:00',
-	'installment_schedule_text'             => "400,00\n400,00 2027-04-05\n400,00 2027-05-05\n400,00 2027-06-07\n400,00 2027-07-05\n400,00 2027-08-05",
+	'installment_request_closes_local'      => $base->modify( '-7 days' )->format( 'Y-m-d' ) . 'T00:00',
+	'installment_schedule_text'             => $schedule,
 ) );
 if ( array() !== $errors ) {
 	$fail( 'termin rat', $errors );
