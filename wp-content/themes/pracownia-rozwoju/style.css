@@ -7,6 +7,11 @@ Requires PHP: 8.1
 Text Domain: pracownia-rozwoju
 */
 
+@font-face { font-family: Inter; font-style: normal; font-weight: 400; font-display: swap; src: url('assets/fonts/inter-Regular.woff') format('woff'); }
+@font-face { font-family: Inter; font-style: normal; font-weight: 500; font-display: swap; src: url('assets/fonts/inter-Medium.woff') format('woff'); }
+@font-face { font-family: Inter; font-style: normal; font-weight: 600; font-display: swap; src: url('assets/fonts/inter-SemiBold.woff') format('woff'); }
+@font-face { font-family: Inter; font-style: normal; font-weight: 700; font-display: swap; src: url('assets/fonts/inter-Bold.woff') format('woff'); }
+
 /* ---------- Tokeny (makiety wariantu 4) ---------- */
 :root {
 	--psz-black: #141414;
@@ -98,9 +103,29 @@ a { color: inherit; }
 }
 
 /* ---------- Strony ogólne ---------- */
-.psz-site-header { border-bottom: 1px solid var(--psz-line); }
-.psz-site-footer { background: var(--psz-black); color: #fff; margin-top: 64px; }
+/* Nagłówek i stopka wg makiet wariantu 4: logo 122×80, nawigacja z odstępem 28 px, stopka w 4 kolumnach. */
+.psz-site-header { display: flex; align-items: flex-start; gap: 36px; padding: 0 56px; max-width: 1280px; margin: 0 auto; }
+.psz-site-header > * { margin-block: 0; }
+.psz-logo { flex: none; display: flex; align-items: flex-end; width: 122px; height: 80px; padding: 12px; background: var(--psz-black); color: #fff; font: 500 22px/1.05 Inter, system-ui, sans-serif; text-decoration: none; }
+.psz-nav { flex: 1; height: 60px; padding-top: 18px; border-bottom: 1px solid var(--psz-line); font-size: 14px; box-sizing: border-box; }
+.psz-nav .wp-block-navigation__container { gap: 28px; }
+.psz-nav a { text-decoration: none; }
+.psz-site-header__account { margin-top: 12px; min-height: 40px; padding: 0 20px; font-weight: 500; }
+.psz-site-footer { background: var(--psz-black); color: #fff; margin-top: 64px; padding: 44px 56px 24px; }
 .psz-site-footer a { color: #fff; }
+.psz-site-footer__cols { display: flex; gap: 40px; align-items: flex-start; max-width: 1168px; margin: 0 auto; }
+.psz-site-footer__brand { width: 200px; font: 500 24px/1.05 Inter, system-ui, sans-serif; }
+.psz-site-footer__about, .psz-site-footer__contact, .psz-site-footer__links { flex: 1; margin: 0; padding-left: 28px; border-left: 1px solid #444; font-size: 13px; line-height: 1.8; color: #cfcac4; }
+.psz-site-footer__contact strong, .psz-site-footer__links strong { font-family: var(--psz-serif); font-size: 15px; color: #fff; }
+.psz-site-footer__legal { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; max-width: 1168px; margin: 30px auto 0; padding-top: 16px; border-top: 1px solid #444; font-size: 12px; color: #cfcac4; }
+@media (max-width: 720px) {
+	.psz-site-header { padding: 0 16px; gap: 12px; flex-wrap: wrap; }
+	.psz-nav { height: auto; padding-top: 0; border-bottom: 0; }
+	.psz-site-header__account { margin-top: 20px; margin-left: auto; }
+	.psz-site-footer { padding: 32px 16px 20px; }
+	.psz-site-footer__cols { flex-direction: column; gap: 20px; }
+	.psz-site-footer__about, .psz-site-footer__contact, .psz-site-footer__links { padding-left: 0; border-left: 0; }
+}
 .psz-hero h1 { font-size: 52px; line-height: 1.08; max-width: 760px; }
 @media (max-width: 720px) { .psz-hero h1 { font-size: 34px; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
