@@ -354,3 +354,10 @@ test( 'widoki: czas trwania liczy wszystkie dni sesji obejmującej kilka dat', s
 	) ) );
 	assert_true( false !== strpos( vw_html( $event, 'summary' ), '3 dni<' ), 'sesja 14–16 marca = 3 dni' );
 } );
+
+test( 'widoki: linia rodzaju wynika z harmonogramu, nie z rodzaju szkolenia', static function (): void {
+	list( $event ) = vw_event( array( 'sessions' => array(
+		array( 'starts_local' => '2037-03-14T09:00', 'ends_local' => '2037-03-16T16:00' ),
+	) ) );
+	assert_true( false !== strpos( vw_html( $event, 'summary' ), 'Szkolenie kilkudniowe' ), 'sesja 14–16 marca nie jest „jednodniowa”' );
+} );

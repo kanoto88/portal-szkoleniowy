@@ -13,12 +13,6 @@ use Pracownia\Portal\Domain\SaleState;
 
 final class EventViews {
 
-	private const KIND_LABELS = array(
-		'single_session' => 'Szkolenie jednodniowe',
-		'short_program'  => 'Szkolenie kilkudniowe',
-		'long_program'   => 'Program kilkumiesięczny',
-	);
-
 	/** Plakieta daty, fakty i panel zakupu (A1, A2, A5), układ wg makiet 8, 9, 11, 12. @param array<string,mixed> $e */
 	public static function summary( array $e ): string {
 		$h  = self::breadcrumbs( $e );
@@ -65,25 +59,42 @@ final class EventViews {
 		return $h . '</nav>';
 	}
 
-	/** „Szkolenie jednodniowe” albo „Szkolenie online, kilkudniowe” itp. @param array<string,mixed> $e */
+	/** Rodzaj z faktycznego harmonogramu (nie z rodzaju szkolenia, który nie mówi o liczbie dni). @param array<string,mixed> $e */
 	private static function kindLine( array $e ): string {
-		$kind = (string) get_post_meta( (int) $e['training_id'], 'psz_schedule_kind', true );
-		$base = self::KIND_LABELS[ $kind ] ?? 'Szkolenie';
+		$days = self::days( $e );
+		$n    = count( $days );
+		if ( 1 === $n ) {
+			$base = 'Szkolenie jednodniowe';
+		} elseif ( 2 === $n ) {
+			$base = 'Szkolenie dwudniowe';
+		} elseif ( $n <= 7 ) {
+			$base = 'Szkolenie kilkudniowe';
+		} else {
+			$keys = array_keys( $days );
+			$span = (int) ( new \DateTimeImmutable( (string) reset( $keys ) ) )->diff( new \DateTimeImmutable( (string) end( $keys ) ) )->days;
+			$base = $span > 60 ? 'Program kilkumiesięczny' : 'Program wielosesyjny';
+		}
 		return $e['is_online'] ? $base . ' · online' : $base;
 	}
 
-	/** „1 dzień” albo „2 dni” z liczby dni z zaplanowanymi sesjami. @param array<string,mixed> $e */
-	private static function duration( array $e ): string {
+	/** Dni kalendarzowe objęte zaplanowanymi sesjami, rosnąco i bez powtórzeń. @param array<string,mixed> $e @return array<string,true> */
+	private static function days( array $e ): array {
 		$days = array();
 		foreach ( $e['scheduled'] as $s ) {
-			// Sesja może obejmować kilka dat: liczymy wszystkie dni od początku do końca, bez powtórzeń.
+			// Sesja może obejmować kilka dat: liczymy wszystkie dni od początku do końca.
 			$d   = new \DateTimeImmutable( substr( (string) $s['starts_local'], 0, 10 ) );
 			$end = new \DateTimeImmutable( substr( (string) $s['ends_local'], 0, 10 ) );
 			for ( $i = 0; $d <= $end && $i < 366; ++$i, $d = $d->modify( '+1 day' ) ) {
 				$days[ $d->format( 'Y-m-d' ) ] = true;
 			}
 		}
-		$n = max( 1, count( $days ) );
+		ksort( $days );
+		return $days;
+	}
+
+	/** „1 dzień” albo „2 dni” z liczby dni z zaplanowanymi sesjami. @param array<string,mixed> $e */
+	private static function duration( array $e ): string {
+		$n = max( 1, count( self::days( $e ) ) );
 		return 1 === $n ? '1 dzień' : $n . ' dni';
 	}
 
