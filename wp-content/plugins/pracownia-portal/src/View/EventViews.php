@@ -76,7 +76,12 @@ final class EventViews {
 	private static function duration( array $e ): string {
 		$days = array();
 		foreach ( $e['scheduled'] as $s ) {
-			$days[ substr( (string) $s['starts_local'], 0, 10 ) ] = true;
+			// Sesja może obejmować kilka dat: liczymy wszystkie dni od początku do końca, bez powtórzeń.
+			$d   = new \DateTimeImmutable( substr( (string) $s['starts_local'], 0, 10 ) );
+			$end = new \DateTimeImmutable( substr( (string) $s['ends_local'], 0, 10 ) );
+			for ( $i = 0; $d <= $end && $i < 366; ++$i, $d = $d->modify( '+1 day' ) ) {
+				$days[ $d->format( 'Y-m-d' ) ] = true;
+			}
 		}
 		$n = max( 1, count( $days ) );
 		return 1 === $n ? '1 dzień' : $n . ' dni';

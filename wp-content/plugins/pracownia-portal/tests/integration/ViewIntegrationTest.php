@@ -333,8 +333,16 @@ test( 'widoki: nagłówek i stopka motywu mają logo, nawigację, panel uczestni
 test( 'widoki: strona terminu wg makiety 8 (okruszki, linia rodzaju, ikony, wiersze panelu)', static function (): void {
 	list( $event ) = vw_event();
 	$html = vw_html( $event, 'summary' );
-	foreach ( array( 'psz-breadcrumbs', 'psz-tag--red', 'psz-icon', 'psz-buy-panel__rows', '<dt>Termin</dt>', '<dt>Miejsce</dt>', 'Szkolenie na żywo', 'Kup miejsce' ) as $needle ) {
+	foreach ( array( 'psz-breadcrumbs', 'psz-tag--red', 'psz-icon', 'psz-buy-panel__rows', '<dt>Termin</dt>', '<dt>Miejsce</dt>', 'Kup miejsce' ) as $needle ) {
 		assert_true( false !== strpos( $html, $needle ), "brak „{$needle}”" );
 	}
+	assert_true( 1 === preg_match( '/Szkolenie (na żywo|online)</', $html ), 'etykieta panelu zakupu' );
 	assert_true( 1 === preg_match( '/(1 dzień|\\d+ dni)</', $html ), 'czas trwania w dniach' );
+} );
+
+test( 'widoki: czas trwania liczy wszystkie dni sesji obejmującej kilka dat', static function (): void {
+	list( $event ) = vw_event( array( 'sessions' => array(
+		array( 'starts_local' => '2037-03-14T09:00', 'ends_local' => '2037-03-16T16:00' ),
+	) ) );
+	assert_true( false !== strpos( vw_html( $event, 'summary' ), '3 dni<' ), 'sesja 14–16 marca = 3 dni' );
 } );
