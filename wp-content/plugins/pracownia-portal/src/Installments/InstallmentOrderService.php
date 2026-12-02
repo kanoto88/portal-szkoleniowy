@@ -1,7 +1,7 @@
 <?php
 /**
  * Dokument WooCommerce planu ratalnego (§16.2). Powstaje dopiero po pierwszej prawidłowej wpłacie i odzwierciedla stan
- * planu we własnych statusach `wc-installment-*`. Nie jest właścicielem miejsca: pozycja jest opisowa (bez produktu),
+ * planu we własnych statusach `wc-inst-*`. Nie jest właścicielem miejsca: pozycja jest opisowa (bez produktu),
  * dokument ma flagę `psz_no_stock_mutation`, a `InstallmentOrderStockGuard` blokuje każdą mutację stanu.
  * Źródłem prawdy o zapłaconej kwocie pozostaje rejestr wpływów; ceny są wpisane jak w planie (bez przeliczania VAT —
  * mapowanie faktur i VAT zatwierdza księgowy).

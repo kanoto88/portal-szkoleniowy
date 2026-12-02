@@ -16,4 +16,4 @@ Zmiany do naniesienia w specyfikacji po zatwierdzeniu (kod tej gałęzi już je 
 
 ## Statusy dokumentu WooCommerce: krótsze slugi
 
-- [ ] §16.2, rejestr zmian §7 i tabela mapowania: slug statusu WooCommerce wraz z prefiksem `wc-` ma maksymalnie 20 znaków (kolumna statusu zamówienia). `wc-installment-active` ma 21 znaków i jest obcinany, więc wdrożenie używa przedrostka `inst-`: `wc-inst-active`, `wc-inst-overdue`, `wc-inst-paid`, `wc-inst-cancelled`, `wc-inst-refunded`. Znaczenie i mapowanie planu bez zmian; do zmiany tylko nazwy w specyfikacji.
+- [x] (wykonane 2 grudnia 2026 w AGENTS.md, rejestrze zmian i §16.2; `lista-zmian-v2.6.md` zostaje jako zapis historyczny) §16.2, rejestr zmian §7 i tabela mapowania: slug statusu WooCommerce wraz z prefiksem `wc-` ma maksymalnie 20 znaków (kolumna statusu zamówienia). `wc-installment-active` ma 21 znaków i jest obcinany, więc wdrożenie używa przedrostka `inst-`: `wc-inst-active`, `wc-inst-overdue`, `wc-inst-paid`, `wc-inst-cancelled`, `wc-inst-refunded`. Znaczenie i mapowanie planu bez zmian; do zmiany tylko nazwy w specyfikacji.
