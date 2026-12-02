@@ -171,6 +171,7 @@ final class Blocks {
 					'limit' => array( 'type' => 'integer', 'default' => 12 ),
 					'model' => array( 'type' => 'string', 'default' => '' ),
 					'paged' => array( 'type' => 'boolean', 'default' => false ),
+					'compact' => array( 'type' => 'boolean', 'default' => false ),
 				),
 				'render_callback' => static function ( array $attrs ): string {
 					$paged = ! empty( $attrs['paged'] );
@@ -205,7 +206,7 @@ final class Blocks {
 					$res   = TrainingQuery::search( $q, $model, $page, $limit, $filters );
 					$items = self::trainings( $res['ids'] );
 					$html  = $paged ? TrainingViews::filters( $q, $model, $res['total'], $filters, $options, $cities ) : '';
-					$html .= TrainingViews::cards( $items );
+					$html .= TrainingViews::cards( $items, ! empty( $attrs['compact'] ) );
 					if ( $paged ) {
 						$html .= self::pagination( $page, $res['total'] > $page * $limit, 'Strony katalogu', 'Poprzednie', 'Następne' );
 					}

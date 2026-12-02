@@ -310,7 +310,7 @@ test( 'widoki: nagłówek i stopka motywu mają logo, nawigację, panel uczestni
 	foreach ( array( '/szkolenia/', '/prowadzacy/', '/terminy/', '/konto/' ) as $path ) {
 		assert_true( false !== strpos( $header, 'href="' . $path . '"' ) || false !== strpos( $header, '"url":"' . $path . '"' ), 'nagłówek: brak ' . $path );
 	}
-	foreach ( array( '/polityka-prywatnosci/', '/regulamin/', '/pliki-cookies/' ) as $path ) {
+	foreach ( array( '/polityka-prywatnosci/', '/regulamin/', '/pliki-cookies/', '/dostepnosc/' ) as $path ) {
 		assert_true( false !== strpos( $footer, 'href="' . $path . '"' ), 'stopka: brak ' . $path );
 	}
 	// Obie części muszą się parsować na zarejestrowane bloki i dać niepusty HTML.
