@@ -273,6 +273,6 @@ a { color: inherit; }
 	.psz-hero-slide__buy { flex-wrap: wrap; gap: 12px 20px; }
 	.psz-training-card__link:has(.psz-training-card__photo) { grid-template-columns: 96px 1fr; }
 	.psz-training-card__photo { width: 96px; height: 80px; }
-	.psz-training-card__side { grid-column: 2; }
+	.psz-training-card__link:has(.psz-training-card__photo) .psz-training-card__side { grid-column: 2; }
 }
 .psz-training-card__side .psz-btn--ghost { padding: 8px 14px; line-height: 1.3; }
