@@ -13,22 +13,33 @@ use Pracownia\Portal\Domain\SaleState;
 
 final class EventViews {
 
-	/** Plakieta daty, fakty i panel zakupu (A1, A2, A5). @param array<string,mixed> $e */
+	private const KIND_LABELS = array(
+		'single_session' => 'Szkolenie jednodniowe',
+		'short_program'  => 'Szkolenie kilkudniowe',
+		'long_program'   => 'Program kilkumiesięczny',
+	);
+
+	/** Plakieta daty, fakty i panel zakupu (A1, A2, A5), układ wg makiet 8, 9, 11, 12. @param array<string,mixed> $e */
 	public static function summary( array $e ): string {
-		$tag = $e['is_online'] ? 'Online' : 'Na żywo';
-		$h   = '<section class="psz-event-summary">';
-		$h  .= '<div class="psz-event-main"><p class="psz-tag">' . esc_html( $tag ) . '</p>';
-		$h  .= '<h1 class="psz-event-title">' . esc_html( (string) $e['title'] ) . '</h1>';
+		$h  = self::breadcrumbs( $e );
+		$h .= '<section class="psz-event-summary">';
+		$h .= '<div class="psz-event-main"><p class="psz-tag psz-tag--red">' . esc_html( self::kindLine( $e ) ) . '</p>';
+		$h .= '<h1 class="psz-event-title">' . esc_html( (string) $e['title'] ) . '</h1>';
+
+		$post = $e['training_post'] ?? null;
+		if ( $post instanceof \WP_Post && '' !== trim( (string) $post->post_excerpt ) ) {
+			$h .= '<p class="psz-lead">' . esc_html( (string) $post->post_excerpt ) . '</p>';
+		}
 
 		if ( is_array( $e['plaque'] ) ) {
 			$p  = $e['plaque'];
 			$h .= '<div class="psz-date-row"><div class="psz-plaque"><span class="psz-plaque__weekday">' . esc_html( $p['weekday'] ) . '</span>'
 				. '<span class="psz-plaque__day">' . esc_html( $p['day'] ) . '</span>'
 				. '<span class="psz-plaque__month">' . esc_html( $p['month_year'] ) . '</span></div>';
-			$h .= '<div class="psz-facts"><p class="psz-facts__range">' . esc_html( (string) $e['range'] ) . '</p><ul class="psz-facts__list">';
-			$h .= '<li class="psz-fact psz-fact--time">' . esc_html( '' !== $e['time_range'] ? (string) $e['time_range'] : 'Godziny według harmonogramu sesji' ) . '</li>';
-			$h .= '<li class="psz-fact psz-fact--place">' . esc_html( self::place( $e ) ) . '</li>';
-			$h .= '<li class="psz-fact psz-fact--cert">Certyfikat uczestnictwa</li></ul></div></div>';
+			$h .= '<div class="psz-facts"><p class="psz-facts__range">' . esc_html( (string) $e['range'] . ( '' !== $e['time_range'] ? ', ' . $e['time_range'] : '' ) ) . '</p><ul class="psz-facts__list">';
+			$h .= '<li class="psz-fact psz-fact--time">' . HeroViews::icon( 'clock' ) . esc_html( '' !== $e['time_range'] ? self::duration( $e ) : 'Godziny według harmonogramu sesji' ) . '</li>';
+			$h .= '<li class="psz-fact psz-fact--place">' . HeroViews::icon( 'pin' ) . esc_html( self::place( $e ) ) . '</li>';
+			$h .= '<li class="psz-fact psz-fact--cert">' . HeroViews::icon( 'cert' ) . 'Certyfikat uczestnictwa</li></ul></div></div>';
 		} else {
 			$h .= '<p class="psz-notice">Harmonogram tego terminu nie jest jeszcze dostępny.</p>';
 		}
@@ -37,8 +48,38 @@ final class EventViews {
 			$names = array_map( static fn( array $t ): string => $t['name'], $e['trainers'] );
 			$h    .= '<p class="psz-lead-trainers">Prowadzi: ' . esc_html( implode( ', ', $names ) ) . '</p>';
 		}
+		$banner = $e['training_id'] > 0 ? (string) get_the_post_thumbnail_url( (int) $e['training_id'], 'large' ) : '';
+		if ( '' !== $banner ) {
+			$h .= '<img class="psz-event-banner" src="' . esc_url( $banner ) . '" alt="" width="780" height="280">';
+		}
 		$h .= '</div>' . self::buyPanel( $e ) . '</section>';
 		return $h . self::mobileBar( $e );
+	}
+
+	/** Okruszki: Szkolenia › szkolenie. @param array<string,mixed> $e */
+	private static function breadcrumbs( array $e ): string {
+		$h = '<nav class="psz-breadcrumbs" aria-label="Okruszki"><a href="' . esc_url( home_url( '/szkolenia/' ) ) . '">Szkolenia</a>';
+		if ( '' !== $e['training_url'] ) {
+			$h .= ' › <a href="' . esc_url( (string) $e['training_url'] ) . '">' . esc_html( (string) $e['title'] ) . '</a>';
+		}
+		return $h . '</nav>';
+	}
+
+	/** „Szkolenie jednodniowe” albo „Szkolenie online, kilkudniowe” itp. @param array<string,mixed> $e */
+	private static function kindLine( array $e ): string {
+		$kind = (string) get_post_meta( (int) $e['training_id'], 'psz_schedule_kind', true );
+		$base = self::KIND_LABELS[ $kind ] ?? 'Szkolenie';
+		return $e['is_online'] ? $base . ' · online' : $base;
+	}
+
+	/** „1 dzień” albo „2 dni” z liczby dni z zaplanowanymi sesjami. @param array<string,mixed> $e */
+	private static function duration( array $e ): string {
+		$days = array();
+		foreach ( $e['scheduled'] as $s ) {
+			$days[ substr( (string) $s['starts_local'], 0, 10 ) ] = true;
+		}
+		$n = max( 1, count( $days ) );
+		return 1 === $n ? '1 dzień' : $n . ' dni';
 	}
 
 	/** Miejsce w plakiecie: miasto i obiekt albo „Online” ze strefą czasową. @param array<string,mixed> $e */
@@ -53,9 +94,14 @@ final class EventViews {
 
 	/** @param array<string,mixed> $e */
 	private static function buyPanel( array $e ): string {
-		$h = '<aside class="psz-buy-panel" aria-label="Zakup miejsca">';
+		$h  = '<aside class="psz-buy-panel" aria-label="Zakup miejsca"><p class="psz-tag psz-tag--red">' . esc_html( $e['is_online'] ? 'Szkolenie online' : 'Szkolenie na żywo' ) . '</p>';
 		if ( '' !== $e['price_html'] ) {
 			$h .= '<p class="psz-price">' . wp_kses_post( (string) $e['price_html'] ) . '<span class="psz-price__note">brutto · cena za jedno miejsce</span></p>';
+		}
+		if ( '' !== $e['range'] ) {
+			$h .= '<dl class="psz-buy-panel__rows"><dt>Termin</dt><dd>' . esc_html( (string) $e['range'] ) . '</dd>'
+				. ( '' !== $e['time_range'] ? '<dt>Godziny</dt><dd>' . esc_html( (string) $e['time_range'] ) . '</dd>' : '' )
+				. '<dt>Miejsce</dt><dd>' . esc_html( self::place( $e ) ) . '</dd></dl>';
 		}
 		if ( null === $e['state'] ) {
 			return $h . '<p class="psz-notice">Stan miejsc jest chwilowo niedostępny. Spróbuj ponownie za chwilę.</p></aside>';

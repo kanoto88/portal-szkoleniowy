@@ -329,3 +329,12 @@ test( 'widoki: nagłówek i stopka motywu mają logo, nawigację, panel uczestni
 	}
 	assert_true( false !== strpos( do_blocks( $footer ), 'psz-site-footer__cols' ), 'stopka ma kolumny' );
 } );
+
+test( 'widoki: strona terminu wg makiety 8 (okruszki, linia rodzaju, ikony, wiersze panelu)', static function (): void {
+	list( $event ) = vw_event();
+	$html = vw_html( $event, 'summary' );
+	foreach ( array( 'psz-breadcrumbs', 'psz-tag--red', 'psz-icon', 'psz-buy-panel__rows', '<dt>Termin</dt>', '<dt>Miejsce</dt>', 'Szkolenie na żywo', 'Kup miejsce' ) as $needle ) {
+		assert_true( false !== strpos( $html, $needle ), "brak „{$needle}”" );
+	}
+	assert_true( 1 === preg_match( '/(1 dzień|\\d+ dni)</', $html ), 'czas trwania w dniach' );
+} );
