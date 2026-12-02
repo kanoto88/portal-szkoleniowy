@@ -88,6 +88,11 @@ test( 'kurs §9: cena brutto, czas dostępu, zakup bezpośrednio na stronie', st
 		assert_true( false !== strpos( $html, $needle ), "brak „{$needle}”" );
 	}
 	assert_true( false === strpos( $html, 'psz-event-card' ), 'kurs nie ma fikcyjnego terminu' );
+	$sum = TrainingViews::summary( $t );
+	foreach ( array( 'psz-breadcrumbs', 'Kursy online', 'psz-pills', 'bez certyfikatu i śledzenia postępu', 'Dostęp: 6 miesięcy' ) as $needle ) {
+		assert_true( false !== strpos( $sum, $needle ), "makieta 5: brak „{$needle}”" );
+	}
+	assert_true( false !== strpos( $html, 'psz-buy-panel__rows' ) && false !== strpos( $html, 'nie wystawiamy' ), 'panel zakupu kursu w ramce' );
 
 	$forever = ct_course( 'Kurs bezterminowy', '450', array( 'access_duration_mode' => 'indefinite' ) );
 	$h       = TrainingViews::offer( TrainingData::load( $forever ) );
@@ -205,4 +210,10 @@ test( 'katalog §7.3: cena „od” pomija terminy, których nie da się kupić'
 	$t = TrainingData::load( $training );
 	assert_same( 2, count( $t['events'] ), 'wyprzedany termin zostaje na liście dat' );
 	assert_same( '', $t['price_from'], 'jedna kupowalna cena: bez „od”' );
+} );
+
+test( 'kurs §9: reguła ukrywająca przycisk zakupu na telefonie dotyczy tylko strony terminu', static function (): void {
+	$css = (string) file_get_contents( dirname( __DIR__, 4 ) . '/themes/pracownia-rozwoju/style.css' );
+	assert_true( false === strpos( $css, "\t.psz-buy-panel .psz-btn--red { display: none; }" ), 'ogólna reguła ukrywałaby przycisk kursu' );
+	assert_true( false !== strpos( $css, '.psz-event-summary .psz-buy-panel .psz-btn--red { display: none; }' ), 'reguła zawężona do strony terminu (jest pasek zakupu)' );
 } );
