@@ -44,8 +44,18 @@ echo "wp-content: $(du -sm "$SRC/wp-content" | cut -f1) MB"
 echo "== Cel (nowa instalacja)"
 wpd core is-installed || fail "cel nie jest zainstalowanym WordPressem"
 echo "adres: $(wpd option get home)"
-echo "prefiks tabel: $(wpd config get table_prefix)"
+DST_PREFIX=$(wpd config get table_prefix)
+echo "prefiks tabel: $DST_PREFIX"
 echo "wersja: $(wpd core version)"
+SRC_DB=$(wps config get DB_NAME)
+DST_DB=$(wpd config get DB_NAME)
+[ "$SRC_DB" != "$DST_DB" ] || fail "źródło i cel używają tej samej bazy danych ($SRC_DB); klonowanie zmieniłoby też źródło"
+# Czyszczenie celu usuwa wszystkie tabele w jego bazie, więc baza celu musi zawierać wyłącznie tabele tej instalacji.
+DST_TABLES=$(wpd db tables --all-tables --format=csv) || fail "nie można odczytać listy tabel bazy celu"
+[ -n "$DST_TABLES" ] || fail "baza celu nie ma żadnych tabel"
+FOREIGN=$(printf '%s' "$DST_TABLES" | tr ',' '\n' | awk -v p="$DST_PREFIX" 'index($0,p)!=1')
+[ -z "$FOREIGN" ] || fail "baza celu ($DST_DB) ma tabele spoza tej instalacji (prefiks $DST_PREFIX): $(printf '%s' "$FOREIGN" | tr '\n' ' ')"
+echo "baza źródła: $SRC_DB, baza celu: $DST_DB (różne), tabel w bazie celu do usunięcia: $(printf '%s' "$DST_TABLES" | tr ',' '\n' | wc -l)"
 echo "aktywne wtyczki: $(wpd plugin list --status=active --field=name | tr '\n' ' ')"
 echo "wolne miejsce w katalogu domowym: $(df -Pm "$HOME" | awk 'NR==2{print $4}') MB"
 if grep -nE "WP_HOME|WP_SITEURL" "$DST/wp-config.php"; then
@@ -76,22 +86,24 @@ echo "-- kopia bazy źródła: $DUMP_SRC"
 wps db export "$DUMP_SRC"
 [ -s "$BACKUP_DST" ] && [ -s "$DUMP_SRC" ] || fail "kopie bazy są puste"
 
-echo "-- pliki: wp-content źródła → celu"
-rsync -a --delete --exclude 'cache/' --exclude 'upgrade/' "$SRC/wp-content/" "$DST/wp-content/"
-
-echo "-- baza: czyszczenie celu i import ze źródła"
-wpd db clean --all-tables --yes
-wpd db import "$DUMP_SRC"
-DST_PREFIX=$(wpd config get table_prefix)
+echo "-- baza: czyszczenie celu (tylko tabele tej instalacji) i import ze źródła"
+TABLES=$(wpd db tables --all-tables --format=csv --skip-plugins --skip-themes)
+[ -n "$TABLES" ] || fail "nie można odczytać listy tabel bazy celu"
+QUOTED=$(printf '%s' "$TABLES" | sed 's/[^,][^,]*/`&`/g')
+wpd db query "SET FOREIGN_KEY_CHECKS=0; DROP TABLE IF EXISTS $QUOTED;" --skip-plugins --skip-themes
+wpd db import "$DUMP_SRC" --skip-plugins --skip-themes
 if [ "$DST_PREFIX" != "$SRC_PREFIX" ]; then
 	echo "-- zmiana prefiksu tabel w wp-config.php celu: $DST_PREFIX → $SRC_PREFIX"
 	wpd config set table_prefix "$SRC_PREFIX" --type=variable
 fi
 
 echo "-- podmiana adresów w bazie celu"
-wpd search-replace "$STARA" "$NOWA" --all-tables --precise --skip-columns=guid --report-changed-only
-wpd search-replace "$(esc "$STARA")" "$(esc "$NOWA")" --all-tables --precise --skip-columns=guid --report-changed-only
-wpd search-replace "$SRC_ABS" "$DST_ABS" --all-tables --precise --skip-columns=guid --report-changed-only
+wpd search-replace "$STARA" "$NOWA" --all-tables --precise --skip-columns=guid --report-changed-only --skip-plugins --skip-themes
+wpd search-replace "$(esc "$STARA")" "$(esc "$NOWA")" --all-tables --precise --skip-columns=guid --report-changed-only --skip-plugins --skip-themes
+wpd search-replace "$SRC_ABS" "$DST_ABS" --all-tables --precise --skip-columns=guid --report-changed-only --skip-plugins --skip-themes
+
+echo "-- pliki: wp-content źródła → celu (dopiero po udanej zmianie bazy)"
+rsync -a --delete --exclude 'cache/' --exclude 'upgrade/' "$SRC/wp-content/" "$DST/wp-content/"
 
 echo "-- odświeżenie odnośników i pamięci podręcznej"
 wpd rewrite flush --hard
