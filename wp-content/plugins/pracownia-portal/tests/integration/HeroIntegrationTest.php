@@ -47,6 +47,9 @@ test( 'hero B1: slajdy, przyciski i działanie; jeden slajd bez skryptu', static
 	foreach ( array( 'psz-slide-2', 'data-psz-pause', 'Kurs online', 'aria-roledescription="karuzela"', 'aria-current="true"' ) as $needle ) {
 		assert_true( false !== strpos( $both, $needle ), "brak „{$needle}”" );
 	}
+	foreach ( array( 'psz-kind--online', 'psz-btn--black', 'psz-hero-slide__facts', 'psz-icon', 'Dostęp bezterminowo', 'psz-hero-slider__no', 'psz-kind--live', 'psz-btn--red' ) as $needle ) {
+		assert_true( false !== strpos( $both, $needle ), "makieta 21: brak „{$needle}”" );
+	}
 	assert_same( '', HeroViews::slider( array() ) );
 	wp_delete_post( $one, true );
 	wp_delete_post( $two, true );

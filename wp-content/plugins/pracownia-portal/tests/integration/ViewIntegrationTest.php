@@ -271,7 +271,7 @@ test( 'widoki §8.1: karta terminu pokazuje prowadzących (także odziedziczonyc
 	) ), $training );
 	$cards = EventViews::cards( array( EventData::load( $event ) ) );
 	assert_true( false !== strpos( $cards, 'Prowadzi: Jan Nowak' ), 'prowadzący na karcie' );
-	assert_true( false !== strpos( $cards, 'psz-event-card__date">14 ' ), 'data karty = najwcześniejsza sesja' );
+	assert_true( false !== strpos( $cards, 'psz-event-card__day">14' ), 'data karty = najwcześniejsza sesja' );
 } );
 
 test( 'motyw: linki względne uwzględniają podkatalog instalacji', static function (): void {
@@ -299,4 +299,65 @@ test( 'widoki: wyjątek lokalizacji z pustym adresem i miastem nie powoduje bł�
 test( 'widoki: limit strony listy jest ograniczony tak, by działało „następne”', static function (): void {
 	$src = (string) file_get_contents( dirname( __DIR__, 2 ) . '/src/View/Blocks.php' );
 	assert_true( false !== strpos( $src, 'min( 50,' ), 'limit bloku < maksimum zapytania' );
+} );
+
+test( 'widoki: nagłówek i stopka motywu mają logo, nawigację, panel uczestnika i linki prawne', static function (): void {
+	$dir    = dirname( __DIR__, 4 ) . '/themes/pracownia-rozwoju/parts';
+	$header = (string) file_get_contents( $dir . '/header.html' );
+	$footer = (string) file_get_contents( $dir . '/footer.html' );
+	// Logo: tekst z <br> w jednym elemencie podrzędnym, bo display:flex rozbiłby gołe fragmenty tekstu.
+	assert_true( 1 === preg_match( '#<a class="psz-logo" href="/"><span>pracownia<br>rozwoju</span></a>#', $header ), 'logo w jednym elemencie' );
+	foreach ( array( '/szkolenia/', '/prowadzacy/', '/terminy/', '/konto/' ) as $path ) {
+		assert_true( false !== strpos( $header, 'href="' . $path . '"' ) || false !== strpos( $header, '"url":"' . $path . '"' ), 'nagłówek: brak ' . $path );
+	}
+	foreach ( array( '/polityka-prywatnosci/', '/regulamin/', '/pliki-cookies/', '/dostepnosc/' ) as $path ) {
+		assert_true( false !== strpos( $footer, 'href="' . $path . '"' ), 'stopka: brak ' . $path );
+	}
+	// Obie części muszą się parsować na zarejestrowane bloki i dać niepusty HTML.
+	$registry = WP_Block_Type_Registry::get_instance();
+	foreach ( array( $header, $footer ) as $src ) {
+		$walk = static function ( array $blocks ) use ( &$walk, $registry ): void {
+			foreach ( $blocks as $b ) {
+				if ( ! empty( $b['blockName'] ) ) {
+					assert_true( $registry->is_registered( $b['blockName'] ), 'niezarejestrowany blok ' . $b['blockName'] );
+				}
+				$walk( $b['innerBlocks'] ?? array() );
+			}
+		};
+		$walk( parse_blocks( $src ) );
+		assert_true( '' !== trim( do_blocks( $src ) ), 'część renderuje się niepusto' );
+	}
+	assert_true( false !== strpos( do_blocks( $footer ), 'psz-site-footer__cols' ), 'stopka ma kolumny' );
+	foreach ( array( '/szkolenia/', '/terminy/', '/prowadzacy/' ) as $path ) {
+		assert_true( false !== strpos( $footer, 'href="' . $path . '"' ), 'stopka: skrót ' . $path . ' (spec §5.2)' );
+	}
+} );
+
+test( 'widoki: strona główna ma jeden nagłówek h1 (ukryty wizualnie)', static function (): void {
+	$tpl = (string) file_get_contents( dirname( __DIR__, 4 ) . '/themes/pracownia-rozwoju/templates/front-page.html' );
+	assert_same( 1, preg_match_all( '#<h1[ >]#', do_blocks( $tpl ) ), 'dokładnie jeden h1 w szablonie strony głównej' );
+} );
+
+test( 'widoki: strona terminu wg makiety 8 (okruszki, linia rodzaju, ikony, wiersze panelu)', static function (): void {
+	list( $event ) = vw_event();
+	$html = vw_html( $event, 'summary' );
+	foreach ( array( 'psz-breadcrumbs', 'psz-tag--red', 'psz-icon', 'psz-buy-panel__rows', '<dt>Termin</dt>', '<dt>Miejsce</dt>', 'Kup miejsce' ) as $needle ) {
+		assert_true( false !== strpos( $html, $needle ), "brak „{$needle}”" );
+	}
+	assert_true( 1 === preg_match( '/Szkolenie (na żywo|online)</', $html ), 'etykieta panelu zakupu' );
+	assert_true( 1 === preg_match( '/(1 dzień|\\d+ dni)</', $html ), 'czas trwania w dniach' );
+} );
+
+test( 'widoki: czas trwania liczy wszystkie dni sesji obejmującej kilka dat', static function (): void {
+	list( $event ) = vw_event( array( 'sessions' => array(
+		array( 'starts_local' => '2037-03-14T09:00', 'ends_local' => '2037-03-16T16:00' ),
+	) ) );
+	assert_true( false !== strpos( vw_html( $event, 'summary' ), '3 dni<' ), 'sesja 14–16 marca = 3 dni' );
+} );
+
+test( 'widoki: linia rodzaju wynika z harmonogramu, nie z rodzaju szkolenia', static function (): void {
+	list( $event ) = vw_event( array( 'sessions' => array(
+		array( 'starts_local' => '2037-03-14T09:00', 'ends_local' => '2037-03-16T16:00' ),
+	) ) );
+	assert_true( false !== strpos( vw_html( $event, 'summary' ), 'Szkolenie kilkudniowe' ), 'sesja 14–16 marca nie jest „jednodniowa”' );
 } );

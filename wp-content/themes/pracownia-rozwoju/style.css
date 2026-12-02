@@ -7,6 +7,13 @@ Requires PHP: 8.1
 Text Domain: pracownia-rozwoju
 */
 
+@font-face { font-family: Inter; font-style: normal; font-weight: 400; font-display: swap; src: url('assets/fonts/inter-Regular.woff') format('woff'); }
+@font-face { font-family: Inter; font-style: normal; font-weight: 500; font-display: swap; src: url('assets/fonts/inter-Medium.woff') format('woff'); }
+@font-face { font-family: Inter; font-style: normal; font-weight: 600; font-display: swap; src: url('assets/fonts/inter-SemiBold.woff') format('woff'); }
+@font-face { font-family: Inter; font-style: normal; font-weight: 700; font-display: swap; src: url('assets/fonts/inter-Bold.woff') format('woff'); }
+@font-face { font-family: 'Source Serif 4'; font-style: normal; font-weight: 400; font-display: swap; src: url('assets/fonts/source-serif-4-Regular.woff') format('woff'); }
+@font-face { font-family: 'Source Serif 4'; font-style: normal; font-weight: 500; font-display: swap; src: url('assets/fonts/source-serif-4-Medium.woff') format('woff'); }
+
 /* ---------- Tokeny (makiety wariantu 4) ---------- */
 :root {
 	--psz-black: #141414;
@@ -98,9 +105,35 @@ a { color: inherit; }
 }
 
 /* ---------- Strony ogólne ---------- */
-.psz-site-header { border-bottom: 1px solid var(--psz-line); }
-.psz-site-footer { background: var(--psz-black); color: #fff; margin-top: 64px; }
+/* Nagłówek i stopka wg makiet wariantu 4: logo 122×80, nawigacja z odstępem 28 px, stopka w 4 kolumnach. */
+.psz-site-header { display: flex; align-items: flex-start; gap: 36px; padding: 0 56px; max-width: 1280px; margin: 0 auto; }
+.psz-site-header > * { margin-block: 0; }
+.psz-logo { flex: none; display: flex; align-items: flex-end; width: 122px; height: 80px; padding: 12px; background: var(--psz-black); color: #fff; font: 500 22px/1.05 Inter, system-ui, sans-serif; text-decoration: none; }
+.psz-nav { flex: 1; height: 60px; padding-top: 18px; border-bottom: 1px solid var(--psz-line); font-size: 14px; box-sizing: border-box; }
+.psz-nav .wp-block-navigation__container { gap: 28px; }
+.psz-nav a { text-decoration: none; }
+.psz-site-header__account { margin-top: 12px; min-height: 40px; padding: 0 20px; font-weight: 500; }
+.psz-site-footer { background: var(--psz-black); color: #fff; margin-top: 64px; padding: 44px 56px 24px; }
 .psz-site-footer a { color: #fff; }
+.psz-site-footer__cols { display: flex; gap: 40px; align-items: flex-start; max-width: 1168px; margin: 0 auto; }
+.psz-site-footer__brand { width: 200px; font: 500 24px/1.05 Inter, system-ui, sans-serif; }
+.psz-site-footer__about, .psz-site-footer__contact, .psz-site-footer__news { flex: 1; margin: 0; padding-left: 28px; border-left: 1px solid #444; font-size: 13px; line-height: 1.8; color: #cfcac4; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+.psz-site-footer__contact { color: #fff; }
+.psz-site-footer__news { flex: 1.2; gap: 10px; }
+.psz-site-footer__news-row { display: flex; }
+.psz-site-footer__news input { flex: 1; min-width: 0; border: 0; padding: 10px 12px; font: inherit; color: var(--psz-black); background: #fff; }
+.psz-site-footer__news button { border: 0; background: var(--psz-red); color: #fff; padding: 10px 16px; font: 600 13px Inter, sans-serif; }
+.psz-site-footer__news :disabled { opacity: .85; cursor: not-allowed; }
+.psz-site-footer__legal i { font-style: normal; margin: 0 10px; color: #777; }
+.psz-site-footer__legal { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; max-width: 1168px; margin: 30px auto 0; padding-top: 16px; border-top: 1px solid #444; font-size: 12px; color: #cfcac4; }
+@media (max-width: 720px) {
+	.psz-site-header { padding: 0 16px; gap: 12px; flex-wrap: wrap; }
+	.psz-nav { height: auto; padding-top: 0; border-bottom: 0; }
+	.psz-site-header__account { margin-top: 20px; margin-left: auto; }
+	.psz-site-footer { padding: 32px 16px 20px; }
+	.psz-site-footer__cols { flex-direction: column; gap: 20px; }
+	.psz-site-footer__about, .psz-site-footer__contact, .psz-site-footer__news { padding-left: 0; border-left: 0; }
+}
 .psz-hero h1 { font-size: 52px; line-height: 1.08; max-width: 760px; }
 @media (max-width: 720px) { .psz-hero h1 { font-size: 34px; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
@@ -177,9 +210,8 @@ a { color: inherit; }
 .psz-hero-slider__items { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; flex: 1; list-style: none; margin: 0; padding: 0; }
 .psz-hero-slider__item { display: block; height: 100%; padding: 14px 16px 14px 0; color: var(--psz-grey-1); text-decoration: none; border-top: 3px solid transparent; margin-top: -1px; font-size: 15px; }
 .psz-hero-slider__item[aria-current="true"] { border-top-color: var(--psz-red); font-weight: 600; }
-.psz-hero-slider__item:focus-visible, .psz-hero-slider__pause:focus-visible { outline: 3px solid var(--psz-red); outline-offset: 2px; }
+.psz-hero-slider__item:focus-visible { outline: 3px solid var(--psz-red); outline-offset: 2px; }
 .psz-hero-slider__kind { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--psz-grey-3); }
-.psz-hero-slider__pause { align-self: center; background: none; border: 1px solid var(--psz-line); padding: 8px 12px; cursor: pointer; font: inherit; font-size: 14px; }
 .psz-hero-slider:not(.is-ready) .psz-hero-slider__bar { display: none; }
 @media (max-width: 720px) {
 	.psz-hero-slide { grid-template-columns: 1fr; }
@@ -190,5 +222,137 @@ a { color: inherit; }
 	.psz-hero-slider__items { grid-auto-flow: row; }
 	.psz-hero-slider__item { padding: 12px 0; border-top: 0; border-left: 3px solid transparent; padding-left: 10px; }
 	.psz-hero-slider__item[aria-current="true"] { border-left-color: var(--psz-red); }
-	.psz-hero-slider__pause { align-self: flex-start; margin: 8px 0; }
+	}
+
+/* ---------- Strona główna wg makiety 21 (wariant 4) ---------- */
+.psz-kind { display: inline-block; padding: 5px 10px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; border: 1px solid var(--psz-black); }
+.psz-kind--live { background: var(--psz-black); color: #fff; }
+.psz-kind--online { background: #fff; color: var(--psz-black); }
+.psz-hero-slide__kind { margin: 0; }
+.psz-hero-slide__facts { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; font-size: 14px; font-weight: 500; }
+.psz-hero-slide__facts li { display: flex; align-items: center; gap: 10px; }
+.psz-icon { flex: none; color: var(--psz-red); }
+.psz-hero-slide__buy { display: flex; align-items: center; gap: 24px; margin-top: 12px; }
+.psz-hero-slide__price { font-family: var(--psz-serif); font-size: 24px; }
+.psz-hero-slide__cta::after { content: '\00a0→'; }
+.psz-hero-slide__cta { color: #fff; }
+.psz-hero-slider__bar { border-top: 0; gap: 16px; margin-top: 16px; }
+.psz-hero-slider__items { gap: 16px; }
+.psz-hero-slider__item { border-top: 1px solid var(--psz-line); margin-top: 0; padding: 12px 8px 0 0; color: var(--psz-grey-3); font-size: 14px; }
+.psz-hero-slider__item[aria-current="true"] { border-top: 3px solid var(--psz-black); padding-top: 10px; color: var(--psz-black); font-weight: 600; }
+.psz-hero-slider__no { display: block; font-size: 10px; font-weight: 700; letter-spacing: .12em; }
+.psz-hero-slider__kind { display: none; }
+
+.psz-home-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; margin-top: 56px; }
+.psz-home-col { border-top: 3px solid var(--psz-black); min-width: 0; }
+.psz-home-col__head { align-items: baseline; border-bottom: 1px solid var(--psz-line); padding: 14px 0 10px; }
+.psz-home-col__head h2 { margin: 0; font-size: 28px; }
+.psz-more { margin: 0; font-size: 13px; font-weight: 700; }
+.psz-more a { color: var(--psz-red); text-decoration: none; }
+.psz-home-col .psz-event-list, .psz-home-col .psz-training-list { border-top: 0; }
+.psz-event-card__date { white-space: nowrap; }
+.psz-event-card .psz-tag, .psz-training-card .psz-tag { font-size: 11px; color: var(--psz-grey-3); margin: 0 0 4px; }
+.psz-training-card .psz-tag { color: var(--psz-red); }
+.psz-training-card__link:has(.psz-training-card__photo) { grid-template-columns: 120px 1fr auto; }
+.psz-training-card__photo { width: 120px; height: 96px; }
+.psz-status::before { content: '○'; margin-right: 6px; }
+.psz-status--available::before { content: '✓'; }
+.psz-status--last_seats::before, .psz-status--reserved::before { content: '!'; }
+.psz-status--sold_out::before, .psz-status--ended::before, .psz-status--cancelled::before { content: '×'; }
+
+.psz-band { background: var(--psz-beige); margin-top: 64px; padding: 48px max(56px, calc((100% - 1168px) / 2)); }
+.psz-band .psz-home-col__head { border-bottom: 0; padding: 0 0 20px; }
+.psz-band .psz-trainer-list--grid { grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.psz-band .psz-trainer__link { gap: 0; background: #fff; text-align: center; }
+.psz-band .psz-trainer__photo, .psz-band .psz-trainer__initials { aspect-ratio: auto; height: 190px; background: #e8e3dc; font-size: 56px; }
+.psz-band .psz-trainer__name { padding: 12px 8px 0; font-size: 14px; }
+.psz-band .psz-trainer__role { padding: 0 8px 12px; font-size: 12px; }
+
+@media (max-width: 900px) {
+	.psz-home-cols { grid-template-columns: 1fr; gap: 40px; }
+	.psz-band .psz-trainer-list--grid { grid-template-columns: repeat(2, 1fr); }
 }
+@media (max-width: 720px) {
+	.psz-band { padding: 32px 16px; }
+	.psz-hero-slide__buy { flex-wrap: wrap; gap: 12px 20px; }
+	.psz-training-card__link:has(.psz-training-card__photo) { grid-template-columns: 96px 1fr; }
+	.psz-training-card__photo { width: 96px; height: 80px; }
+	.psz-training-card__link:has(.psz-training-card__photo) .psz-training-card__side { grid-column: 2; }
+}
+.psz-training-card__side .psz-btn--ghost { padding: 8px 14px; line-height: 1.3; }
+
+/* ---------- Strona terminu wg makiet 8, 9, 11, 12 (wariant 4) ---------- */
+.psz-breadcrumbs { margin: 20px 0 12px; font-size: 13px; color: var(--psz-grey-3); }
+.psz-breadcrumbs a { color: inherit; }
+.psz-tag--red { color: var(--psz-red); }
+.psz-event-summary { padding: 0 0 32px; gap: 56px; }
+.psz-event-title { font-size: 42px; }
+.psz-event-main > .psz-lead { font-size: 18px; color: var(--psz-grey-1); margin: 0 0 24px; }
+.psz-date-row { align-items: center; }
+.psz-plaque { flex: 0 0 108px; min-height: 108px; }
+.psz-plaque__month { text-transform: uppercase; letter-spacing: .1em; font-size: 11px; }
+.psz-facts__range { font-size: 24px; margin: 0 0 10px; }
+.psz-facts__list { gap: 6px; font-size: 14px; }
+.psz-fact { display: flex; align-items: center; gap: 10px; }
+.psz-fact::before { content: none; }
+.psz-event-banner { display: block; width: 100%; height: 280px; object-fit: cover; margin-top: 28px; }
+.psz-buy-panel { border: 1px solid var(--psz-black); border-top-width: 1px; padding: 24px; gap: 14px; }
+.psz-buy-panel .psz-tag { margin: 0; }
+.psz-buy-panel__rows { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; padding: 14px 0; border-top: 1px solid var(--psz-line); font-size: 14px; }
+.psz-buy-panel__rows dt { color: var(--psz-grey-3); }
+.psz-buy-panel__rows dd { margin: 0; text-align: right; font-weight: 600; }
+.psz-buy-panel .psz-btn { width: 100%; box-sizing: border-box; }
+.psz-buy-panel .psz-btn--red::after, .psz-buy-bar .psz-btn--red::after { content: '\00a0→'; }
+.psz-seats { font-size: 13px; font-weight: 400; color: var(--psz-grey-3); }
+.psz-section ul:not([class]) { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 12px; }
+.psz-section ul:not([class]) li::before { content: '→'; color: var(--psz-red); margin-right: 14px; }
+.psz-trainers .psz-trainer-list { grid-template-columns: 1fr; }
+.psz-trainers .psz-trainer { grid-template-columns: 190px 1fr; column-gap: 24px; align-items: start; }
+.psz-trainers .psz-trainer__photo, .psz-trainers .psz-trainer__initials { grid-row: 1 / span 2; height: 130px; aspect-ratio: auto; }
+.psz-trainers .psz-trainer__name { font-family: var(--psz-serif); font-size: 20px; font-weight: 500; align-self: end; }
+.psz-trainers .psz-trainer__role { align-self: start; }
+.psz-practical .psz-info { border: 1px solid var(--psz-black); padding: 20px 24px; background: #fff; }
+@media (min-width: 900px) { .psz-event-summary { grid-template-columns: 1fr 340px; } }
+@media (max-width: 720px) {
+	.psz-event-title { font-size: 30px; }
+	.psz-date-row { flex-direction: row; align-items: center; gap: 16px; }
+	.psz-facts__range { font-size: 18px; }
+	.psz-event-banner { height: 180px; }
+	.psz-trainers .psz-trainer { grid-template-columns: 110px 1fr; }
+	.psz-buy-panel__rows { grid-template-columns: 1fr; }
+	.psz-buy-panel__rows dd { text-align: left; }
+}
+/* ---------- Poprawki po przeglądzie strony głównej ---------- */
+/* Nawigacja: WordPress kopiuje klasę bloku także na listę wewnątrz, co dawało drugą linię. */
+.psz-nav .psz-nav, .psz-nav .wp-block-navigation__container { height: auto; padding-top: 0; border: 0; }
+.psz-nav .wp-block-navigation__container { align-items: flex-start; }
+.psz-home { padding-top: 32px; }
+.psz-home > * { margin-block-start: 0; }
+.psz-home-cols > .psz-home-col { margin-block-start: 0; }
+.psz-hero-slider__item { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Karta terminu wg makiety: data w dwóch wierszach, status pod tytułem. */
+.psz-event-card__link { grid-template-columns: 78px 1fr; align-items: start; }
+.psz-event-card__date { display: grid; justify-items: center; text-align: center; }
+.psz-event-card__day { font-family: var(--psz-serif); font-size: 24px; line-height: 1.1; }
+.psz-event-card__mon { font-family: var(--psz-serif); font-size: 12px; letter-spacing: .12em; }
+.psz-event-card__body { display: grid; gap: 2px; justify-items: start; }
+.psz-event-card__body .psz-status { margin-top: 8px; }
+.psz-event-card__side { display: none; }
+/* Karta kursu: bez przycisku i bez streszczenia na liście; cena po prawej na dole. */
+.psz-training-card__link { align-items: end; }
+.psz-training-card__side { align-self: end; }
+.psz-training-card__body .psz-status { justify-self: start; margin-top: 8px; }
+.psz-home-col .psz-training-card__summary, .psz-home-col .psz-training-card__trainers { display: none; }
+@media (max-width: 720px) { .psz-home { padding-top: 16px; } }
+.psz-site-footer__legal a { text-decoration: none; }
+.psz-site-footer__shortcuts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 16px; font: 400 13px/1.6 Inter, system-ui, sans-serif; }
+.psz-site-footer__shortcuts a { text-decoration: none; color: #cfcac4; }
+.psz-hero-slider__items { grid-auto-columns: minmax(0, 1fr); min-width: 0; }
+.psz-hero-slider__items > li { min-width: 0; }
+
+/* Przycisk pauzy (WCAG 2.2.2): mały, bez ramki, w pasku pozycji hero. */
+.psz-hero-slider__pause { align-self: flex-start; margin-top: 12px; padding: 4px 0 4px 20px; border: 0; background: none; font: 500 12px/1.4 Inter, system-ui, sans-serif; color: var(--psz-grey-3); text-decoration: underline; cursor: pointer; position: relative; white-space: nowrap; }
+.psz-hero-slider__pause::before { content: '❚❚'; position: absolute; left: 0; top: 4px; font-size: 8px; letter-spacing: -1px; line-height: 1.9; }
+.psz-hero-slider__pause[aria-pressed="true"]::before { content: '▶'; letter-spacing: 0; }
+.psz-hero-slider__pause:hover { color: var(--psz-black); }
+.psz-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
