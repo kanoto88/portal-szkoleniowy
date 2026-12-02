@@ -117,8 +117,14 @@ a { color: inherit; }
 .psz-site-footer a { color: #fff; }
 .psz-site-footer__cols { display: flex; gap: 40px; align-items: flex-start; max-width: 1168px; margin: 0 auto; }
 .psz-site-footer__brand { width: 200px; font: 500 24px/1.05 Inter, system-ui, sans-serif; }
-.psz-site-footer__about, .psz-site-footer__contact, .psz-site-footer__links { flex: 1; margin: 0; padding-left: 28px; border-left: 1px solid #444; font-size: 13px; line-height: 1.8; color: #cfcac4; }
-.psz-site-footer__contact strong, .psz-site-footer__links strong { font-family: var(--psz-serif); font-size: 15px; color: #fff; }
+.psz-site-footer__about, .psz-site-footer__contact, .psz-site-footer__news { flex: 1; margin: 0; padding-left: 28px; border-left: 1px solid #444; font-size: 13px; line-height: 1.8; color: #cfcac4; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+.psz-site-footer__contact { color: #fff; }
+.psz-site-footer__news { flex: 1.2; gap: 10px; }
+.psz-site-footer__news-row { display: flex; }
+.psz-site-footer__news input { flex: 1; min-width: 0; border: 0; padding: 10px 12px; font: inherit; color: var(--psz-black); background: #fff; }
+.psz-site-footer__news button { border: 0; background: var(--psz-red); color: #fff; padding: 10px 16px; font: 600 13px Inter, sans-serif; }
+.psz-site-footer__news :disabled { opacity: .85; cursor: not-allowed; }
+.psz-site-footer__legal i { font-style: normal; margin: 0 10px; color: #777; }
 .psz-site-footer__legal { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; max-width: 1168px; margin: 30px auto 0; padding-top: 16px; border-top: 1px solid #444; font-size: 12px; color: #cfcac4; }
 @media (max-width: 720px) {
 	.psz-site-header { padding: 0 16px; gap: 12px; flex-wrap: wrap; }
@@ -126,7 +132,7 @@ a { color: inherit; }
 	.psz-site-header__account { margin-top: 20px; margin-left: auto; }
 	.psz-site-footer { padding: 32px 16px 20px; }
 	.psz-site-footer__cols { flex-direction: column; gap: 20px; }
-	.psz-site-footer__about, .psz-site-footer__contact, .psz-site-footer__links { padding-left: 0; border-left: 0; }
+	.psz-site-footer__about, .psz-site-footer__contact, .psz-site-footer__news { padding-left: 0; border-left: 0; }
 }
 .psz-hero h1 { font-size: 52px; line-height: 1.08; max-width: 760px; }
 @media (max-width: 720px) { .psz-hero h1 { font-size: 34px; } }
@@ -204,9 +210,8 @@ a { color: inherit; }
 .psz-hero-slider__items { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; flex: 1; list-style: none; margin: 0; padding: 0; }
 .psz-hero-slider__item { display: block; height: 100%; padding: 14px 16px 14px 0; color: var(--psz-grey-1); text-decoration: none; border-top: 3px solid transparent; margin-top: -1px; font-size: 15px; }
 .psz-hero-slider__item[aria-current="true"] { border-top-color: var(--psz-red); font-weight: 600; }
-.psz-hero-slider__item:focus-visible, .psz-hero-slider__pause:focus-visible { outline: 3px solid var(--psz-red); outline-offset: 2px; }
+.psz-hero-slider__item:focus-visible { outline: 3px solid var(--psz-red); outline-offset: 2px; }
 .psz-hero-slider__kind { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--psz-grey-3); }
-.psz-hero-slider__pause { align-self: center; background: none; border: 1px solid var(--psz-line); padding: 8px 12px; cursor: pointer; font: inherit; font-size: 14px; }
 .psz-hero-slider:not(.is-ready) .psz-hero-slider__bar { display: none; }
 @media (max-width: 720px) {
 	.psz-hero-slide { grid-template-columns: 1fr; }
@@ -217,8 +222,7 @@ a { color: inherit; }
 	.psz-hero-slider__items { grid-auto-flow: row; }
 	.psz-hero-slider__item { padding: 12px 0; border-top: 0; border-left: 3px solid transparent; padding-left: 10px; }
 	.psz-hero-slider__item[aria-current="true"] { border-left-color: var(--psz-red); }
-	.psz-hero-slider__pause { align-self: flex-start; margin: 8px 0; }
-}
+	}
 
 /* ---------- Strona główna wg makiety 21 (wariant 4) ---------- */
 .psz-kind { display: inline-block; padding: 5px 10px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; border: 1px solid var(--psz-black); }
@@ -276,3 +280,27 @@ a { color: inherit; }
 	.psz-training-card__link:has(.psz-training-card__photo) .psz-training-card__side { grid-column: 2; }
 }
 .psz-training-card__side .psz-btn--ghost { padding: 8px 14px; line-height: 1.3; }
+
+/* ---------- Poprawki po przeglądzie strony głównej ---------- */
+/* Nawigacja: WordPress kopiuje klasę bloku także na listę wewnątrz, co dawało drugą linię. */
+.psz-nav .psz-nav, .psz-nav .wp-block-navigation__container { height: auto; padding-top: 0; border: 0; }
+.psz-nav .wp-block-navigation__container { align-items: flex-start; }
+.psz-home { padding-top: 32px; }
+.psz-home > * { margin-block-start: 0; }
+.psz-home-cols > .psz-home-col { margin-block-start: 0; }
+.psz-hero-slider__item { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Karta terminu wg makiety: data w dwóch wierszach, status pod tytułem. */
+.psz-event-card__link { grid-template-columns: 78px 1fr; align-items: start; }
+.psz-event-card__date { display: grid; justify-items: center; text-align: center; }
+.psz-event-card__day { font-family: var(--psz-serif); font-size: 24px; line-height: 1.1; }
+.psz-event-card__mon { font-family: var(--psz-serif); font-size: 12px; letter-spacing: .12em; }
+.psz-event-card__body { display: grid; gap: 2px; justify-items: start; }
+.psz-event-card__body .psz-status { margin-top: 8px; }
+.psz-event-card__side { display: none; }
+/* Karta kursu: bez przycisku i bez streszczenia na liście; cena po prawej na dole. */
+.psz-training-card__link { align-items: end; }
+.psz-training-card__side { align-self: end; }
+.psz-training-card__body .psz-status { justify-self: start; margin-top: 8px; }
+.psz-home-col .psz-training-card__summary, .psz-home-col .psz-training-card__trainers { display: none; }
+@media (max-width: 720px) { .psz-home { padding-top: 16px; } }
+.psz-site-footer__legal a { text-decoration: none; }

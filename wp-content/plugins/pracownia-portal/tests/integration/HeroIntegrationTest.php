@@ -44,12 +44,13 @@ test( 'hero B1: slajdy, przyciski i działanie; jeden slajd bez skryptu', static
 	assert_true( false === strpos( $html, 'alt="Hero' ), 'zdjęcie dekoracyjne ma pusty alt' );
 
 	$both = HeroViews::slider( array( TrainingData::load( $one ), TrainingData::load( $two ) ) );
-	foreach ( array( 'psz-slide-2', 'data-psz-pause', 'Kurs online', 'aria-roledescription="karuzela"', 'aria-current="true"' ) as $needle ) {
+	foreach ( array( 'psz-slide-2', 'Kurs online', 'aria-roledescription="karuzela"', 'aria-current="true"' ) as $needle ) {
 		assert_true( false !== strpos( $both, $needle ), "brak „{$needle}”" );
 	}
 	foreach ( array( 'psz-kind--online', 'psz-btn--black', 'psz-hero-slide__facts', 'psz-icon', 'Dostęp bezterminowo', 'psz-hero-slider__no', 'psz-kind--live', 'psz-btn--red' ) as $needle ) {
 		assert_true( false !== strpos( $both, $needle ), "makieta 21: brak „{$needle}”" );
 	}
+	assert_true( false === strpos( $both, 'data-psz-pause' ) && false === strpos( $both, 'Wstrzymaj' ), 'bez przycisku wstrzymania' );
 	assert_same( '', HeroViews::slider( array() ) );
 	wp_delete_post( $one, true );
 	wp_delete_post( $two, true );

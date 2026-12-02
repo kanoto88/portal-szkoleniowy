@@ -110,7 +110,7 @@ test( 'katalog §7: karty, wyszukiwanie, filtr rodzaju, paginacja', static funct
 	$html = do_blocks( '<!-- wp:pracownia/training-list {"limit":5,"paged":true} /-->' );
 	unset( $_GET['szukaj'] );
 	assert_true( false !== strpos( $html, 'Katalog Beta kurs unikat' ) && false === strpos( $html, 'Katalog Alfa unikat' ), 'wyszukiwanie po tytule' );
-	assert_true( false !== strpos( $html, '1 wynik' ) && false !== strpos( $html, 'Dostęp po zakupie · bezterminowo' ) && false !== strpos( $html, 'Zobacz kurs' ) );
+	assert_true( false !== strpos( $html, '1 wynik' ) && false !== strpos( $html, 'Dostęp bezterminowo' ) && false === strpos( $html, 'Zobacz kurs' ) );
 
 	$_GET['szukaj'] = 'zzzbrak';
 	$none = do_blocks( '<!-- wp:pracownia/training-list {"paged":true} /-->' );

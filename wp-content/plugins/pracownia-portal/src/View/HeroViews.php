@@ -26,8 +26,7 @@ final class HeroViews {
 			$h .= '<li><a class="psz-hero-slider__item" href="#psz-slide-' . ( $i + 1 ) . '" data-psz-slide="' . $i . '"' . ( 0 === $i ? ' aria-current="true"' : '' ) . '>'
 				. '<span class="psz-hero-slider__no" aria-hidden="true">' . sprintf( '%02d', $i + 1 ) . '</span><span class="psz-hero-slider__kind">' . esc_html( self::kind( $t ) ) . '</span> ' . esc_html( (string) $t['title'] ) . '</a></li>';
 		}
-		$h .= '</ol><button type="button" class="psz-hero-slider__pause" data-psz-pause hidden aria-pressed="false">Wstrzymaj przewijanie</button>';
-		$h .= '</div></section>';
+		$h .= '</ol></div></section>';
 		return $h;
 	}
 
@@ -35,7 +34,7 @@ final class HeroViews {
 	private static function slide( array $t, int $i, int $count ): string {
 		$next  = is_array( $t['next_event'] ?? null ) ? $t['next_event'] : null;
 		$url   = null !== $next ? (string) $next['url'] : (string) $t['url'];
-		$label = null !== $next ? 'Zobacz najbliższy termin' : ( $t['is_course'] ? 'Zobacz kurs' : 'Zobacz szkolenie' );
+		$label = null !== $next ? 'Zobacz termin' : ( $t['is_course'] ? 'Zobacz kurs' : 'Zobacz szkolenie' );
 		$photo = '' !== (string) $t['photo']
 			? '<img src="' . esc_url( (string) $t['photo'] ) . '" alt="" width="640" height="470"' . ( 0 === $i ? '' : ' loading="lazy"' ) . '>'
 			: '<span class="psz-hero-slide__art" aria-hidden="true"><span>' . esc_html( self::kind( $t ) ) . '</span></span>';
