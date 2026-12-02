@@ -35,7 +35,7 @@ final class HeroViews {
 	private static function slide( array $t, int $i, int $count ): string {
 		$next  = is_array( $t['next_event'] ?? null ) ? $t['next_event'] : null;
 		$url   = null !== $next ? (string) $next['url'] : (string) $t['url'];
-		$label = null !== $next ? 'Zobacz najbliższy termin' : ( $t['is_course'] ? 'Zobacz kurs' : 'Zobacz szkolenie' );
+		$label = null !== $next ? 'Zobacz termin' : ( $t['is_course'] ? 'Zobacz kurs' : 'Zobacz szkolenie' );
 		$photo = '' !== (string) $t['photo']
 			? '<img src="' . esc_url( (string) $t['photo'] ) . '" alt="" width="640" height="470"' . ( 0 === $i ? '' : ' loading="lazy"' ) . '>'
 			: '<span class="psz-hero-slide__art" aria-hidden="true"><span>' . esc_html( self::kind( $t ) ) . '</span></span>';

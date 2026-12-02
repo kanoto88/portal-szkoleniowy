@@ -271,7 +271,7 @@ test( 'widoki §8.1: karta terminu pokazuje prowadzących (także odziedziczonyc
 	) ), $training );
 	$cards = EventViews::cards( array( EventData::load( $event ) ) );
 	assert_true( false !== strpos( $cards, 'Prowadzi: Jan Nowak' ), 'prowadzący na karcie' );
-	assert_true( false !== strpos( $cards, 'psz-event-card__date">14 ' ), 'data karty = najwcześniejsza sesja' );
+	assert_true( false !== strpos( $cards, 'psz-event-card__day">14' ), 'data karty = najwcześniejsza sesja' );
 } );
 
 test( 'motyw: linki względne uwzględniają podkatalog instalacji', static function (): void {
@@ -310,7 +310,7 @@ test( 'widoki: nagłówek i stopka motywu mają logo, nawigację, panel uczestni
 	foreach ( array( '/szkolenia/', '/prowadzacy/', '/terminy/', '/konto/' ) as $path ) {
 		assert_true( false !== strpos( $header, 'href="' . $path . '"' ) || false !== strpos( $header, '"url":"' . $path . '"' ), 'nagłówek: brak ' . $path );
 	}
-	foreach ( array( '/polityka-prywatnosci/', '/regulamin/', '/dostepnosc/' ) as $path ) {
+	foreach ( array( '/polityka-prywatnosci/', '/regulamin/', '/pliki-cookies/', '/dostepnosc/' ) as $path ) {
 		assert_true( false !== strpos( $footer, 'href="' . $path . '"' ), 'stopka: brak ' . $path );
 	}
 	// Obie części muszą się parsować na zarejestrowane bloki i dać niepusty HTML.
@@ -328,4 +328,12 @@ test( 'widoki: nagłówek i stopka motywu mają logo, nawigację, panel uczestni
 		assert_true( '' !== trim( do_blocks( $src ) ), 'część renderuje się niepusto' );
 	}
 	assert_true( false !== strpos( do_blocks( $footer ), 'psz-site-footer__cols' ), 'stopka ma kolumny' );
+	foreach ( array( '/szkolenia/', '/terminy/', '/prowadzacy/' ) as $path ) {
+		assert_true( false !== strpos( $footer, 'href="' . $path . '"' ), 'stopka: skrót ' . $path . ' (spec §5.2)' );
+	}
+} );
+
+test( 'widoki: strona główna ma jeden nagłówek h1 (ukryty wizualnie)', static function (): void {
+	$tpl = (string) file_get_contents( dirname( __DIR__, 4 ) . '/themes/pracownia-rozwoju/templates/front-page.html' );
+	assert_same( 1, preg_match_all( '#<h1[ >]#', do_blocks( $tpl ) ), 'dokładnie jeden h1 w szablonie strony głównej' );
 } );

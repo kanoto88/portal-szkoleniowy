@@ -219,14 +219,16 @@ final class EventViews {
 					$first = $sc['starts_local'];
 				}
 			}
+			$day   = is_array( $e['plaque'] ) ? (string) $e['plaque']['day'] : ( null === $first ? '' : (string) (int) substr( (string) $first, 8, 2 ) );
+			$month = is_array( $e['plaque'] ) ? mb_strtoupper( mb_substr( (string) strtok( (string) $e['plaque']['month_year'], ' ' ), 0, 3 ) ) : '';
+			$meta  = ( $e['is_online'] ? 'Online' : (string) $e['location']['city'] ) . ( '' !== $e['price_html'] ? ' · ' . wp_strip_all_tags( (string) $e['price_html'] ) : '' );
 			$h    .= '<li class="psz-event-card"><a class="psz-event-card__link" href="' . esc_url( (string) $e['url'] ) . '">';
-			$h    .= '<span class="psz-event-card__date">' . esc_html( null === $first ? '' : PolishDate::dayMonthShort( (string) $first ) ) . '</span>';
+			$h    .= '<span class="psz-event-card__date"><span class="psz-event-card__day">' . esc_html( $day ) . '</span><span class="psz-event-card__mon">' . esc_html( $month ) . '</span></span>';
 			$h    .= '<span class="psz-event-card__body"><span class="psz-tag">' . esc_html( $e['is_online'] ? 'Online' : 'Na żywo' ) . '</span>';
 			$h    .= '<span class="psz-event-card__title">' . esc_html( (string) $e['title'] ) . '</span>';
-			$h    .= '<span class="psz-event-card__meta">' . esc_html( (string) $e['range'] ) . ' · ' . esc_html( $e['is_online'] ? 'Online' : (string) $e['location']['city'] ) . '</span>'
-				. ( array() !== $e['trainers'] ? '<span class="psz-event-card__trainers">Prowadzi: ' . esc_html( implode( ', ', array_column( $e['trainers'], 'name' ) ) ) . '</span>' : '' ) . '</span>';
-			$h    .= '<span class="psz-event-card__side">' . ( '' !== $e['price_html'] ? '<span class="psz-event-card__price">' . wp_kses_post( (string) $e['price_html'] ) . '</span>' : '' );
-			$h    .= '<span class="psz-status psz-status--' . esc_attr( (string) ( $e['state'] ?? 'unknown' ) ) . '">' . esc_html( null === $e['state'] ? 'Stan niedostępny' : (string) $e['state_label'] ) . '</span></span>';
+			$h    .= '<span class="psz-event-card__meta">' . esc_html( (string) $e['range'] ) . ' · ' . esc_html( $meta ) . '</span>'
+				. ( array() !== $e['trainers'] ? '<span class="psz-event-card__trainers">Prowadzi: ' . esc_html( implode( ', ', array_column( $e['trainers'], 'name' ) ) ) . '</span>' : '' )
+				. '<span class="psz-status psz-status--' . esc_attr( (string) ( $e['state'] ?? 'unknown' ) ) . '">' . esc_html( null === $e['state'] ? 'Stan niedostępny' : (string) $e['state_label'] ) . '</span></span>';
 			$h    .= '</a></li>';
 		}
 		return $h . '</ul>';
