@@ -47,7 +47,13 @@ $publish = static function ( int $id ) use ( $fail ): void {
 
 // Rachunek do wpłat: przykładowy numer (poprawna suma kontrolna), tylko gdy ustawienie jest puste.
 if ( '' === InstallmentOptions::bank() ) {
-	$errors = InstallmentSettings::save( array( 'bank_account' => '61109010140000071219812874', 'holidays' => '', 'reminder_days' => '7', 'finance_email' => '' ) );
+	// Pozostałe ustawienia (święta, dni przed ratą, e-mail Finansów) zostają, jak były.
+	$errors = InstallmentSettings::save( array(
+		'bank_account'  => '61109010140000071219812874',
+		'holidays'      => implode( "\n", InstallmentOptions::holidays() ),
+		'reminder_days' => (string) InstallmentOptions::reminderDays(),
+		'finance_email' => (string) get_option( InstallmentOptions::FINANCE, '' ),
+	) );
 	if ( array() !== $errors ) {
 		$fail( 'ustawienia rat', $errors );
 	}
