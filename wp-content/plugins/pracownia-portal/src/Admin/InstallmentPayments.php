@@ -11,6 +11,7 @@ namespace Pracownia\Portal\Admin;
 
 use Pracownia\Portal\Domain\InstallmentSchedule;
 use Pracownia\Portal\Installments\PaymentPlanService;
+use Pracownia\Portal\Installments\PlanCancellation;
 use Pracownia\Portal\Installments\PaymentReceiptService;
 use Pracownia\Portal\Installments\PlanMailer;
 
@@ -19,12 +20,16 @@ final class InstallmentPayments {
 	private const SLUG     = 'psz-raty-wplaty';
 	private const REC      = 'psz_record_receipt';
 	private const REV      = 'psz_reverse_receipt';
-	private const STATUSES = array( 'reserved' => 'zarezerwowany', 'active' => 'aktywny', 'overdue' => 'zaległy', 'paid' => 'spłacony', 'cancelled' => 'anulowany' );
+	private const CAN      = 'psz_cancel_plan';
+	private const REF      = 'psz_refund_done';
+	private const STATUSES = array( 'reserved' => 'zarezerwowany', 'active' => 'aktywny', 'overdue' => 'zaległy', 'paid' => 'spłacony', 'cancelled' => 'anulowany', 'cancelling' => 'anulowanie w toku' );
 
 	public static function register(): void {
 		add_action( 'admin_menu', array( self::class, 'menu' ) );
 		add_action( 'admin_post_' . self::REC, array( self::class, 'handleRecord' ) );
 		add_action( 'admin_post_' . self::REV, array( self::class, 'handleReverse' ) );
+		add_action( 'admin_post_' . self::CAN, array( self::class, 'handleCancel' ) );
+		add_action( 'admin_post_' . self::REF, array( self::class, 'handleRefundDone' ) );
 	}
 
 	public static function menu(): void {
@@ -87,6 +92,20 @@ final class InstallmentPayments {
 		self::back( $res['status'], isset( $res['fields'] ) ? implode( ',', $res['fields'] ) : '' );
 	}
 
+	public static function handleCancel(): void {
+		self::guard( self::CAN );
+		$id     = isset( $_POST['plan_id'] ) ? (int) $_POST['plan_id'] : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$reason = isset( $_POST['reason'] ) ? (string) wp_unslash( $_POST['reason'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$res    = PlanCancellation::cancel( $id, $reason, get_current_user_id() );
+		self::back( 'cancel_' . $res['status'], 'reason' );
+	}
+
+	public static function handleRefundDone(): void {
+		self::guard( self::REF );
+		$id = isset( $_POST['plan_id'] ) ? (int) $_POST['plan_id'] : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		self::back( PlanCancellation::markRefundDone( $id ) ? 'refund_done' : 'refund_none', '' );
+	}
+
 	private static function guard( string $action ): void {
 		if ( ! current_user_can( 'manage_woocommerce' ) && ! current_user_can( 'manage_options' ) ) {
 			wp_die( 'Brak uprawnień.', 403 );
@@ -101,6 +120,9 @@ final class InstallmentPayments {
 
 	private static function message( string $status, string $fields ): array {
 		$ok = array(
+			'refund_done' => 'Zwrot oznaczony jako rozliczony.',
+			'cancel_' . PlanCancellation::CANCELLED => 'Plan anulowany, miejsce zwolnione.',
+			'cancel_' . PlanCancellation::REPLAY    => 'Ten plan jest już anulowany (bez zmian).',
 			PaymentReceiptService::RECORDED => 'Wpłata zaksięgowana.',
 			PaymentReceiptService::REPLAY   => 'Ta operacja jest już zaksięgowana (bez zmian).',
 			PaymentReceiptService::REVERSED => 'Wpływ odwrócony.',
@@ -109,6 +131,13 @@ final class InstallmentPayments {
 			return array( 'success', $ok[ $status ] );
 		}
 		$err = array(
+			'refund_none' => 'Brak otwartego zadania zwrotu dla tego planu.',
+			'cancel_' . PlanCancellation::INVALID           => 'Podaj uzasadnienie anulowania (min. 5 znaków).',
+			'cancel_' . PlanCancellation::NO_PLAN           => 'Nie ma takiego planu.',
+			'cancel_' . PlanCancellation::NOT_CANCELLABLE   => 'Plan w pełni spłacony nie jest anulowany tą ścieżką.',
+			'cancel_' . PlanCancellation::SEAT_NOT_RELEASED => 'Nie udało się zwolnić miejsca; nic nie zmieniono. Spróbuj ponownie.',
+			'cancel_' . PlanCancellation::BUSY              => 'Plan jest właśnie przetwarzany. Spróbuj ponownie.',
+			'cancel_' . PlanCancellation::FAILED            => 'Nie udało się anulować planu. Spróbuj ponownie.',
 			PaymentReceiptService::INVALID            => 'Sprawdź pola: ' . $fields . '.',
 			PaymentReceiptService::NO_PLAN            => 'Nie ma takiego planu.',
 			PaymentReceiptService::PLAN_CANCELLED     => 'Plan jest anulowany — wpłaty nie księgujemy (sprawa zwrotu poza tym ekranem).',
@@ -144,7 +173,18 @@ final class InstallmentPayments {
 		submit_button( 'Zaksięguj' );
 		echo '</form>';
 
-		$plans = (array) $wpdb->get_results( "SELECT p.id, p.status, p.total_minor, p.currency, p.first_payment_due_at, r.participant_first_name AS fn, r.participant_last_name AS ln, r.participant_email AS em, r.status AS rstatus FROM {$wpdb->prefix}psz_payment_plans p JOIN {$wpdb->prefix}psz_registrations r ON r.id = p.registration_id WHERE p.status IN ('reserved','active','overdue') ORDER BY p.first_payment_due_at ASC LIMIT 200", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$plans = (array) $wpdb->get_results( "SELECT p.id, p.status, p.total_minor, p.currency, p.first_payment_due_at, r.participant_first_name AS fn, r.participant_last_name AS ln, r.participant_email AS em, r.status AS rstatus FROM {$wpdb->prefix}psz_payment_plans p JOIN {$wpdb->prefix}psz_registrations r ON r.id = p.registration_id WHERE p.status IN ('reserved','active','overdue','cancelling') ORDER BY p.first_payment_due_at ASC LIMIT 200", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$refunds = (array) $wpdb->get_results( "SELECT e.entity_id AS plan_id, e.payload, r.participant_first_name AS fn, r.participant_last_name AS ln, p.currency, (SELECT COALESCE(SUM(c.amount_minor), 0) FROM {$wpdb->prefix}psz_payment_receipts c WHERE c.plan_id = p.id AND c.status <> 'reversed') AS balance FROM {$wpdb->prefix}psz_events e JOIN {$wpdb->prefix}psz_payment_plans p ON p.id = e.entity_id JOIN {$wpdb->prefix}psz_registrations r ON r.id = p.registration_id WHERE e.entity_type = 'payment_plan' AND e.event_type = 'installment_refund_due' AND e.status = 'needs_reconciliation' ORDER BY e.id LIMIT 100", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		if ( array() !== $refunds ) {
+			echo '<h2>Do zwrotu po anulowaniu</h2><table class="widefat striped" style="max-width:760px"><thead><tr><th>Plan</th><th>Uczestnik</th><th>Saldo wpłat (bieżące)</th><th></th></tr></thead><tbody>';
+			foreach ( $refunds as $f ) {
+				echo '<tr><td>' . (int) $f['plan_id'] . '</td><td>' . esc_html( $f['fn'] . ' ' . $f['ln'] ) . '</td><td>' . esc_html( PlanMailer::money( (int) $f['balance'], (string) $f['currency'] ) ) . '</td><td><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="' . esc_attr( self::REF ) . '"><input type="hidden" name="plan_id" value="' . (int) $f['plan_id'] . '">';
+				wp_nonce_field( self::REF, '_wpnonce', false );
+				echo '<button class="button">Zwrot wykonany</button></form></td></tr>';
+			}
+			echo '</tbody></table>';
+		}
+
 		echo '<h2>Otwarte plany</h2>';
 		if ( array() === $plans ) {
 			echo '<p>Brak otwartych planów.</p>';
@@ -160,6 +200,9 @@ final class InstallmentPayments {
 				echo '<tr><td>' . (int) $i['n'] . '</td><td>' . esc_html( PaymentPlanService::transferTitle( $pid, (int) $i['n'] ) ) . '</td><td>' . esc_html( 1 === (int) $i['n'] ? 'do ' . wp_date( 'Y-m-d', (int) strtotime( (string) $p['first_payment_due_at'] . ' UTC' ) ) : (string) $i['due_date'] ) . '</td><td>' . esc_html( PlanMailer::money( (int) $i['amount_minor'], $cur ) ) . '</td><td>' . esc_html( PlanMailer::money( (int) $i['paid'], $cur ) ) . '</td><td>' . esc_html( (string) $i['status'] ) . '</td></tr>';
 			}
 			echo '</tbody></table>';
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin:8px 0 16px"><input type="hidden" name="action" value="' . esc_attr( self::CAN ) . '"><input type="hidden" name="plan_id" value="' . $pid . '">';
+			wp_nonce_field( self::CAN, '_wpnonce', false );
+			echo '<input name="reason" placeholder="Powód anulowania (min. 5 znaków)" required minlength="5" maxlength="500" class="regular-text"> <button class="button" onclick="return confirm(\'Anulować plan i zwolnić miejsce?\');">Anuluj plan</button></form>';
 		}
 
 		$per    = 50;

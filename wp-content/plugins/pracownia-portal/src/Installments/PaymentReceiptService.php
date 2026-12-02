@@ -86,7 +86,7 @@ final class PaymentReceiptService {
 					? array( 'status' => self::REPLAY, 'receipt_id' => (int) $existing['id'] )
 					: array( 'status' => self::DUPLICATE_CONFLICT, 'receipt_id' => (int) $existing['id'] );
 			}
-			if ( 'cancelled' === $plan['status'] ) {
+			if ( in_array( $plan['status'], array( 'cancelled', 'cancelling' ), true ) ) {
 				return array( 'status' => self::PLAN_CANCELLED );
 			}
 
@@ -136,7 +136,7 @@ final class PaymentReceiptService {
 				$wpdb->query( 'ROLLBACK' );
 				return array( 'status' => self::FAILED );
 			}
-			self::syncDocument( $planId, $receiptId );
+			InstallmentOrderService::syncOrRecord( $planId, $receiptId );
 			return array( 'status' => self::RECORDED, 'receipt_id' => $receiptId, 'allocated_minor' => $allocated, 'unallocated_minor' => $left, 'plan_status' => $planStatus );
 		} );
 	}
@@ -176,7 +176,7 @@ final class PaymentReceiptService {
 				$wpdb->query( 'ROLLBACK' );
 				return array( 'status' => self::FAILED );
 			}
-			self::syncDocument( $planId, $receiptId );
+			InstallmentOrderService::syncOrRecord( $planId, $receiptId );
 			return array( 'status' => self::REVERSED, 'plan_status' => $planStatus );
 		} );
 	}
@@ -214,7 +214,7 @@ final class PaymentReceiptService {
 			throw new \RuntimeException( 'plan read failed' );
 		}
 		$old  = (string) $plan['status'];
-		if ( 'cancelled' === $old ) {
+		if ( in_array( $old, array( 'cancelled', 'cancelling' ), true ) ) {
 			return $old;
 		}
 		$regTable = $wpdb->prefix . 'psz_registrations';
@@ -242,23 +242,6 @@ final class PaymentReceiptService {
 			self::must( $wpdb->update( $wpdb->prefix . 'psz_payment_plans', array( 'status' => $new, 'updated_at' => $t ), array( 'id' => $planId ) ) );
 		}
 		return $new;
-	}
-
-	/**
-	 * Dokument WooCommerce po zatwierdzonej transakcji. Jego błąd nie cofa już zaksięgowanej wpłaty:
-	 * zostaje sprawa w dzienniku zdarzeń, a zadanie godzinowe ponawia tworzenie dokumentu.
-	 */
-	private static function syncDocument( int $planId, int $receiptId ): void {
-		global $wpdb;
-		try {
-			if ( 'failed' !== InstallmentOrderService::sync( $planId ) ) {
-				return;
-			}
-		} catch ( Throwable $e ) {
-			unset( $e );
-		}
-		$t = gmdate( 'Y-m-d H:i:s' );
-		$wpdb->query( $wpdb->prepare( "INSERT INTO {$wpdb->prefix}psz_events (entity_type, entity_id, event_type, actor_type, actor_id, payload, idempotency_key, status, created_at, updated_at) VALUES (%s, %d, %s, %s, NULL, %s, %s, %s, %s, %s) ON DUPLICATE KEY UPDATE status = VALUES(status), updated_at = VALUES(updated_at)", 'payment_plan', $planId, 'installment_order_sync', 'system', (string) wp_json_encode( array( 'receipt_id' => $receiptId ) ), 'installment_order_sync:' . $planId . ':' . $receiptId, 'needs_reconciliation', $t, $t ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	/**

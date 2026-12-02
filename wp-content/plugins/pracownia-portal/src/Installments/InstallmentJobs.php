@@ -44,7 +44,7 @@ final class InstallmentJobs {
 	/** @return array{reminders:int,alerts:int,documents:int} liczba wysłanych przypomnień i alertów oraz dokumentów dosłanych do WooCommerce */
 	public static function run( ?DateTimeImmutable $now = null ): array {
 		$now ??= new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) );
-		return array( 'reminders' => self::reminders( $now ), 'alerts' => self::alerts( $now ), 'documents' => self::documents() );
+		return array( 'reminders' => self::reminders( $now ), 'alerts' => self::alerts( $now ), 'documents' => self::documents() + PlanCancellation::resumePending( $now ) + PlanCancellation::resumeNotifications() );
 	}
 
 	private static function reminders( DateTimeImmutable $now ): int {
