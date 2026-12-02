@@ -26,7 +26,8 @@ final class HeroViews {
 			$h .= '<li><a class="psz-hero-slider__item" href="#psz-slide-' . ( $i + 1 ) . '" data-psz-slide="' . $i . '"' . ( 0 === $i ? ' aria-current="true"' : '' ) . '>'
 				. '<span class="psz-hero-slider__no" aria-hidden="true">' . sprintf( '%02d', $i + 1 ) . '</span><span class="psz-hero-slider__kind">' . esc_html( self::kind( $t ) ) . '</span> ' . esc_html( (string) $t['title'] ) . '</a></li>';
 		}
-		$h .= '</ol></div></section>';
+		$h .= '</ol><button type="button" class="psz-hero-slider__pause" data-psz-pause hidden aria-pressed="false">Wstrzymaj przewijanie</button>';
+		$h .= '</div></section>';
 		return $h;
 	}
 

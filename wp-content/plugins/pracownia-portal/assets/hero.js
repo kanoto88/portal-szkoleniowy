@@ -5,12 +5,13 @@
 	function init(root) {
 		var slides = Array.prototype.slice.call(root.querySelectorAll('.psz-hero-slide'));
 		var items = Array.prototype.slice.call(root.querySelectorAll('[data-psz-slide]'));
+		var pause = root.querySelector('[data-psz-pause]');
 		var slidesBox = root.querySelector('.psz-hero-slider__slides');
 		if (slides.length < 2) {
 			return;
 		}
 		var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		var current = 0, timer = null, hover = false, focus = false;
+		var current = 0, timer = null, userPaused = reduce, hover = false, focus = false;
 
 		function show(n) {
 			current = (n + slides.length) % slides.length;
@@ -19,8 +20,7 @@
 				if (i === current) { a.setAttribute('aria-current', 'true'); } else { a.removeAttribute('aria-current'); }
 			});
 		}
-		// Przewijanie zatrzymuje się po najechaniu i po fokusie; przy prefers-reduced-motion jest wyłączone.
-		function running() { return !reduce && !hover && !focus; }
+		function running() { return !userPaused && !hover && !focus; }
 		function sync() {
 			if (timer) { clearInterval(timer); timer = null; }
 			if (running()) { timer = setInterval(function () { show(current + 1); }, INTERVAL); }
@@ -28,6 +28,13 @@
 		}
 
 		root.classList.add('is-ready');
+		pause.hidden = false;
+		function label() {
+			pause.setAttribute('aria-pressed', userPaused ? 'true' : 'false');
+			pause.textContent = userPaused ? 'Wznów przewijanie' : 'Wstrzymaj przewijanie';
+		}
+		label();
+		pause.addEventListener('click', function () { userPaused = !userPaused; label(); sync(); });
 		items.forEach(function (a, i) {
 			a.addEventListener('click', function (e) { e.preventDefault(); show(i); sync(); });
 		});
