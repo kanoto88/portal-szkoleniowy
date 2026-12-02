@@ -219,3 +219,60 @@ a { color: inherit; }
 	.psz-hero-slider__item[aria-current="true"] { border-left-color: var(--psz-red); }
 	.psz-hero-slider__pause { align-self: flex-start; margin: 8px 0; }
 }
+
+/* ---------- Strona główna wg makiety 21 (wariant 4) ---------- */
+.psz-kind { display: inline-block; padding: 5px 10px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; border: 1px solid var(--psz-black); }
+.psz-kind--live { background: var(--psz-black); color: #fff; }
+.psz-kind--online { background: #fff; color: var(--psz-black); }
+.psz-hero-slide__kind { margin: 0; }
+.psz-hero-slide__facts { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; font-size: 14px; font-weight: 500; }
+.psz-hero-slide__facts li { display: flex; align-items: center; gap: 10px; }
+.psz-icon { flex: none; color: var(--psz-red); }
+.psz-hero-slide__buy { display: flex; align-items: center; gap: 24px; margin-top: 12px; }
+.psz-hero-slide__price { font-family: var(--psz-serif); font-size: 24px; }
+.psz-hero-slide__cta::after { content: '\00a0→'; }
+.psz-hero-slide__cta { color: #fff; }
+.psz-hero-slider__bar { border-top: 0; gap: 16px; margin-top: 16px; }
+.psz-hero-slider__items { gap: 16px; }
+.psz-hero-slider__item { border-top: 1px solid var(--psz-line); margin-top: 0; padding: 12px 8px 0 0; color: var(--psz-grey-3); font-size: 14px; }
+.psz-hero-slider__item[aria-current="true"] { border-top: 3px solid var(--psz-black); padding-top: 10px; color: var(--psz-black); font-weight: 600; }
+.psz-hero-slider__no { display: block; font-size: 10px; font-weight: 700; letter-spacing: .12em; }
+.psz-hero-slider__kind { display: none; }
+
+.psz-home-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; margin-top: 56px; }
+.psz-home-col { border-top: 3px solid var(--psz-black); min-width: 0; }
+.psz-home-col__head { align-items: baseline; border-bottom: 1px solid var(--psz-line); padding: 14px 0 10px; }
+.psz-home-col__head h2 { margin: 0; font-size: 28px; }
+.psz-more { margin: 0; font-size: 13px; font-weight: 700; }
+.psz-more a { color: var(--psz-red); text-decoration: none; }
+.psz-home-col .psz-event-list, .psz-home-col .psz-training-list { border-top: 0; }
+.psz-event-card__date { white-space: nowrap; }
+.psz-event-card .psz-tag, .psz-training-card .psz-tag { font-size: 11px; color: var(--psz-grey-3); margin: 0 0 4px; }
+.psz-training-card .psz-tag { color: var(--psz-red); }
+.psz-training-card__link:has(.psz-training-card__photo) { grid-template-columns: 120px 1fr auto; }
+.psz-training-card__photo { width: 120px; height: 96px; }
+.psz-status::before { content: '○'; margin-right: 6px; }
+.psz-status--available::before { content: '✓'; }
+.psz-status--last_seats::before, .psz-status--reserved::before { content: '!'; }
+.psz-status--sold_out::before, .psz-status--ended::before, .psz-status--cancelled::before { content: '×'; }
+
+.psz-band { background: var(--psz-beige); margin-top: 64px; padding: 48px max(56px, calc((100% - 1168px) / 2)); }
+.psz-band .psz-home-col__head { border-bottom: 0; padding: 0 0 20px; }
+.psz-band .psz-trainer-list--grid { grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.psz-band .psz-trainer__link { gap: 0; background: #fff; text-align: center; }
+.psz-band .psz-trainer__photo, .psz-band .psz-trainer__initials { aspect-ratio: auto; height: 190px; background: #e8e3dc; font-size: 56px; }
+.psz-band .psz-trainer__name { padding: 12px 8px 0; font-size: 14px; }
+.psz-band .psz-trainer__role { padding: 0 8px 12px; font-size: 12px; }
+
+@media (max-width: 900px) {
+	.psz-home-cols { grid-template-columns: 1fr; gap: 40px; }
+	.psz-band .psz-trainer-list--grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 720px) {
+	.psz-band { padding: 32px 16px; }
+	.psz-hero-slide__buy { flex-wrap: wrap; gap: 12px 20px; }
+	.psz-training-card__link:has(.psz-training-card__photo) { grid-template-columns: 96px 1fr; }
+	.psz-training-card__photo { width: 96px; height: 80px; }
+	.psz-training-card__link:has(.psz-training-card__photo) .psz-training-card__side { grid-column: 2; }
+}
+.psz-training-card__side .psz-btn--ghost { padding: 8px 14px; line-height: 1.3; }
