@@ -306,3 +306,5 @@ a { color: inherit; }
 .psz-site-footer__legal a { text-decoration: none; }
 .psz-site-footer__shortcuts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 16px; font: 400 13px/1.6 Inter, system-ui, sans-serif; }
 .psz-site-footer__shortcuts a { text-decoration: none; color: #cfcac4; }
+.psz-hero-slider__items { grid-auto-columns: minmax(0, 1fr); min-width: 0; }
+.psz-hero-slider__items > li { min-width: 0; }
