@@ -88,6 +88,8 @@ jobs:
           grep -q "(active)" /tmp/seed-raty.log
           wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo-psychoanaliza.php" --path="$WP_DIR" | tee /tmp/seed-psy.log
           grep -q "Dane szkolenia psychoanalitycznego utworzone" /tmp/seed-psy.log
+          wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo-psychoanaliza-pozostale.php" --path="$WP_DIR" | tee /tmp/seed-psy2.log
+          grep -q "Dane pozostałych szkoleń psychoanalitycznych utworzone" /tmp/seed-psy2.log
           curl -fsS http://127.0.0.1:8080/ | grep -q "data-psz-hero"
           curl -fsS http://127.0.0.1:8080/ | grep -q "psz-hero-slide__title"
           curl -fsS "http://127.0.0.1:8080/szkolenia/?temat=emocje" | grep -q "Regulacja emocji"
