@@ -332,3 +332,8 @@ test( 'widoki: nagłówek i stopka motywu mają logo, nawigację, panel uczestni
 		assert_true( false !== strpos( $footer, 'href="' . $path . '"' ), 'stopka: skrót ' . $path . ' (spec §5.2)' );
 	}
 } );
+
+test( 'widoki: strona główna ma jeden nagłówek h1 (ukryty wizualnie)', static function (): void {
+	$tpl = (string) file_get_contents( dirname( __DIR__, 4 ) . '/themes/pracownia-rozwoju/templates/front-page.html' );
+	assert_same( 1, preg_match_all( '#<h1[ >]#', do_blocks( $tpl ) ), 'dokładnie jeden h1 w szablonie strony głównej' );
+} );
