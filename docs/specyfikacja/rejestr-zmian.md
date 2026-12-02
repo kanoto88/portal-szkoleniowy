@@ -50,7 +50,7 @@ Dni robocze korzystają z edytowalnej, wersjonowanej listy świąt. Kontrola zdr
 
 ## 7. Dokument ratalny
 
-- wszystkie statusy pozostają własnymi `wc-installment-*` i nie są statusami opłaconymi WooCommerce;
+- wszystkie statusy pozostają własnymi `wc-inst-*` i nie są statusami opłaconymi WooCommerce;
 - `InstallmentOrderStockGuard` chroni również edycję oraz usunięcie pozycji;
 - prototyp porówna pozycję produktową z pozycją opisową niepowiązaną z produktem terminu;
 - wariant końcowy zależy od integracji fakturowej i księgowej.

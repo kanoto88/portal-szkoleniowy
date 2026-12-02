@@ -361,13 +361,13 @@ Mapowanie operacyjne dokumentu WooCommerce:
 
 | Stan planu | Stan dokumentu |
 |---|---|
-| `active` | własny `wc-installment-active` |
-| `overdue` | własny `wc-installment-overdue` |
-| `paid` | własny `wc-installment-paid` |
-| `cancelled` bez pełnego zwrotu | własny `wc-installment-cancelled` |
-| pełny zwrot zaksięgowanych wpłat | własny `wc-installment-refunded` |
+| `active` | własny `wc-inst-active` |
+| `overdue` | własny `wc-inst-overdue` |
+| `paid` | własny `wc-inst-paid` |
+| `cancelled` bez pełnego zwrotu | własny `wc-inst-cancelled` |
+| pełny zwrot zaksięgowanych wpłat | własny `wc-inst-refunded` |
 
-Żaden status `wc-installment-*` nie jest rejestrowany jako standardowy status opłacony ani „w realizacji” WooCommerce. Prototyp porównuje dokument z pozycją produktu terminu oraz dokument z pozycją opisową niepowiązaną z produktem; wybór zależy od zgodności z fakturowaniem i integracjami księgowymi.
+Przedrostek `inst-` jest celowo krótki: slug statusu WooCommerce razem z `wc-` ma najwyżej 20 znaków, a `wc-installment-active` (21) byłby obcinany. Żaden status `wc-inst-*` nie jest rejestrowany jako standardowy status opłacony ani „w realizacji” WooCommerce. Prototyp porównuje dokument z pozycją produktu terminu oraz dokument z pozycją opisową niepowiązaną z produktem; wybór zależy od zgodności z fakturowaniem i integracjami księgowymi.
 
 `InstallmentOrderStockGuard` rozpoznaje flagę `psz_no_stock_mutation` i blokuje redukcję, przywrócenie oraz korektę stanu pozycji przez filtry WooCommerce dotyczące redukcji zamówienia, restocku i edycji pozycji. Konkretne filtry, w tym odpowiedniki `woocommerce_can_reduce_order_stock`, `woocommerce_can_restore_order_stock` i ochrony korekty pozycji, są zamrożone w adapterze i potwierdzane testem na wybranej wersji WooCommerce. Flaga musi utrzymywać `_order_stock_reduced = false`.
 
@@ -644,7 +644,7 @@ System wykrywa:
 - plan ratalny bez rat albo z sumą rat różną od kwoty planu;
 - wygasłą rezerwację pierwszej raty, która nadal zajmuje miejsce;
 - wielokrotne użycie identyfikatora operacji bankowej albo alokacje przekraczające wpływ;
-- dokument planu ratalnego w statusie innym niż `wc-installment-*` albo z ustawioną redukcją stanu;
+- dokument planu ratalnego w statusie innym niż `wc-inst-*` albo z ustawioną redukcją stanu;
 - zamówienie powiązane z planem bez potwierdzonej pierwszej wpłaty;
 - więcej aktywnych rezerwacji ratalnych niż limit terminu;
 - aktywny drugi zakup tego samego kursu dla tego samego uczestnika;

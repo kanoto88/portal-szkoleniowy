@@ -19,7 +19,7 @@ Specyfikacja w `docs/specyfikacja/` (punkty 1–3 i rejestr zmian) wygrywa z kod
 - Raty: wniosek to osobny formularz wtyczki poza checkoutem i Store API (`/raty/{id-terminu}/`, wynik `/raty/{id}/potwierdzenie/`); raty tylko dla długich programów.
 - Kurs: dwa wymagane oświadczenia o treściach cyfrowych.
 - Status `payment_review`: pole `review_due_at`; retencja 14 dni po `grace_expires_at`.
-- Własne statusy zamówień mają prefiks `wc-installment-*`.
+- Własne statusy zamówień mają prefiks `wc-inst-*`.
 - Zgodność z HPOS: bez bezpośrednich zapytań do `wp_posts` o zamówienia.
 - Bezpieczeństwo: nonce, sprawdzanie uprawnień, escapowanie wyjścia, przygotowane zapytania.
 - Zmiany bez testu lub bez adnotacji „niesprawdzone” w opisie PR są uwagą blokującą.
