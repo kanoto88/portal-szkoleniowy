@@ -83,6 +83,9 @@ jobs:
           wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo-taksonomie.php" --path="$WP_DIR" | tee /tmp/seed-tax.log
           grep -q "Taksonomie przypisane: 6" /tmp/seed-tax.log
           grep -q "Hero: 4 pozycji" /tmp/seed-tax.log
+          wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo-raty.php" --path="$WP_DIR" | tee /tmp/seed-raty.log
+          grep -q "Dane rat utworzone" /tmp/seed-raty.log
+          grep -q "(active)" /tmp/seed-raty.log
           curl -fsS http://127.0.0.1:8080/ | grep -q "data-psz-hero"
           curl -fsS http://127.0.0.1:8080/ | grep -q "psz-hero-slide__title"
           curl -fsS "http://127.0.0.1:8080/szkolenia/?temat=emocje" | grep -q "Regulacja emocji"
