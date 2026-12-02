@@ -281,6 +281,47 @@ a { color: inherit; }
 }
 .psz-training-card__side .psz-btn--ghost { padding: 8px 14px; line-height: 1.3; }
 
+/* ---------- Strona terminu wg makiet 8, 9, 11, 12 (wariant 4) ---------- */
+.psz-breadcrumbs { margin: 20px 0 12px; font-size: 13px; color: var(--psz-grey-3); }
+.psz-breadcrumbs a { color: inherit; }
+.psz-tag--red { color: var(--psz-red); }
+.psz-event-summary { padding: 0 0 32px; gap: 56px; }
+.psz-event-title { font-size: 42px; }
+.psz-event-main > .psz-lead { font-size: 18px; color: var(--psz-grey-1); margin: 0 0 24px; }
+.psz-date-row { align-items: center; }
+.psz-plaque { flex: 0 0 108px; min-height: 108px; }
+.psz-plaque__month { text-transform: uppercase; letter-spacing: .1em; font-size: 11px; }
+.psz-facts__range { font-size: 24px; margin: 0 0 10px; }
+.psz-facts__list { gap: 6px; font-size: 14px; }
+.psz-fact { display: flex; align-items: center; gap: 10px; }
+.psz-fact::before { content: none; }
+.psz-event-banner { display: block; width: 100%; height: 280px; object-fit: cover; margin-top: 28px; }
+.psz-buy-panel { border: 1px solid var(--psz-black); border-top-width: 1px; padding: 24px; gap: 14px; }
+.psz-buy-panel .psz-tag { margin: 0; }
+.psz-buy-panel__rows { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; padding: 14px 0; border-top: 1px solid var(--psz-line); font-size: 14px; }
+.psz-buy-panel__rows dt { color: var(--psz-grey-3); }
+.psz-buy-panel__rows dd { margin: 0; text-align: right; font-weight: 600; }
+.psz-buy-panel .psz-btn { width: 100%; box-sizing: border-box; }
+.psz-buy-panel .psz-btn--red::after, .psz-buy-bar .psz-btn--red::after { content: '\00a0→'; }
+.psz-seats { font-size: 13px; font-weight: 400; color: var(--psz-grey-3); }
+.psz-section ul:not([class]) { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 12px; }
+.psz-section ul:not([class]) li::before { content: '→'; color: var(--psz-red); margin-right: 14px; }
+.psz-trainers .psz-trainer-list { grid-template-columns: 1fr; }
+.psz-trainers .psz-trainer { grid-template-columns: 190px 1fr; column-gap: 24px; align-items: start; }
+.psz-trainers .psz-trainer__photo, .psz-trainers .psz-trainer__initials { grid-row: 1 / span 2; height: 130px; aspect-ratio: auto; }
+.psz-trainers .psz-trainer__name { font-family: var(--psz-serif); font-size: 20px; font-weight: 500; align-self: end; }
+.psz-trainers .psz-trainer__role { align-self: start; }
+.psz-practical .psz-info { border: 1px solid var(--psz-black); padding: 20px 24px; background: #fff; }
+@media (min-width: 900px) { .psz-event-summary { grid-template-columns: 1fr 340px; } }
+@media (max-width: 720px) {
+	.psz-event-title { font-size: 30px; }
+	.psz-date-row { flex-direction: row; align-items: center; gap: 16px; }
+	.psz-facts__range { font-size: 18px; }
+	.psz-event-banner { height: 180px; }
+	.psz-trainers .psz-trainer { grid-template-columns: 110px 1fr; }
+	.psz-buy-panel__rows { grid-template-columns: 1fr; }
+	.psz-buy-panel__rows dd { text-align: left; }
+}
 /* ---------- Poprawki po przeglądzie strony głównej ---------- */
 /* Nawigacja: WordPress kopiuje klasę bloku także na listę wewnątrz, co dawało drugą linię. */
 .psz-nav .psz-nav, .psz-nav .wp-block-navigation__container { height: auto; padding-top: 0; border: 0; }

@@ -337,3 +337,27 @@ test( 'widoki: strona główna ma jeden nagłówek h1 (ukryty wizualnie)', stati
 	$tpl = (string) file_get_contents( dirname( __DIR__, 4 ) . '/themes/pracownia-rozwoju/templates/front-page.html' );
 	assert_same( 1, preg_match_all( '#<h1[ >]#', do_blocks( $tpl ) ), 'dokładnie jeden h1 w szablonie strony głównej' );
 } );
+
+test( 'widoki: strona terminu wg makiety 8 (okruszki, linia rodzaju, ikony, wiersze panelu)', static function (): void {
+	list( $event ) = vw_event();
+	$html = vw_html( $event, 'summary' );
+	foreach ( array( 'psz-breadcrumbs', 'psz-tag--red', 'psz-icon', 'psz-buy-panel__rows', '<dt>Termin</dt>', '<dt>Miejsce</dt>', 'Kup miejsce' ) as $needle ) {
+		assert_true( false !== strpos( $html, $needle ), "brak „{$needle}”" );
+	}
+	assert_true( 1 === preg_match( '/Szkolenie (na żywo|online)</', $html ), 'etykieta panelu zakupu' );
+	assert_true( 1 === preg_match( '/(1 dzień|\\d+ dni)</', $html ), 'czas trwania w dniach' );
+} );
+
+test( 'widoki: czas trwania liczy wszystkie dni sesji obejmującej kilka dat', static function (): void {
+	list( $event ) = vw_event( array( 'sessions' => array(
+		array( 'starts_local' => '2037-03-14T09:00', 'ends_local' => '2037-03-16T16:00' ),
+	) ) );
+	assert_true( false !== strpos( vw_html( $event, 'summary' ), '3 dni<' ), 'sesja 14–16 marca = 3 dni' );
+} );
+
+test( 'widoki: linia rodzaju wynika z harmonogramu, nie z rodzaju szkolenia', static function (): void {
+	list( $event ) = vw_event( array( 'sessions' => array(
+		array( 'starts_local' => '2037-03-14T09:00', 'ends_local' => '2037-03-16T16:00' ),
+	) ) );
+	assert_true( false !== strpos( vw_html( $event, 'summary' ), 'Szkolenie kilkudniowe' ), 'sesja 14–16 marca nie jest „jednodniowa”' );
+} );
