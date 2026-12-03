@@ -92,7 +92,8 @@ jobs:
           grep -q "Dane pozostałych szkoleń psychoanalitycznych utworzone" /tmp/seed-psy2.log
           wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo-sekcje.php" --path="$WP_DIR" | tee /tmp/seed-sekcje.log
           grep -q "Uzupełniono pól szkoleń" /tmp/seed-sekcje.log
-          ev=$(wp post list --post_type=psz_event --post_status=publish --field=url --number=1 --path="$WP_DIR")
+          ev=$(wp eval 'echo get_permalink( get_posts( array( "post_type" => "psz_event", "post_status" => "publish", "numberposts" => 1, "fields" => "ids" ) )[0] );' --path="$WP_DIR")
+          echo "Strona terminu: $ev"
           curl -fsS "$ev" | grep -q "Najczęstsze pytania"
           curl -fsS "$ev" | grep -q "Sprawdź przed szkoleniem"
           curl -fsS http://127.0.0.1:8080/ | grep -q "data-psz-hero"
