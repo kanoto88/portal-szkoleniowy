@@ -75,3 +75,8 @@ Dni robocze korzystają z edytowalnej, wersjonowanej listy świąt. Kontrola zdr
 2. Księgowy zatwierdza dokument handlowy, VAT, zwroty i identyfikator operacji bankowej.
 3. Prototyp potwierdza ochronę stanu dla każdego statusu oraz każdej operacji na pozycjach.
 4. Makiety obejmują osobny formularz rat, jego wynik, panel rat i terminy rozstrzygnięcia spraw.
+
+## Uzupełnienie: sekcje strony terminu (grudzień 2026)
+
+- do szkolenia dodano pola treści `about`, `for_whom`, `materials`, `method`, `recording`, `check_before`, `faq`, `buy_note` (punkt 2 §4, punkt 3 §10.1–10.2); prowadzący ma krótki opis;
+- strona terminu nie pokazuje linii „Prowadzi:” pod leadem (prowadzący są w osobnej sekcji, zgodnie z makietą 18).

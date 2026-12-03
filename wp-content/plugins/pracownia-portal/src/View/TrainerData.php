@@ -14,7 +14,7 @@ final class TrainerData {
 
 	/**
 	 * @param list<array{trainer_id:int,role_label:?string}> $rows
-	 * @return list<array{id:int,name:string,role:string,url:string,photo:string}>
+	 * @return list<array{id:int,name:string,role:string,url:string,photo:string,intro:string}>
 	 */
 	public static function fromRows( array $rows ): array {
 		$out = array();
@@ -29,6 +29,7 @@ final class TrainerData {
 				'role'  => (string) ( $r['role_label'] ?? '' ),
 				'url'   => (string) get_permalink( $id ),
 				'photo' => (string) get_the_post_thumbnail_url( $id, 'medium' ),
+				'intro' => trim( (string) get_post_field( 'post_excerpt', $id ) ),
 			);
 		}
 		return $out;

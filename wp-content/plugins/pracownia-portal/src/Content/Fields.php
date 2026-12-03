@@ -33,6 +33,14 @@ final class Fields {
 		'program'               => 'string',
 		'goals'                 => 'string',
 		'requirements'          => 'string',
+		'about'                 => 'string',
+		'for_whom'              => 'string',
+		'materials'             => 'string',
+		'method'                => 'string',
+		'recording'             => 'string',
+		'check_before'          => 'string',
+		'faq'                   => 'string',
+		'buy_note'              => 'string',
 	);
 
 	public const EVENT = array(

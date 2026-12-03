@@ -28,6 +28,7 @@ final class Blocks {
 			'event-sessions' => 'sessions',
 			'event-program'  => 'program',
 			'event-trainers' => 'trainers',
+			'event-faq'      => 'faq',
 			'event-practical' => 'practical',
 		);
 		foreach ( $single as $name => $method ) {

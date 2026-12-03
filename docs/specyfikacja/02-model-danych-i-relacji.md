@@ -53,7 +53,7 @@ Taksonomie obejmują temat, format, grupę docelową i poziom. Nie przechowują 
 
 ## 4. Szkolenie `psz_training`
 
-Szkolenie przechowuje tytuł, opis, program, cele, grupę docelową, wymagania, domyślnych prowadzących, materiały i regułę ukończenia.
+Szkolenie przechowuje tytuł, opis, program, cele, grupę docelową, wymagania, domyślnych prowadzących, materiały i regułę ukończenia. Treści strony terminu to pola tekstowe szkolenia: `about` (O szkoleniu), `goals`, `program`, `check_before` (Sprawdź przed szkoleniem, wiersze „Tytuł: opis”), `for_whom`, `requirements`, `materials`, `method` (metoda pracy), `recording` (zasady nagrania), `faq` (pytanie w pierwszym wierszu bloku, odpowiedź w kolejnych, bloki oddzielone pustym wierszem) oraz `buy_note` (krótka notka pod przyciskiem zakupu, do 500 znaków). Każde pole jest opcjonalne; puste pole nie tworzy sekcji. Prowadzący ma dodatkowo krótki opis (zajawkę) pokazywany na stronie terminu.
 
 Pola modelu realizacji:
 

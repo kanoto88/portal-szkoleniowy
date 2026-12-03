@@ -23,8 +23,8 @@ final class TrainingForm {
 
 	private const STRINGS = array( 'delivery_model', 'schedule_kind', 'access_duration_mode', 'access_duration_unit', 'completion_rule', 'excused_policy' );
 	private const INTS    = array( 'access_duration_value', 'completion_threshold', 'min_attended_sessions' );
-	private const TEXTS   = array( 'course_invoice_label' => 255, 'certificate_label' => 255 );
-	private const LONG    = array( 'program', 'goals', 'requirements' );
+	private const TEXTS   = array( 'course_invoice_label' => 255, 'certificate_label' => 255, 'buy_note' => 500 );
+	private const LONG    = array( 'program', 'goals', 'requirements', 'about', 'for_whom', 'materials', 'method', 'recording', 'check_before', 'faq' );
 
 	/**
 	 * @param array<string,mixed> $in

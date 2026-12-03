@@ -259,18 +259,21 @@ Strona terminu odpowiada na pytanie „czy kupuję właśnie ten termin?”.
 - prowadzący;
 - cena;
 - stan sprzedaży;
-- przycisk „Kup miejsce” prowadzący do checkoutu WooCommerce;
+- przycisk „Kup miejsce” prowadzący do checkoutu WooCommerce i opcjonalna krótka notka pod nim;
 - dla uprawnionego długiego programu równorzędny przycisk „Płatność w ratach” prowadzący do osobnego formularza.
 
 Na szerokim ekranie podsumowanie zakupu może pozostawać widoczne podczas przewijania. Na telefonie przycisk może być przyklejony do dolnej krawędzi, jeżeli nie zasłania treści i spełnia wymagania dostępności.
 
 ### 10.2. Pozostała zawartość
 
+- „O szkoleniu”, cele i program (z godzinami lub etykietami dni);
+- „Sprawdź przed szkoleniem” (wymagania techniczne i organizacyjne);
 - wszystkie sesje w kolejności;
 - dokładny adres i wskazówki albo dane połączenia online dostępne po zakupie;
 - prowadzący;
 - program lub skrót z linkiem do szkolenia;
-- materiały i certyfikat;
+- karty praktyczne: dla kogo, wymagania wstępne, materiały, metoda pracy, certyfikat, nagranie;
+- krótki opis prowadzących;
 - zasady anulowania i transferu;
 - dane organizacyjne;
 - FAQ;

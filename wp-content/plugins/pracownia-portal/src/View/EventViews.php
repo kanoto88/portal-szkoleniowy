@@ -38,10 +38,6 @@ final class EventViews {
 			$h .= '<p class="psz-notice">Harmonogram tego terminu nie jest jeszcze dostępny.</p>';
 		}
 
-		if ( array() !== $e['trainers'] ) {
-			$names = array_map( static fn( array $t ): string => $t['name'], $e['trainers'] );
-			$h    .= '<p class="psz-lead-trainers">Prowadzi: ' . esc_html( implode( ', ', $names ) ) . '</p>';
-		}
 		$banner = $e['training_id'] > 0 ? (string) get_the_post_thumbnail_url( (int) $e['training_id'], 'large' ) : '';
 		if ( '' !== $banner ) {
 			$h .= '<img class="psz-event-banner" src="' . esc_url( $banner ) . '" alt="" width="780" height="280">';
@@ -137,7 +133,17 @@ final class EventViews {
 				$h .= '<a class="psz-btn psz-btn--outline" href="' . esc_url( (string) $e['training_url'] ) . '">Zobacz inne terminy</a>';
 			}
 		}
+		$note = self::trainingText( $e, 'buy_note' );
+		if ( '' !== $note ) {
+			$h .= '<p class="psz-buy-panel__note">' . esc_html( $note ) . '</p>';
+		}
 		return $h . '</aside>';
+	}
+
+	/** Pole tekstowe szkolenia (meta) bez białych znaków na brzegach; pusty tekst, gdy brak szkolenia. @param array<string,mixed> $e */
+	private static function trainingText( array $e, string $key ): string {
+		$id = (int) $e['training_id'];
+		return $id > 0 ? trim( (string) get_post_meta( $id, 'psz_' . $key, true ) ) : '';
 	}
 
 	/** Przyklejony pasek zakupu na telefonie (A4); tylko gdy zakup jest możliwy. @param array<string,mixed> $e */
@@ -213,7 +219,11 @@ final class EventViews {
 		}
 		$program = (string) get_post_meta( $id, 'psz_program', true );
 		$goals   = (string) get_post_meta( $id, 'psz_goals', true );
+		$about   = self::trainingText( $e, 'about' );
 		$h       = '';
+		if ( '' !== $about ) {
+			$h .= '<section class="psz-section psz-section--main psz-about"><h2>O szkoleniu</h2>' . wp_kses_post( wpautop( $about ) ) . '</section>';
+		}
 		if ( self::hasBlockHtml( $goals ) ) {
 			$h .= '<section class="psz-section psz-section--main"><h2>Czego się nauczysz</h2>' . wp_kses_post( wpautop( $goals ) ) . '</section>';
 		} elseif ( array() !== self::lines( $goals ) ) {
@@ -236,7 +246,45 @@ final class EventViews {
 			}
 			$h .= '</div></section>';
 		}
-		return $h;
+		return $h . self::checkBefore( $e );
+	}
+
+	/** „Sprawdź przed szkoleniem”: pozycje „Tytuł: opis” w wierszach jak program. @param array<string,mixed> $e */
+	private static function checkBefore( array $e ): string {
+		$text = self::trainingText( $e, 'check_before' );
+		if ( '' === $text ) {
+			return '';
+		}
+		if ( self::hasBlockHtml( $text ) ) {
+			return '<section class="psz-section psz-section--main psz-check"><h2>Sprawdź przed szkoleniem</h2>' . wp_kses_post( wpautop( $text ) ) . '</section>';
+		}
+		$h = '<section class="psz-section psz-section--main psz-check"><h2>Sprawdź przed szkoleniem</h2><div class="psz-rows">';
+		foreach ( self::lines( $text ) as $line ) {
+			if ( 1 === preg_match( '/^([^:<>]{1,40}):\s+(.+)$/u', $line, $m ) ) {
+				$h .= '<div class="psz-rows__row"><strong>' . esc_html( $m[1] ) . '</strong><div>' . wp_kses_post( $m[2] ) . '</div></div>';
+			} else {
+				$h .= '<div class="psz-rows__row psz-rows__row--plain"><div>' . wp_kses_post( $line ) . '</div></div>';
+			}
+		}
+		return $h . '</div></section>';
+	}
+
+	/** Najczęstsze pytania (§10.2): pytanie w pierwszym wierszu bloku, odpowiedź w pozostałych; bloki oddzielone pustym wierszem. @param array<string,mixed> $e */
+	public static function faq( array $e ): string {
+		$text = self::trainingText( $e, 'faq' );
+		if ( '' === $text ) {
+			return '';
+		}
+		$h = '';
+		foreach ( (array) preg_split( '/(?:\r?\n[ \t]*){2,}/', $text ) as $block ) {
+			$rows = self::lines( (string) $block );
+			if ( count( $rows ) < 2 ) {
+				continue;
+			}
+			$question = (string) array_shift( $rows );
+			$h       .= '<details class="psz-faq__item"><summary>' . esc_html( wp_strip_all_tags( $question ) ) . '</summary>' . wp_kses_post( wpautop( implode( "\n", $rows ) ) ) . '</details>';
+		}
+		return '' === $h ? '' : '<section class="psz-section psz-section--main psz-faq"><h2>Najczęstsze pytania</h2>' . $h . '</section>';
 	}
 
 	/** Pole z blokowym HTML (akapity, listy): zostaje w dotychczasowej postaci zamiast zamiany na wiersze. */
@@ -269,6 +317,7 @@ final class EventViews {
 				: '<span class="psz-trainer__initials" aria-hidden="true">' . esc_html( self::initials( $t['name'] ) ) . '</span>';
 			$h .= '<span class="psz-trainer__name"><a href="' . esc_url( $t['url'] ) . '">' . esc_html( $t['name'] ) . '</a></span>';
 			$h .= '' !== $t['role'] ? '<span class="psz-trainer__role">' . esc_html( $t['role'] ) . '</span>' : '';
+			$h .= '' !== ( $t['intro'] ?? '' ) ? '<span class="psz-trainer__intro">' . esc_html( (string) $t['intro'] ) . '</span>' : '';
 			$h .= '</li>';
 		}
 		return $h . '</ul></section>';
@@ -289,12 +338,23 @@ final class EventViews {
 				$cards[] = array( 'people', 'Dostępność', wp_kses_post( wpautop( $l['accessibility'] ) ) );
 			}
 		}
-		$id           = (int) $e['training_id'];
-		$requirements = $id > 0 ? trim( (string) get_post_meta( $id, 'psz_requirements', true ) ) : '';
-		if ( '' !== $requirements ) {
-			$cards[] = array( 'book', 'Wymagania wstępne', wp_kses_post( wpautop( $requirements ) ) );
+		$extra = array(
+			'for_whom'     => array( 'people', 'Dla kogo' ),
+			'requirements' => array( 'book', 'Wymagania wstępne' ),
+			'materials'    => array( 'doc', 'Materiały' ),
+			'method'       => array( 'book', 'Metoda pracy' ),
+		);
+		foreach ( $extra as $key => $meta ) {
+			$text = self::trainingText( $e, $key );
+			if ( '' !== $text ) {
+				$cards[] = array( $meta[0], $meta[1], wp_kses_post( wpautop( $text ) ) );
+			}
 		}
 		$cards[] = array( 'cert', 'Certyfikat', esc_html( 'Certyfikat uczestnictwa po spełnieniu warunków ukończenia.' ) );
+		$recording = self::trainingText( $e, 'recording' );
+		if ( '' !== $recording ) {
+			$cards[] = array( 'doc', 'Nagranie', wp_kses_post( wpautop( $recording ) ) );
+		}
 		$cards[] = array( 'doc', 'Anulowanie i transfer', 'Zasady opisuje <a href="' . esc_url( home_url( '/regulamin/' ) ) . '">regulamin</a>.' );
 
 		$h = '<section class="psz-section psz-practical alignfull"><div class="psz-practical__in"><h2>Praktyczne informacje</h2><div class="psz-info-cards">';
