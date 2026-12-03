@@ -172,7 +172,7 @@ final class TrainingViews {
 		$action = home_url( '/szkolenia/' );
 		$active = '' !== $model || array() !== array_filter( $filters, static fn( $v ): bool => '' !== (string) $v );
 		$h      = '<form class="psz-filters" method="get" action="' . esc_url( $action ) . '" role="search">';
-		$h     .= '<div class="psz-filters__search"><label><span class="psz-sr">Szukaj</span><input type="search" name="szukaj" value="' . esc_attr( $q ) . '" placeholder="Szukaj po temacie, prowadzącym lub mieście"></label>'
+		$h     .= '<div class="psz-filters__search"><label><span class="psz-sr">Szukaj</span><input type="search" name="szukaj" value="' . esc_attr( $q ) . '" placeholder="Szukaj szkolenia lub kursu"></label>'
 			. '<button class="psz-btn" type="submit">Szukaj</button></div>';
 		$h     .= '<details class="psz-filters__more"' . ( $active ? ' open' : '' ) . '><summary>Więcej filtrów</summary><div class="psz-filters__grid">';
 		$h     .= '<label>Rodzaj <select name="rodzaj"><option value="">Wszystkie</option>'

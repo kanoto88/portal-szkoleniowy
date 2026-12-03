@@ -530,6 +530,7 @@ a { color: inherit; }
 .psz-cat-cta p { margin: 0; font-family: var(--psz-serif); font-size: 30px; }
 .psz-catalog { padding-bottom: 64px; }
 @media (max-width: 900px) {
+	.psz-cat-courses .psz-training-list { grid-template-columns: 1fr; }
 	.psz-topic-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.psz-cat-events .psz-event-list, .psz-catalog .psz-training-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
