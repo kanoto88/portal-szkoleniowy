@@ -90,6 +90,12 @@ jobs:
           grep -q "Dane szkolenia psychoanalitycznego utworzone" /tmp/seed-psy.log
           wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo-psychoanaliza-pozostale.php" --path="$WP_DIR" | tee /tmp/seed-psy2.log
           grep -q "Dane pozostałych szkoleń psychoanalitycznych utworzone" /tmp/seed-psy2.log
+          wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo-sekcje.php" --path="$WP_DIR" | tee /tmp/seed-sekcje.log
+          grep -q "Uzupełniono pól szkoleń" /tmp/seed-sekcje.log
+          ev=$(wp eval 'echo get_permalink( get_posts( array( "post_type" => "psz_event", "post_status" => "publish", "numberposts" => 1, "fields" => "ids" ) )[0] );' --path="$WP_DIR")
+          echo "Strona terminu: $ev"
+          curl -fsS "$ev" | grep -q "Najczęstsze pytania"
+          curl -fsS "$ev" | grep -q "Sprawdź przed szkoleniem"
           curl -fsS http://127.0.0.1:8080/ | grep -q "data-psz-hero"
           curl -fsS http://127.0.0.1:8080/ | grep -q "psz-hero-slide__title"
           curl -fsS "http://127.0.0.1:8080/szkolenia/?temat=emocje" | grep -q "Regulacja emocji"

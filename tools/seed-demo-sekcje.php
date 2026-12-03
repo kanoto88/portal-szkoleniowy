@@ -1,0 +1,44 @@
+<?php
+// Dane przykładowe: treści sekcji strony terminu (O szkoleniu, Sprawdź przed szkoleniem, Dla kogo, Materiały,
+// Metoda pracy, Nagranie, FAQ, notka pod przyciskiem) i krótkie opisy prowadzących. Teksty wg makiety 18,
+// oznaczone jako przykład; nawiasy [..] to miejsca do uzupełnienia. Uzupełnia tylko puste pola (można uruchamiać wielokrotnie).
+// Uruchamiane przez: wp eval-file tools/seed-demo-sekcje.php.
+use Pracownia\Portal\Content\PostTypes;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	fwrite( STDERR, "Uruchom przez: wp eval-file\n" );
+	exit( 1 );
+}
+if ( ! class_exists( PostTypes::class ) ) {
+	fwrite( STDERR, "Wtyczka pracownia-portal musi być aktywna.\n" );
+	exit( 1 );
+}
+
+$sample = array(
+	'about'        => "Szkolenie (przykład) łączy krótkie wprowadzenie teoretyczne z pracą na przypadkach. Uczestnicy poznają kluczowe pojęcia i od razu sprawdzają je w praktyce.\n\nSpotkania prowadzimy w małych grupach, żeby było miejsce na pytania, ćwiczenia i omówienie własnych sytuacji zawodowych.",
+	'check_before' => "Komputer: laptop lub komputer. Telefon tylko awaryjnie.\nKamera i mikrofon: prosimy o włączoną kamerę podczas ćwiczeń.\nŁącze: stabilne połączenie i ciche miejsce, bez przerw.\nPlatforma: [Zoom / Teams]. Bez instalacji, wystarczy przeglądarka.",
+	'for_whom'     => 'Psychoterapeuci, psycholodzy i pedagodzy pracujący z klientami lub uczniami. [Doprecyzować grupę.]',
+	'materials'    => 'Skrypt elektroniczny, karty ćwiczeń do wydruku i lista literatury po szkoleniu.',
+	'method'       => 'Krótkie wykłady, ćwiczenia w małych grupach, omawianie przypadków, pytania na żywo.',
+	'recording'    => '[Do ustalenia: brak nagrania / dostęp przez [N] dni po szkoleniu.]',
+	'faq'          => "Co jeśli nie mogę uczestniczyć w terminie na żywo?\nSkontaktuj się z nami: zasady przeniesienia miejsca opisuje regulamin.\n\nCzy będzie nagranie?\n[Do ustalenia.] Informacja pojawi się w sekcji „Nagranie” oraz w mailu po zakupie.\n\nCo jeśli mam problemy z połączeniem?\nPrzed szkoleniem wyślemy instrukcję i dane kontaktowe, a w dniu zajęć pomożemy rozwiązać problemy techniczne.",
+	'buy_note'     => 'Bez zakładania konta. Potwierdzenie i szczegóły przyjdą e-mailem po zakupie.',
+);
+
+$filled = 0;
+foreach ( get_posts( array( 'post_type' => PostTypes::TRAINING, 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids' ) ) as $id ) {
+	foreach ( $sample as $key => $value ) {
+		if ( '' === trim( (string) get_post_meta( $id, 'psz_' . $key, true ) ) ) {
+			update_post_meta( $id, 'psz_' . $key, $value );
+			++$filled;
+		}
+	}
+}
+$intro = 0;
+foreach ( get_posts( array( 'post_type' => PostTypes::TRAINER, 'post_status' => 'any', 'numberposts' => -1 ) ) as $t ) {
+	if ( '' === trim( (string) $t->post_excerpt ) ) {
+		wp_update_post( array( 'ID' => $t->ID, 'post_excerpt' => 'Krótki opis przykładowy: doświadczenie i obszary pracy. Tekst do uzupełnienia.' ) );
+		++$intro;
+	}
+}
+echo "Uzupełniono pól szkoleń: {$filled}, opisów prowadzących: {$intro}.\n";
