@@ -373,3 +373,17 @@ a { color: inherit; }
 	main:has(.psz-course-panel) > .psz-course-panel { grid-column: 2; grid-row: 2 / span 4; align-self: start; position: sticky; top: 24px; }
 	main:has(.psz-course-panel) .psz-training-summary__cta { display: none; }
 }
+
+/* ---------- Poprawki odstępów strony głównej ---------- */
+/* Mniejszy odstęp między nagłówkiem a hero, większy między paskiem slajdów a kolumnami. */
+.psz-home { padding-top: 8px; }
+.psz-hero-slider { margin-bottom: 64px; }
+/* Ostatnia pozycja listy w kolumnie bez dolnej linii (pod nią jest już następna sekcja). */
+.psz-home-col .psz-event-card:last-child, .psz-home-col .psz-training-card:last-child { border-bottom: 0; }
+/* Odstęp między kolumnami a beżowym pasem prowadzących (reguła .psz-home > * zerowała górny margines). */
+.psz-home > .psz-band { margin-block-start: 64px; }
+@media (max-width: 720px) {
+	.psz-home { padding-top: 8px; }
+	.psz-hero-slider { margin-bottom: 40px; }
+	.psz-home > .psz-band { margin-block-start: 40px; }
+}
