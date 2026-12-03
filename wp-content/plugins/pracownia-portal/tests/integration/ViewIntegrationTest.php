@@ -128,7 +128,7 @@ test( 'widoki: sesje, prowadzący, program i praktyczne informacje', static func
 	$t = vw_html( $event, 'trainers' );
 	assert_true( false !== strpos( $t, 'Anna Kowalska' ) && false !== strpos( $t, 'psychoterapeutka' ), 'prowadzący odziedziczeni ze szkolenia' );
 	$p = vw_html( $event, 'program' );
-	assert_true( false !== strpos( $p, 'Dzień 1: wprowadzenie' ) && false !== strpos( $p, 'Nauczysz się regulacji' ) );
+	assert_true( false !== strpos( $p, 'Dzień 1' ) && false !== strpos( $p, 'wprowadzenie' ) && false !== strpos( $p, 'Nauczysz się regulacji' ) );
 	$i = vw_html( $event, 'practical' );
 	assert_true( false !== strpos( $i, 'Kraków' ) && false !== strpos( $i, 'ul. Długa 1' ) && false !== strpos( $i, 'Wejście od podwórza' ) && false !== strpos( $i, 'Wróć do strony szkolenia' ) );
 
@@ -360,4 +360,41 @@ test( 'widoki: linia rodzaju wynika z harmonogramu, nie z rodzaju szkolenia', st
 		array( 'starts_local' => '2037-03-14T09:00', 'ends_local' => '2037-03-16T16:00' ),
 	) ) );
 	assert_true( false !== strpos( vw_html( $event, 'summary' ), 'Szkolenie kilkudniowe' ), 'sesja 14–16 marca nie jest „jednodniowa”' );
+} );
+
+test( 'widoki: strona terminu wg makiety 18 (cele ze strzałkami, program w wierszach, karty informacji, wiersz miejsc)', static function (): void {
+	$training = it_training( array( 'program' => "9:15 Wejście do spotkania, test połączenia\nDzień 2: studia przypadków\nPytania i podsumowanie", 'goals' => "Pierwszy cel\nDrugi cel", 'requirements' => 'Brak wymagań wstępnych' ) );
+	list( $event ) = vw_event( array( 'sessions' => array(
+		array( 'starts_local' => '2037-03-14T09:00', 'ends_local' => '2037-03-14T16:00' ),
+		array( 'starts_local' => '2037-03-15T09:00', 'ends_local' => '2037-03-15T16:00' ),
+	) ), $training );
+
+	$p = vw_html( $event, 'program' );
+	assert_true( 2 === substr_count( $p, '<li>' ) && false !== strpos( $p, 'psz-arrows' ), 'cele jako osobne punkty listy' );
+	assert_true( false !== strpos( $p, '<strong>9:15</strong><div>Wejście do spotkania, test połączenia</div>' ), 'godzina w osobnej kolumnie' );
+	assert_true( false !== strpos( $p, '<strong>Dzień 2</strong><div>studia przypadków</div>' ), 'etykieta w osobnej kolumnie' );
+	assert_true( false !== strpos( $p, 'psz-rows__row--plain' ) && false !== strpos( $p, 'Pytania i podsumowanie' ), 'wiersz bez etykiety' );
+
+	$i = vw_html( $event, 'practical' );
+	assert_true( false !== strpos( $i, 'alignfull' ) && false !== strpos( $i, 'psz-info-card' ), 'pas z kartami na pełną szerokość' );
+	foreach ( array( 'Wymagania wstępne', 'Brak wymagań wstępnych', 'Certyfikat', 'Anulowanie i transfer', '/regulamin/', 'psz-info-card__icon' ) as $needle ) {
+		assert_true( false !== strpos( $i, $needle ), "brak „{$needle}” w kartach" );
+	}
+
+	$s = vw_html( $event, 'summary' );
+	assert_true( false !== strpos( $s, 'psz-buy-panel__status' ) && false !== strpos( $s, '<span>Miejsca</span>' ), 'wiersz „Miejsca” w panelu zakupu' );
+	assert_true( false !== strpos( $s, 'psz-plaque--range' ), 'plakietka zakresu dni (dwa dni) ma wariant jednoliniowy' );
+} );
+
+test( 'widoki: cele i program z istniejącym HTML zachowują bezpieczne znaczniki', static function (): void {
+	$training = it_training( array(
+		'goals'   => '<p>Cel z <a href="https://example.com/x">linkiem</a></p><script>alert(1)</script>',
+		'program' => "Dzień 1: <strong>ważny</strong> blok\n<ul><li>Punkt A</li><li>Punkt B</li></ul>",
+	) );
+	list( $event ) = vw_event( array(), $training );
+	$p = vw_html( $event, 'program' );
+	assert_true( false !== strpos( $p, '<a href="https://example.com/x">linkiem</a>' ), 'link w celach pozostaje linkiem' );
+	assert_true( false === strpos( $p, '<script' ), 'skrypt jest usuwany' );
+	assert_true( false !== strpos( $p, '<li>Punkt A</li>' ), 'lista HTML w programie zachowana' );
+	assert_true( false === strpos( $p, '&lt;' ), 'znaczniki nie są pokazywane jako tekst' );
 } );

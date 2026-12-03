@@ -27,7 +27,7 @@ final class EventViews {
 
 		if ( is_array( $e['plaque'] ) ) {
 			$p  = $e['plaque'];
-			$h .= '<div class="psz-date-row"><div class="psz-plaque"><span class="psz-plaque__weekday">' . esc_html( $p['weekday'] ) . '</span>'
+			$h .= '<div class="psz-date-row"><div class="psz-plaque' . ( mb_strlen( (string) $p['day'] ) > 2 ? ' psz-plaque--range' : '' ) . '"><span class="psz-plaque__weekday">' . esc_html( $p['weekday'] ) . '</span>'
 				. '<span class="psz-plaque__day">' . esc_html( $p['day'] ) . '</span>'
 				. '<span class="psz-plaque__month">' . esc_html( $p['month_year'] ) . '</span></div>';
 			$h .= '<div class="psz-facts"><p class="psz-facts__range">' . esc_html( (string) $e['range'] . ( '' !== $e['time_range'] ? ', ' . $e['time_range'] : '' ) ) . '</p><ul class="psz-facts__list">';
@@ -122,7 +122,7 @@ final class EventViews {
 		if ( null === $e['state'] ) {
 			return $h . '<p class="psz-notice">Stan miejsc jest chwilowo niedostępny. Spróbuj ponownie za chwilę.</p></aside>';
 		}
-		$h .= '<p class="psz-status psz-status--' . esc_attr( (string) $e['state'] ) . '">' . esc_html( (string) $e['state_label'] ) . '</p>';
+		$h .= '<div class="psz-buy-panel__status"><span>Miejsca</span><p class="psz-status psz-status--' . esc_attr( (string) $e['state'] ) . '">' . esc_html( (string) $e['state_label'] ) . '</p></div>';
 		if ( in_array( $e['state'], array( SaleState::AVAILABLE, SaleState::LAST_SEATS, SaleState::RESERVED ), true ) && $e['capacity'] > 0 ) {
 			$h .= '<p class="psz-seats">Zostało ' . (int) $e['seats_left'] . ' z ' . (int) $e['capacity'] . ' miejsc</p>';
 		}
@@ -170,19 +170,19 @@ final class EventViews {
 		}
 	}
 
-	/** Wszystkie sesje w kolejności (§10.2). @param array<string,mixed> $e */
+	/** Wszystkie sesje w kolejności (§10.2), w wierszach jak program dnia na makiecie. @param array<string,mixed> $e */
 	public static function sessions( array $e ): string {
 		if ( array() === $e['sessions'] ) {
 			return '';
 		}
-		$h = '<section class="psz-section psz-sessions"><h2>Sesje</h2><ol class="psz-session-list">';
+		$h = '<section class="psz-section psz-section--main psz-sessions"><h2>Sesje</h2><ol class="psz-rows psz-session-list">';
 		foreach ( $e['sessions'] as $i => $s ) {
 			$cancelled = 'scheduled' !== $s['session_status'];
-			$h        .= '<li class="psz-session' . ( $cancelled ? ' psz-session--cancelled' : '' ) . '"><span class="psz-session__no">Sesja ' . ( (int) $i + 1 ) . '</span> '
+			$h        .= '<li class="psz-rows__row psz-session' . ( $cancelled ? ' psz-session--cancelled' : '' ) . '"><strong class="psz-session__no">Sesja ' . ( (int) $i + 1 ) . '</strong><div>'
 				. '<span class="psz-session__date">' . esc_html( PolishDate::full( (string) $s['starts_local'] ) ) . '</span>, '
 				. '<span class="psz-session__time">' . esc_html( self::sessionTime( (string) $s['starts_local'], (string) $s['ends_local'] ) ) . '</span>'
 				. ( $cancelled ? ' <strong>(odwołana)</strong>' : '' )
-				. self::venue( $s['venue'] ?? null ) . '</li>';
+				. self::venue( $s['venue'] ?? null ) . '</div></li>';
 		}
 		return $h . '</ol></section>';
 	}
@@ -205,7 +205,7 @@ final class EventViews {
 		return ' <span class="psz-session__venue">Miejsce: ' . esc_html( implode( ', ', $parts ) ) . '</span>';
 	}
 
-	/** Program, cele i link do szkolenia (§10.2). @param array<string,mixed> $e */
+	/** Program i cele (§10.2): cele jako lista ze strzałkami, program w wierszach (godzina lub etykieta, opis). @param array<string,mixed> $e */
 	public static function program( array $e ): string {
 		$id = (int) $e['training_id'];
 		if ( $id < 1 ) {
@@ -214,13 +214,46 @@ final class EventViews {
 		$program = (string) get_post_meta( $id, 'psz_program', true );
 		$goals   = (string) get_post_meta( $id, 'psz_goals', true );
 		$h       = '';
-		if ( '' !== $goals ) {
-			$h .= '<section class="psz-section"><h2>Czego się nauczysz</h2>' . wp_kses_post( wpautop( $goals ) ) . '</section>';
+		if ( self::hasBlockHtml( $goals ) ) {
+			$h .= '<section class="psz-section psz-section--main"><h2>Czego się nauczysz</h2>' . wp_kses_post( wpautop( $goals ) ) . '</section>';
+		} elseif ( array() !== self::lines( $goals ) ) {
+			$h .= '<section class="psz-section psz-section--main"><h2>Czego się nauczysz</h2><ul class="psz-arrows">';
+			foreach ( self::lines( $goals ) as $line ) {
+				$h .= '<li>' . wp_kses_post( $line ) . '</li>';
+			}
+			$h .= '</ul></section>';
 		}
-		if ( '' !== $program ) {
-			$h .= '<section class="psz-section"><h2>Program</h2>' . wp_kses_post( wpautop( $program ) ) . '</section>';
+		if ( self::hasBlockHtml( $program ) ) {
+			$h .= '<section class="psz-section psz-section--main"><h2>Program</h2>' . wp_kses_post( wpautop( $program ) ) . '</section>';
+		} elseif ( array() !== self::lines( $program ) ) {
+			$h .= '<section class="psz-section psz-section--main"><h2>Program</h2><div class="psz-rows">';
+			foreach ( self::lines( $program ) as $line ) {
+				if ( 1 === preg_match( '/^(\\d{1,2}[:.]\\d{2})\\s*[–-]?\\s+(.+)$/u', $line, $m ) || 1 === preg_match( '/^([^:<>]{1,24}):\\s+(.+)$/u', $line, $m ) ) {
+					$h .= '<div class="psz-rows__row"><strong>' . esc_html( $m[1] ) . '</strong><div>' . wp_kses_post( $m[2] ) . '</div></div>';
+				} else {
+					$h .= '<div class="psz-rows__row psz-rows__row--plain"><div>' . wp_kses_post( $line ) . '</div></div>';
+				}
+			}
+			$h .= '</div></section>';
 		}
 		return $h;
+	}
+
+	/** Pole z blokowym HTML (akapity, listy): zostaje w dotychczasowej postaci zamiast zamiany na wiersze. */
+	private static function hasBlockHtml( string $text ): bool {
+		return 1 === preg_match( '/<(p|ul|ol|li|div|br|h[1-6]|table|blockquote)\b/i', $text );
+	}
+
+	/** Niepuste wiersze tekstu z pola długiego. Dzielimy po CR/LF, nie po \R: bez flagi /u \R łamie wiersz na bajcie 0x85 (część litery „ą”). @return list<string> */
+	private static function lines( string $text ): array {
+		$out = array();
+		foreach ( (array) preg_split( '/[\r\n]+/', $text ) as $line ) {
+			$line = trim( (string) $line );
+			if ( '' !== $line ) {
+				$out[] = $line;
+			}
+		}
+		return $out;
 	}
 
 	/** Prowadzący pod programem (A3). @param array<string,mixed> $e */
@@ -241,27 +274,38 @@ final class EventViews {
 		return $h . '</ul></section>';
 	}
 
-	/** Praktyczne informacje: adres, dostępność, połączenie online, zasady. @param array<string,mixed> $e */
+	/** Praktyczne informacje jako karty z ikonami na beżowym pasie (makieta 18). @param array<string,mixed> $e */
 	public static function practical( array $e ): string {
-		$h = '<section class="psz-section psz-practical"><h2>Praktyczne informacje</h2><dl class="psz-info">';
+		$cards = array();
 		if ( $e['is_online'] ) {
-			$h .= '<dt>Miejsce</dt><dd>Online. Dane połączenia otrzymasz po zakupie.</dd>';
+			$cards[] = array( 'pin', 'Miejsce', esc_html( 'Online. Dane połączenia otrzymasz po zakupie.' ) );
 		} else {
-			$l  = $e['location'];
-			$h .= '<dt>Adres</dt><dd>' . esc_html( trim( $l['name'] . ', ' . $l['address'] . ', ' . $l['city'], ', ' ) ) . '</dd>';
+			$l       = $e['location'];
+			$cards[] = array( 'pin', 'Adres', esc_html( trim( $l['name'] . ', ' . $l['address'] . ', ' . $l['city'], ', ' ) ) );
 			if ( '' !== $l['directions'] ) {
-				$h .= '<dt>Jak dojechać</dt><dd>' . wp_kses_post( wpautop( $l['directions'] ) ) . '</dd>';
+				$cards[] = array( 'pin', 'Jak dojechać', wp_kses_post( wpautop( $l['directions'] ) ) );
 			}
 			if ( '' !== $l['accessibility'] ) {
-				$h .= '<dt>Dostępność</dt><dd>' . wp_kses_post( wpautop( $l['accessibility'] ) ) . '</dd>';
+				$cards[] = array( 'people', 'Dostępność', wp_kses_post( wpautop( $l['accessibility'] ) ) );
 			}
 		}
-		$h .= '<dt>Certyfikat</dt><dd>Certyfikat uczestnictwa po spełnieniu warunków ukończenia.</dd>';
-		$h .= '<dt>Anulowanie i transfer</dt><dd>Zasady opisuje <a href="' . esc_url( home_url( '/regulamin/' ) ) . '">regulamin</a>.</dd></dl>';
+		$id           = (int) $e['training_id'];
+		$requirements = $id > 0 ? trim( (string) get_post_meta( $id, 'psz_requirements', true ) ) : '';
+		if ( '' !== $requirements ) {
+			$cards[] = array( 'book', 'Wymagania wstępne', wp_kses_post( wpautop( $requirements ) ) );
+		}
+		$cards[] = array( 'cert', 'Certyfikat', esc_html( 'Certyfikat uczestnictwa po spełnieniu warunków ukończenia.' ) );
+		$cards[] = array( 'doc', 'Anulowanie i transfer', 'Zasady opisuje <a href="' . esc_url( home_url( '/regulamin/' ) ) . '">regulamin</a>.' );
+
+		$h = '<section class="psz-section psz-practical alignfull"><div class="psz-practical__in"><h2>Praktyczne informacje</h2><div class="psz-info-cards">';
+		foreach ( $cards as $c ) {
+			$h .= '<div class="psz-info-card"><span class="psz-info-card__icon">' . HeroViews::icon( $c[0], 26 ) . '</span><h3>' . esc_html( $c[1] ) . '</h3><div class="psz-info-card__text">' . $c[2] . '</div></div>';
+		}
+		$h .= '</div>';
 		if ( '' !== $e['training_url'] ) {
 			$h .= '<p><a class="psz-link" href="' . esc_url( (string) $e['training_url'] ) . '">← Wróć do strony szkolenia</a></p>';
 		}
-		return $h . '</section>';
+		return $h . '</div></section>';
 	}
 
 	/**
