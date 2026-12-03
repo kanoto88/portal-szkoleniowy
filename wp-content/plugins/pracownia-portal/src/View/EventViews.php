@@ -214,27 +214,34 @@ final class EventViews {
 		$program = (string) get_post_meta( $id, 'psz_program', true );
 		$goals   = (string) get_post_meta( $id, 'psz_goals', true );
 		$h       = '';
-		$items   = self::lines( $goals );
-		if ( array() !== $items ) {
+		if ( self::hasBlockHtml( $goals ) ) {
+			$h .= '<section class="psz-section psz-section--main"><h2>Czego się nauczysz</h2>' . wp_kses_post( wpautop( $goals ) ) . '</section>';
+		} elseif ( array() !== self::lines( $goals ) ) {
 			$h .= '<section class="psz-section psz-section--main"><h2>Czego się nauczysz</h2><ul class="psz-arrows">';
-			foreach ( $items as $line ) {
-				$h .= '<li>' . esc_html( $line ) . '</li>';
+			foreach ( self::lines( $goals ) as $line ) {
+				$h .= '<li>' . wp_kses_post( $line ) . '</li>';
 			}
 			$h .= '</ul></section>';
 		}
-		$rows = self::lines( $program );
-		if ( array() !== $rows ) {
+		if ( self::hasBlockHtml( $program ) ) {
+			$h .= '<section class="psz-section psz-section--main"><h2>Program</h2>' . wp_kses_post( wpautop( $program ) ) . '</section>';
+		} elseif ( array() !== self::lines( $program ) ) {
 			$h .= '<section class="psz-section psz-section--main"><h2>Program</h2><div class="psz-rows">';
-			foreach ( $rows as $line ) {
-				if ( 1 === preg_match( '/^(\d{1,2}[:.]\d{2})\s*[–-]?\s+(.+)$/u', $line, $m ) || 1 === preg_match( '/^([^:]{1,24}):\s+(.+)$/u', $line, $m ) ) {
-					$h .= '<div class="psz-rows__row"><strong>' . esc_html( $m[1] ) . '</strong><div>' . esc_html( $m[2] ) . '</div></div>';
+			foreach ( self::lines( $program ) as $line ) {
+				if ( 1 === preg_match( '/^(\\d{1,2}[:.]\\d{2})\\s*[–-]?\\s+(.+)$/u', $line, $m ) || 1 === preg_match( '/^([^:<>]{1,24}):\\s+(.+)$/u', $line, $m ) ) {
+					$h .= '<div class="psz-rows__row"><strong>' . esc_html( $m[1] ) . '</strong><div>' . wp_kses_post( $m[2] ) . '</div></div>';
 				} else {
-					$h .= '<div class="psz-rows__row psz-rows__row--plain"><div>' . esc_html( $line ) . '</div></div>';
+					$h .= '<div class="psz-rows__row psz-rows__row--plain"><div>' . wp_kses_post( $line ) . '</div></div>';
 				}
 			}
 			$h .= '</div></section>';
 		}
 		return $h;
+	}
+
+	/** Pole z blokowym HTML (akapity, listy): zostaje w dotychczasowej postaci zamiast zamiany na wiersze. */
+	private static function hasBlockHtml( string $text ): bool {
+		return 1 === preg_match( '/<(p|ul|ol|li|div|br|h[1-6]|table|blockquote)\b/i', $text );
 	}
 
 	/** Niepuste wiersze tekstu z pola długiego. Dzielimy po CR/LF, nie po \R: bez flagi /u \R łamie wiersz na bajcie 0x85 (część litery „ą”). @return list<string> */

@@ -450,6 +450,7 @@ a { color: inherit; }
 	.psz-plaque__day { font-size: 44px; }
 	.psz-plaque--range .psz-plaque__day { font-size: 32px; }
 	.psz-rows__row { grid-template-columns: 84px 1fr; }
+	.psz-rows__row--plain { grid-template-columns: 1fr; }
 	.psz-practical { padding: 32px 16px; }
 	.psz-info-cards { grid-template-columns: 1fr; }
 	.psz-trainers .psz-trainer { grid-template-columns: 110px 1fr; }

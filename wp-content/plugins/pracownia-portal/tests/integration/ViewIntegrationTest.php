@@ -364,7 +364,10 @@ test( 'widoki: linia rodzaju wynika z harmonogramu, nie z rodzaju szkolenia', st
 
 test( 'widoki: strona terminu wg makiety 18 (cele ze strzałkami, program w wierszach, karty informacji, wiersz miejsc)', static function (): void {
 	$training = it_training( array( 'program' => "9:15 Wejście do spotkania, test połączenia\nDzień 2: studia przypadków\nPytania i podsumowanie", 'goals' => "Pierwszy cel\nDrugi cel", 'requirements' => 'Brak wymagań wstępnych' ) );
-	list( $event ) = vw_event( array(), $training );
+	list( $event ) = vw_event( array( 'sessions' => array(
+		array( 'starts_local' => '2037-03-14T09:00', 'ends_local' => '2037-03-14T16:00' ),
+		array( 'starts_local' => '2037-03-15T09:00', 'ends_local' => '2037-03-15T16:00' ),
+	) ), $training );
 
 	$p = vw_html( $event, 'program' );
 	assert_true( 2 === substr_count( $p, '<li>' ) && false !== strpos( $p, 'psz-arrows' ), 'cele jako osobne punkty listy' );
@@ -381,4 +384,17 @@ test( 'widoki: strona terminu wg makiety 18 (cele ze strzałkami, program w wier
 	$s = vw_html( $event, 'summary' );
 	assert_true( false !== strpos( $s, 'psz-buy-panel__status' ) && false !== strpos( $s, '<span>Miejsca</span>' ), 'wiersz „Miejsca” w panelu zakupu' );
 	assert_true( false !== strpos( $s, 'psz-plaque--range' ), 'plakietka zakresu dni (dwa dni) ma wariant jednoliniowy' );
+} );
+
+test( 'widoki: cele i program z istniejącym HTML zachowują bezpieczne znaczniki', static function (): void {
+	$training = it_training( array(
+		'goals'   => '<p>Cel z <a href="https://example.com/x">linkiem</a></p><script>alert(1)</script>',
+		'program' => "Dzień 1: <strong>ważny</strong> blok\n<ul><li>Punkt A</li><li>Punkt B</li></ul>",
+	) );
+	list( $event ) = vw_event( array(), $training );
+	$p = vw_html( $event, 'program' );
+	assert_true( false !== strpos( $p, '<a href="https://example.com/x">linkiem</a>' ), 'link w celach pozostaje linkiem' );
+	assert_true( false === strpos( $p, '<script' ), 'skrypt jest usuwany' );
+	assert_true( false !== strpos( $p, '<li>Punkt A</li>' ), 'lista HTML w programie zachowana' );
+	assert_true( false === strpos( $p, '&lt;' ), 'znaczniki nie są pokazywane jako tekst' );
 } );
