@@ -433,7 +433,7 @@ a { color: inherit; }
 .psz-info-card__text > :last-child { margin-bottom: 0; }
 /* Prowadzący: zdjęcie 200 × 150, nazwisko po prawej. */
 .psz-trainers { border-top: 0; padding-top: 48px; padding-bottom: 8px; }
-.psz-trainers .psz-trainer-list { gap: 20px; }
+.psz-trainers .psz-trainer-list { grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 20px 40px; }
 .psz-trainers .psz-trainer { grid-template-columns: 200px 1fr; column-gap: 24px; align-items: center; }
 .psz-trainers .psz-trainer__photo, .psz-trainers .psz-trainer__initials { grid-row: 1 / span 2; width: 200px; height: 150px; object-fit: cover; }
 .psz-trainers .psz-trainer__initials { display: flex; align-items: center; justify-content: center; background: #e9e4dc; font-family: var(--psz-serif); font-size: 44px; }
