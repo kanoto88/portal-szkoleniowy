@@ -387,3 +387,71 @@ a { color: inherit; }
 	.psz-hero-slider { margin-bottom: 40px; }
 	.psz-home > .psz-band { margin-block-start: 40px; }
 }
+
+/* ---------- Strona terminu wg makiety 18 (wariant B: plakietka z datą i chipy z ikonami) ---------- */
+.psz-event-main > .psz-tag { margin: 0; }
+.psz-event-title { font-size: 50px; line-height: 1.08; margin: 12px 0 16px; }
+.psz-date-row { gap: 22px; }
+.psz-plaque { flex: 0 0 112px; min-height: 124px; padding: 12px 8px; }
+.psz-plaque__weekday { font-size: 10px; font-weight: 700; letter-spacing: .14em; color: #f2b3b8; }
+.psz-plaque__day { font-size: 54px; margin: 4px 0; }
+.psz-plaque--range .psz-plaque__day { font-size: 38px; white-space: nowrap; }
+.psz-plaque__month { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.psz-facts__range { font-size: 26px; line-height: 1.2; color: var(--psz-black); margin: 0 0 12px; }
+.psz-facts__list { display: flex; flex-wrap: wrap; gap: 10px; }
+.psz-fact { border: 1px solid var(--psz-black); background: #fff; padding: 9px 14px; font-size: 14px; font-weight: 500; color: var(--psz-black); }
+.psz-fact .psz-icon { color: var(--psz-red); flex: none; }
+/* Panel zakupu: wiersz „Miejsca” ze statusem po prawej. */
+.psz-buy-panel__status { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; }
+.psz-buy-panel__status .psz-status { margin: 0; width: auto; }
+/* Sekcje treści: tytuły 30 px, kolumna treści obok panelu zakupu (jak na makiecie). */
+.psz-section h2 { font-size: 30px; }
+@media (min-width: 900px) {
+	/* Lewa kolumna układu 1fr + 340 px + odstęp 56 px: wyśrodkowana kolumna 1168 px, sekcja ma jej szerokość bez panelu. */
+	.psz-section.psz-section--main { margin-left: max(0px, calc((100% - 1168px) / 2)) !important; margin-right: auto !important; width: calc(min(100%, 1168px) - 396px); max-width: none; }
+}
+/* Cele jako lista ze strzałkami. */
+.psz-arrows { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 4px; }
+.psz-arrows li { display: flex; gap: 12px; padding: 7px 0; font-size: 16px; }
+.psz-arrows li::before { content: '→'; color: var(--psz-red); font-weight: 700; }
+/* Program i sesje: wiersze z kolumną godziny lub etykiety. */
+.psz-rows { list-style: none; margin: 0 0 16px; padding: 0; border-bottom: 1px solid var(--psz-line); }
+.psz-rows__row { display: grid; grid-template-columns: 110px 1fr; gap: 14px; padding: 11px 0; border-top: 1px solid var(--psz-line); font-size: 14px; }
+.psz-rows__row--plain { grid-template-columns: 1fr; }
+.psz-session--cancelled { text-decoration: line-through; color: var(--psz-grey-3); }
+.psz-session__no { margin: 0; }
+/* Praktyczne informacje: beżowy pas z kartami. */
+.psz-practical { background: var(--psz-beige); border-top: 0; margin-top: 48px; padding: 48px max(56px, calc((100% - 1168px) / 2)); }
+.psz-practical__in { max-width: 1168px; margin: 0 auto; }
+.psz-practical h2 { margin: 0 0 22px; }
+.psz-info-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+.psz-info-card { background: #fff; border: 1px solid var(--psz-black); padding: 22px 22px 20px; }
+.psz-info-card__icon { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 1.5px solid var(--psz-red); color: var(--psz-red); }
+.psz-info-card h3 { font-size: 22px; margin: 14px 0 6px; }
+.psz-info-card__text { font-size: 14px; line-height: 1.55; color: var(--psz-grey-1); }
+.psz-info-card__text > :first-child { margin-top: 0; }
+.psz-info-card__text > :last-child { margin-bottom: 0; }
+/* Prowadzący: zdjęcie 200 × 150, nazwisko po prawej. */
+.psz-trainers { border-top: 0; padding-top: 48px; padding-bottom: 8px; }
+.psz-trainers .psz-trainer-list { gap: 20px; }
+.psz-trainers .psz-trainer { grid-template-columns: 200px 1fr; column-gap: 24px; align-items: center; }
+.psz-trainers .psz-trainer__photo, .psz-trainers .psz-trainer__initials { grid-row: 1 / span 2; width: 200px; height: 150px; object-fit: cover; }
+.psz-trainers .psz-trainer__initials { display: flex; align-items: center; justify-content: center; background: #e9e4dc; font-family: var(--psz-serif); font-size: 44px; }
+.psz-trainers .psz-trainer__name { font-size: 24px; align-self: end; }
+.psz-trainers .psz-trainer__name a { text-decoration: none; }
+.psz-trainers .psz-trainer__role { font-size: 14px; color: var(--psz-grey-2); }
+@media (max-width: 899px) {
+	.psz-info-cards { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 720px) {
+	.psz-event-title { font-size: 32px; }
+	.psz-facts__range { font-size: 20px; }
+	.psz-plaque { flex-basis: 96px; min-height: 108px; }
+	.psz-plaque__day { font-size: 44px; }
+	.psz-plaque--range .psz-plaque__day { font-size: 32px; }
+	.psz-rows__row { grid-template-columns: 84px 1fr; }
+	.psz-practical { padding: 32px 16px; }
+	.psz-info-cards { grid-template-columns: 1fr; }
+	.psz-trainers .psz-trainer { grid-template-columns: 110px 1fr; }
+	.psz-trainers .psz-trainer__photo, .psz-trainers .psz-trainer__initials { width: 110px; height: 90px; }
+}
