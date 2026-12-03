@@ -368,7 +368,7 @@ a { color: inherit; }
 @media (min-width: 900px) {
 	/* Strona kursu: panel zakupu obok opisu (kolumna 2), reszta w kolumnie 1. */
 	main:has(.psz-course-panel) { display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 56px; align-content: start; max-width: 1168px; margin-inline: auto; }
-	main:has(.psz-course-panel) > * { max-width: none; grid-column: 1; margin-inline: 0; }
+	main:has(.psz-course-panel) > * { max-width: none; grid-column: 1; margin-left: 0 !important; margin-right: 0 !important; }
 	main:has(.psz-course-panel) > .psz-breadcrumbs { grid-column: 1 / -1; }
 	main:has(.psz-course-panel) > .psz-course-panel { grid-column: 2; grid-row: 2 / span 4; align-self: start; position: sticky; top: 24px; }
 	main:has(.psz-course-panel) .psz-training-summary__cta { display: none; }
