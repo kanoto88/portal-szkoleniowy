@@ -435,7 +435,7 @@ a { color: inherit; }
 .psz-trainers { border-top: 0; padding-top: 48px; padding-bottom: 8px; }
 .psz-trainers .psz-trainer-list { grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 20px 40px; }
 .psz-trainers .psz-trainer { grid-template-columns: 200px 1fr; column-gap: 24px; align-items: center; }
-.psz-trainers .psz-trainer__photo, .psz-trainers .psz-trainer__initials { grid-row: 1 / span 2; width: 200px; height: 150px; object-fit: cover; }
+.psz-trainers .psz-trainer__photo, .psz-trainers .psz-trainer__initials { grid-row: 1 / span 3; width: 200px; height: 150px; object-fit: cover; }
 .psz-trainers .psz-trainer__initials { display: flex; align-items: center; justify-content: center; background: #e9e4dc; font-family: var(--psz-serif); font-size: 44px; }
 .psz-trainers .psz-trainer__name { font-size: 24px; align-self: end; }
 .psz-trainers .psz-trainer__name a { text-decoration: none; }
@@ -456,3 +456,15 @@ a { color: inherit; }
 	.psz-trainers .psz-trainer { grid-template-columns: 110px 1fr; }
 	.psz-trainers .psz-trainer__photo, .psz-trainers .psz-trainer__initials { width: 110px; height: 90px; }
 }
+
+/* Strona terminu: notka pod przyciskiem zakupu, opis prowadzącego, O szkoleniu, FAQ. */
+.psz-buy-panel__note { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--psz-grey-2); }
+.psz-trainers .psz-trainer__intro { grid-column: 2; font-size: 14px; line-height: 1.55; color: var(--psz-grey-1); margin-top: 6px; }
+.psz-about p { margin: 0 0 14px; line-height: 1.7; }
+.psz-faq .psz-faq__item { border-top: 1px solid var(--psz-line, #e6e1d8); padding: 16px 0; }
+.psz-faq .psz-faq__item:last-of-type { border-bottom: 1px solid var(--psz-line, #e6e1d8); }
+.psz-faq summary { cursor: pointer; font-family: var(--psz-serif); font-size: 20px; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+.psz-faq summary::-webkit-details-marker { display: none; }
+.psz-faq summary::after { content: '+'; color: var(--psz-red); font-family: inherit; }
+.psz-faq details[open] summary::after { content: '−'; }
+.psz-faq .psz-faq__item p { margin: 12px 0 0; line-height: 1.65; color: var(--psz-grey-1); }

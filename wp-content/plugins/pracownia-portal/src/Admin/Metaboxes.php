@@ -127,9 +127,22 @@ final class Metaboxes {
 		self::row( 'Usprawiedliwione', self::select( 'excused_policy', array( 'count_as_absent' => 'Liczy się jako nieobecność', 'count_as_present' => 'Liczy się jako obecność', 'exclude' => 'Wyłącz z liczenia (tylko procent)' ), (string) ( $f['excused_policy'] ?? 'count_as_absent' ) ) );
 		self::row( 'Tytuł dokumentu ukończenia', self::input( 'certificate_label', (string) $f['certificate_label'], 'text' ) );
 		echo '</tbody></table><h4>Treść</h4><table class="form-table"><tbody>';
-		foreach ( array( 'program' => 'Program', 'goals' => 'Cele', 'requirements' => 'Wymagania' ) as $k => $label ) {
-			self::row( $label, '<textarea class="large-text" rows="4" name="psz[' . esc_attr( $k ) . ']">' . esc_textarea( (string) $f[ $k ] ) . '</textarea>' );
+		$long = array(
+			'about'        => array( 'O szkoleniu', 'Kilka akapitów wprowadzenia, pokazywanych nad celami.' ),
+			'goals'        => array( 'Cele', 'Jeden cel w wierszu („Czego się nauczysz”).' ),
+			'program'      => array( 'Program', 'Jeden punkt w wierszu, np. „9:30 Blok 1: …” albo „Dzień 1: …”.' ),
+			'check_before' => array( 'Sprawdź przed szkoleniem', 'Jedna pozycja w wierszu: „Tytuł: opis”, np. „Kamera i mikrofon: prosimy o włączoną kamerę”.' ),
+			'for_whom'     => array( 'Dla kogo', 'Grupa docelowa szkolenia.' ),
+			'requirements' => array( 'Wymagania', 'Wymagania wstępne.' ),
+			'materials'    => array( 'Materiały', 'Co uczestnik otrzymuje.' ),
+			'method'       => array( 'Metoda pracy', 'Sposób prowadzenia zajęć.' ),
+			'recording'    => array( 'Nagranie', 'Czy jest nagranie i na jakich zasadach.' ),
+			'faq'          => array( 'Najczęstsze pytania', 'Pytanie w pierwszym wierszu, odpowiedź w kolejnych; pytania oddziel pustym wierszem.' ),
+		);
+		foreach ( $long as $k => $meta ) {
+			self::row( $meta[0], '<textarea class="large-text" rows="4" name="psz[' . esc_attr( $k ) . ']">' . esc_textarea( (string) $f[ $k ] ) . '</textarea><p class="description">' . esc_html( $meta[1] ) . '</p>' );
 		}
+		self::row( 'Notka pod przyciskiem zakupu', self::input( 'buy_note', (string) $f['buy_note'], 'text' ) . '<p class="description">Krótka informacja pod przyciskiem „Kup miejsce”, np. o linku do spotkania.</p>' );
 		echo '</tbody></table>';
 		self::render_trainers( TrainerRelations::forTraining( $post->ID ), 'Domyślni prowadzący' );
 	}

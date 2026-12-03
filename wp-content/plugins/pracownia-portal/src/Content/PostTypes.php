@@ -32,7 +32,7 @@ final class PostTypes {
 	public static function register(): void {
 		self::type( self::TRAINING, 'Szkolenia', 'Szkolenie', true, 'szkolenia', array( 'title', 'editor', 'excerpt', 'thumbnail' ), 'dashicons-welcome-learn-more' );
 		self::type( self::EVENT, 'Terminy', 'Termin', true, 'terminy', array( 'title' ), 'dashicons-calendar-alt' );
-		self::type( self::TRAINER, 'Prowadzący', 'Prowadzący', true, 'prowadzacy', array( 'title', 'editor', 'thumbnail' ), 'dashicons-id' );
+		self::type( self::TRAINER, 'Prowadzący', 'Prowadzący', true, 'prowadzacy', array( 'title', 'editor', 'excerpt', 'thumbnail' ), 'dashicons-id' );
 		// Lokalizacja nie ma własnej strony publicznej; jej dane wchodzą do widoku terminu.
 		self::type( self::LOCATION, 'Lokalizacje', 'Lokalizacja', false, '', array( 'title' ), 'dashicons-location' );
 

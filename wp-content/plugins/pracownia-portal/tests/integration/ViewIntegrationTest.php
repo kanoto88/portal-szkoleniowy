@@ -133,7 +133,7 @@ test( 'widoki: sesje, prowadzący, program i praktyczne informacje', static func
 	assert_true( false !== strpos( $i, 'Kraków' ) && false !== strpos( $i, 'ul. Długa 1' ) && false !== strpos( $i, 'Wejście od podwórza' ) && false !== strpos( $i, 'Wróć do strony szkolenia' ) );
 
 	$summary = vw_html( $event, 'summary' );
-	assert_true( false !== strpos( $summary, 'Prowadzi: Anna Kowalska' ) && false !== strpos( $summary, 'Kraków, Sala B' ) );
+	assert_true( false !== strpos( $summary, 'Kraków, Sala B' ) && false === strpos( $summary, 'Prowadzi:' ), 'brak linii „Prowadzi:” pod leadem' );
 } );
 
 test( 'widoki: treść pochodząca z bazy jest escapowana', static function (): void {
@@ -397,4 +397,42 @@ test( 'widoki: cele i program z istniejącym HTML zachowują bezpieczne znacznik
 	assert_true( false === strpos( $p, '<script' ), 'skrypt jest usuwany' );
 	assert_true( false !== strpos( $p, '<li>Punkt A</li>' ), 'lista HTML w programie zachowana' );
 	assert_true( false === strpos( $p, '&lt;' ), 'znaczniki nie są pokazywane jako tekst' );
+} );
+
+test( 'widoki: dodatkowe sekcje strony terminu (O szkoleniu, Sprawdź przed szkoleniem, karty, FAQ, notka, opis prowadzącego)', static function (): void {
+	$trainer = it_post( PostTypes::TRAINER, 'publish', array(), 'Marta Zielińska' );
+	wp_update_post( array( 'ID' => $trainer, 'post_excerpt' => 'Doświadczenie w pracy z dziećmi.' ) );
+	$training = it_training( array(
+		'about'        => "Pierwszy akapit.\n\nDrugi <script>x</script>akapit.",
+		'check_before' => "Komputer: laptop lub komputer\nBez etykiety",
+		'for_whom'     => 'Psycholodzy i pedagodzy',
+		'materials'    => 'Skrypt elektroniczny',
+		'method'       => 'Ćwiczenia w grupach',
+		'recording'    => 'Brak nagrania',
+		'faq'          => "Czy będzie nagranie?\nNie.\n\nCo z łączem?\nPrzygotuj stabilne łącze.\nDruga linia.\n\nPytanie bez odpowiedzi",
+		'buy_note'     => 'Link do spotkania wyślemy e-mailem.',
+	) );
+	TrainerRelations::setForTraining( $training, array( array( 'trainer_id' => $trainer, 'role_label' => 'psychoterapeutka' ) ) );
+	list( $event ) = vw_event( array(), $training );
+
+	$p = vw_html( $event, 'program' );
+	assert_true( false !== strpos( $p, '<h2>O szkoleniu</h2>' ) && false !== strpos( $p, 'Pierwszy akapit.' ) && false === strpos( $p, '<script' ), 'O szkoleniu, bez skryptu' );
+	assert_true( false !== strpos( $p, '<h2>Sprawdź przed szkoleniem</h2>' ) && false !== strpos( $p, '<strong>Komputer</strong><div>laptop lub komputer</div>' ) && false !== strpos( $p, 'psz-rows__row--plain' ), 'Sprawdź przed szkoleniem w wierszach' );
+
+	$i = vw_html( $event, 'practical' );
+	foreach ( array( 'Dla kogo', 'Psycholodzy i pedagodzy', 'Materiały', 'Skrypt elektroniczny', 'Metoda pracy', 'Ćwiczenia w grupach', 'Nagranie', 'Brak nagrania' ) as $needle ) {
+		assert_true( false !== strpos( $i, $needle ), "brak „{$needle}” w kartach" );
+	}
+
+	$f = EventViews::faq( EventData::load( $event ) );
+	assert_true( 2 === substr_count( $f, '<details' ) && false !== strpos( $f, '<summary>Czy będzie nagranie?</summary>' ) && false !== strpos( $f, 'Druga linia.' ), 'FAQ: dwa pytania z odpowiedzią, pytanie bez odpowiedzi pominięte' );
+
+	$s = vw_html( $event, 'summary' );
+	assert_true( false !== strpos( $s, 'psz-buy-panel__note' ) && false !== strpos( $s, 'Link do spotkania wyślemy e-mailem.' ), 'notka pod przyciskiem zakupu' );
+
+	$t = vw_html( $event, 'trainers' );
+	assert_true( false !== strpos( $t, 'psz-trainer__intro' ) && false !== strpos( $t, 'Doświadczenie w pracy z dziećmi.' ), 'krótki opis prowadzącego' );
+
+	list( $bare ) = vw_event( array(), it_training() );
+	assert_true( '' === EventViews::faq( EventData::load( $bare ) ) && false === strpos( vw_html( $bare, 'summary' ), 'psz-buy-panel__note' ) && false === strpos( vw_html( $bare, 'program' ), 'O szkoleniu' ), 'puste pola nie dają pustych sekcji' );
 } );
