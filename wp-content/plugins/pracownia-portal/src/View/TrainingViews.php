@@ -109,6 +109,8 @@ final class TrainingViews {
 			$h .= '<li class="psz-training-card"><a class="psz-training-card__link" href="' . esc_url( (string) $t['url'] ) . '">';
 			if ( '' !== $t['photo'] ) {
 				$h .= '<img class="psz-training-card__photo" src="' . esc_url( (string) $t['photo'] ) . '" alt="" loading="lazy">';
+			} elseif ( ! $compact ) {
+				$h .= '<span class="psz-training-card__photo psz-training-card__photo--empty" aria-hidden="true"></span>'; // widoczny tylko w katalogu (CSS)
 			}
 			$h .= '<span class="psz-training-card__body"><span class="psz-tag">' . esc_html( $t['is_course'] ? 'Kurs online' : ( implode( ' · ', (array) $t['formats'] ) ?: 'Szkolenie' ) ) . '</span>';
 			$h .= '<span class="psz-training-card__title">' . esc_html( (string) $t['title'] ) . '</span>';
@@ -156,9 +158,23 @@ final class TrainingViews {
 	 * @param list<string>                                      $cities
 	 */
 	public static function filters( string $q, string $model, int $total, array $filters = array(), array $options = array(), array $cities = array() ): string {
+		return self::filterForm( $q, $model, $filters, $options, $cities ) . self::activeFilters( $q, $model, $total, $filters, $options );
+	}
+
+	/**
+	 * Formularz: pole wyszukiwania na wierzchu, pozostałe filtry w rozwijanym bloku (otwartym, gdy któryś jest aktywny).
+	 *
+	 * @param array<string,string>                              $filters
+	 * @param array<string,list<array{slug:string,name:string}>> $options
+	 * @param list<string>                                      $cities
+	 */
+	public static function filterForm( string $q, string $model, array $filters = array(), array $options = array(), array $cities = array() ): string {
 		$action = home_url( '/szkolenia/' );
+		$active = '' !== $model || array() !== array_filter( $filters, static fn( $v ): bool => '' !== (string) $v );
 		$h      = '<form class="psz-filters" method="get" action="' . esc_url( $action ) . '" role="search">';
-		$h     .= '<label>Szukaj <input type="search" name="szukaj" value="' . esc_attr( $q ) . '"></label> ';
+		$h     .= '<div class="psz-filters__search"><label><span class="psz-sr">Szukaj</span><input type="search" name="szukaj" value="' . esc_attr( $q ) . '" placeholder="Szukaj po temacie, prowadzącym lub mieście"></label>'
+			. '<button class="psz-btn" type="submit">Szukaj</button></div>';
+		$h     .= '<details class="psz-filters__more"' . ( $active ? ' open' : '' ) . '><summary>Więcej filtrów</summary><div class="psz-filters__grid">';
 		$h     .= '<label>Rodzaj <select name="rodzaj"><option value="">Wszystkie</option>'
 			. '<option value="scheduled"' . selected( $model, 'scheduled', false ) . '>Szkolenia z terminami</option>'
 			. '<option value="self_paced"' . selected( $model, 'self_paced', false ) . '>Kursy online</option></select></label> ';
@@ -179,9 +195,18 @@ final class TrainingViews {
 			}
 			$h .= '</select></label> ';
 		}
-		$h .= '<button class="psz-btn" type="submit">Pokaż</button></form>';
-		$h .= '<p class="psz-results" aria-live="polite">' . esc_html( self::count( $total ) ) . '</p>';
+		return $h . '</div></details></form>';
+	}
 
+	/**
+	 * Liczba wyników i aktywne filtry z możliwością pojedynczego usunięcia (Punkt 3 §7.1–7.2).
+	 *
+	 * @param array<string,string>                              $filters
+	 * @param array<string,list<array{slug:string,name:string}>> $options
+	 */
+	public static function activeFilters( string $q, string $model, int $total, array $filters = array(), array $options = array() ): string {
+		$action = home_url( '/szkolenia/' );
+		$h      = '<p class="psz-results" aria-live="polite">' . esc_html( self::count( $total ) ) . '</p>';
 		// Aktywne filtry: każdy usuwa się osobno, pozostałe zostają.
 		$current = array_filter( array( 'szukaj' => $q, 'rodzaj' => $model ) + $filters, static fn( $v ): bool => '' !== (string) $v );
 		$chips   = '';
@@ -204,6 +229,10 @@ final class TrainingViews {
 			$h .= '<ul class="psz-chips" aria-label="Aktywne filtry">' . $chips . '</ul><p><a class="psz-link" href="' . esc_url( $action ) . '">Wyczyść wszystkie filtry</a></p>';
 		}
 		return $h;
+	}
+
+	public static function countLabel( int $n ): string {
+		return self::count( $n );
 	}
 
 	private static function count( int $n ): string {

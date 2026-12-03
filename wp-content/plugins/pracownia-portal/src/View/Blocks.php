@@ -206,15 +206,62 @@ final class Blocks {
 					} // phpcs:enable
 					$res   = TrainingQuery::search( $q, $model, $page, $limit, $filters );
 					$items = self::trainings( $res['ids'] );
-					$html  = $paged ? TrainingViews::filters( $q, $model, $res['total'], $filters, $options, $cities ) : '';
-					$html .= TrainingViews::cards( $items, ! empty( $attrs['compact'] ) );
 					if ( $paged ) {
-						$html .= self::pagination( $page, $res['total'] > $page * $limit, 'Strony katalogu', 'Poprzednie', 'Następne' );
+						return self::catalog( $q, $model, $filters, $options, $cities, $page, $limit, $res['total'], $items );
 					}
-					return '<div class="psz-training-list-wrap">' . $html . '</div>';
+					return '<div class="psz-training-list-wrap">' . TrainingViews::cards( $items, ! empty( $attrs['compact'] ) ) . '</div>';
 				},
 			)
 		);
+	}
+
+	/**
+	 * Strona katalogu: pasek z wyszukiwarką, a bez aktywnych filtrów także tematy, najbliższe terminy,
+	 * wszystkie szkolenia, kursy online i zaproszenie do kontaktu (makieta C). Z filtrami: wyniki pod paskiem.
+	 *
+	 * @param array<string,string>                              $filters
+	 * @param array<string,list<array{slug:string,name:string}>> $options
+	 * @param list<string>                                      $cities
+	 * @param list<array<string,mixed>>                         $items
+	 */
+	private static function catalog( string $q, string $model, array $filters, array $options, array $cities, int $page, int $limit, int $total, array $items ): string {
+		$base     = home_url( '/szkolenia/' );
+		$discover = '' === $q && '' === $model && array() === $filters && 1 === $page;
+		$h        = '<section class="psz-catalog-hero"><div class="psz-catalog__in"><h1>Czego chcesz się nauczyć?</h1>'
+			. '<p class="psz-catalog-hero__lead">Szkolenia z terminami na żywo lub online oraz kursy do samodzielnej pracy.</p>'
+			. TrainingViews::filterForm( $q, $model, $filters, $options, $cities ) . '</div></section>';
+
+		if ( $discover ) {
+			if ( array() !== ( $options['temat'] ?? array() ) ) {
+				$h .= '<section class="psz-cat-section psz-cat-topics"><div class="psz-catalog__in"><h2>Wybierz temat</h2><ul class="psz-topic-list">';
+				foreach ( $options['temat'] as $o ) {
+					$h .= '<li><a class="psz-topic" href="' . esc_url( add_query_arg( 'temat', $o['slug'], $base ) ) . '"><span class="psz-topic__name">' . esc_html( $o['name'] ) . '</span><span class="psz-topic__go">Zobacz →</span></a></li>';
+				}
+				$h .= '</ul></div></section>';
+			}
+			$events = self::events( EventQuery::upcoming( 3 ) );
+			if ( array() !== $events ) {
+				$h .= '<section class="psz-cat-section psz-cat-events"><div class="psz-catalog__in"><div class="psz-cat-head"><h2>Najbliższe terminy</h2><a class="psz-link" href="' . esc_url( home_url( '/terminy/' ) ) . '">Cały kalendarz →</a></div>'
+					. EventViews::cards( $events ) . '</div></section>';
+			}
+		} else {
+			$h .= '<div class="psz-catalog__in">' . TrainingViews::activeFilters( $q, $model, $total, $filters, $options ) . '</div>';
+		}
+
+		$h .= '<section class="psz-cat-section psz-cat-all"><div class="psz-catalog__in">';
+		$h .= $discover
+			? '<div class="psz-cat-head"><h2>Wszystkie szkolenia</h2><span class="psz-results">' . esc_html( TrainingViews::countLabel( $total ) ) . '</span></div>'
+			: '<h2 class="psz-sr">Wyniki</h2>';
+		$h .= TrainingViews::cards( $items ) . self::pagination( $page, $total > $page * $limit, 'Strony katalogu', 'Poprzednie', 'Następne' ) . '</div></section>';
+
+		if ( $discover ) {
+			$courses = self::trainings( TrainingQuery::search( '', 'self_paced', 1, 4 )['ids'] );
+			if ( array() !== $courses ) {
+				$h .= '<section class="psz-cat-section psz-cat-courses"><div class="psz-catalog__in"><h2>Kursy online</h2>' . TrainingViews::cards( $courses ) . '</div></section>';
+			}
+			$h .= '<section class="psz-cat-section"><div class="psz-catalog__in"><div class="psz-cat-cta"><p>Nie wiesz, co wybrać?</p><a class="psz-btn" href="' . esc_url( home_url( '/kontakt/' ) ) . '">Napisz do nas →</a></div></div></section>';
+		}
+		return '<div class="psz-training-list-wrap psz-catalog alignfull">' . $h . '</div>';
 	}
 
 	/** Filtry listy/kalendarza terminów z adresu (tylko znane klucze i wartości). @return array<string,string> */
