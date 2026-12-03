@@ -468,3 +468,78 @@ a { color: inherit; }
 .psz-faq summary::after { content: '+'; color: var(--psz-red); font-family: inherit; }
 .psz-faq details[open] summary::after { content: '−'; }
 .psz-faq .psz-faq__item p { margin: 12px 0 0; line-height: 1.65; color: var(--psz-grey-1); }
+
+/* Katalog /szkolenia/ wg makiety C: ciemny pasek z wyszukiwarką, tematy, najbliższe terminy, siatka szkoleń, kursy. */
+.psz-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.psz-catalog { margin-top: 0; }
+.psz-catalog .psz-catalog__in { max-width: 1168px; margin-inline: auto; padding-inline: 24px; box-sizing: border-box; }
+.psz-catalog-hero { background: var(--psz-black); color: #fff; padding: 64px 0 56px; }
+.psz-catalog-hero h1 { margin: 0; font-family: var(--psz-serif); font-weight: 400; font-size: clamp(36px, 5vw, 60px); line-height: 1.05; max-width: 760px; color: #fff; }
+.psz-catalog-hero__lead { margin: 16px 0 0; color: #d8d4cf; max-width: 640px; }
+.psz-catalog .psz-filters { display: block; margin: 28px 0 0; max-width: 720px; }
+.psz-catalog .psz-filters__search { display: flex; background: #fff; }
+.psz-catalog .psz-filters__search label { flex: 1; display: block; }
+.psz-catalog .psz-filters__search input { width: 100%; min-height: 56px; border: 0; padding: 0 20px; font-size: 16px; box-sizing: border-box; background: transparent; color: var(--psz-black); }
+.psz-catalog .psz-filters__search .psz-btn { background: var(--psz-red); color: #fff; border: 0; padding: 0 28px; font-weight: 600; }
+.psz-catalog .psz-filters__more { margin-top: 16px; color: #d8d4cf; font-size: 14px; }
+.psz-catalog .psz-filters__more summary { cursor: pointer; display: inline-block; border-bottom: 1px solid #8a857d; padding-bottom: 2px; }
+.psz-catalog .psz-filters__grid { display: flex; flex-wrap: wrap; gap: 12px 16px; margin-top: 16px; }
+.psz-catalog .psz-filters__grid label { display: grid; gap: 4px; }
+.psz-catalog .psz-filters__grid select { min-height: 44px; border: 0; padding: 0 12px; background: #fff; color: var(--psz-black); }
+.psz-catalog > .psz-catalog__in > .psz-results, .psz-catalog > .psz-catalog__in > .psz-chips { margin-top: 24px; }
+.psz-cat-section { padding-top: 56px; }
+.psz-cat-section h2 { margin: 0 0 20px; font-family: var(--psz-serif); font-weight: 400; font-size: 30px; }
+.psz-cat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 20px; }
+.psz-cat-head h2 { margin: 0; }
+.psz-cat-all .psz-cat-head { border-bottom: 2px solid var(--psz-black); padding-bottom: 12px; }
+.psz-cat-all .psz-cat-head .psz-results, .psz-cat-head .psz-results { margin: 0; font-size: 14px; }
+.psz-cat-all > .psz-catalog__in > .psz-training-list { margin-top: 28px; }
+.psz-topic-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.psz-topic { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-height: 110px; padding: 22px; box-sizing: border-box; background: var(--psz-beige); text-decoration: none; color: inherit; }
+.psz-topic__name { font-family: var(--psz-serif); font-size: 22px; line-height: 1.2; }
+.psz-topic__go { font-size: 13px; color: var(--psz-grey-1); }
+.psz-topic:hover .psz-topic__go { color: var(--psz-red); }
+/* Najbliższe terminy jako karty z czerwonym paskiem daty */
+.psz-cat-events .psz-event-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; border-top: 0; margin: 0; padding: 0; list-style: none; }
+.psz-cat-events .psz-event-card { border: 1px solid var(--psz-black); }
+.psz-cat-events .psz-event-card__link { display: flex; flex-direction: column; height: 100%; padding: 0; gap: 0; text-decoration: none; color: inherit; }
+.psz-cat-events .psz-event-card__date { display: flex; align-items: baseline; gap: 12px; width: auto; height: auto; border: 0; background: var(--psz-red); color: #fff; padding: 18px 22px; }
+.psz-cat-events .psz-event-card__day { font-family: var(--psz-serif); font-size: 44px; line-height: 1; color: #fff; }
+.psz-cat-events .psz-event-card__mon { font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: #fff; }
+.psz-cat-events .psz-event-card__body { display: grid; gap: 8px; padding: 22px; align-content: start; flex: 1; }
+.psz-cat-events .psz-event-card__title { font-family: var(--psz-serif); font-size: 23px; line-height: 1.2; }
+/* Karty szkoleń: siatka ze zdjęciem u góry */
+.psz-catalog .psz-training-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 28px; border-top: 0; margin: 0; padding: 0; }
+.psz-catalog .psz-training-card { border: 0; }
+.psz-catalog .psz-training-card__link, .psz-catalog .psz-training-card__link:has(.psz-training-card__photo) { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; height: 100%; color: inherit; }
+.psz-catalog .psz-training-card__photo { display: block; width: 100%; height: 200px; object-fit: cover; }
+.psz-catalog .psz-training-card__photo--empty { background: #3b3a36; }
+.psz-catalog .psz-training-card__body { padding-top: 16px; flex: 1; align-content: start; gap: 8px; }
+.psz-catalog .psz-training-card__title { font-size: 24px; line-height: 1.2; }
+.psz-catalog .psz-training-card__side { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; }
+.psz-catalog .psz-training-card__side .psz-btn--ghost { border: 0; padding: 0; background: none; color: var(--psz-red); font-weight: 600; }
+.psz-catalog .psz-training-card__side .psz-btn--ghost::after { content: ' →'; }
+.psz-cat-courses .psz-training-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.psz-cat-courses .psz-training-card { background: var(--psz-beige); }
+.psz-cat-courses .psz-training-card__link, .psz-cat-courses .psz-training-card__link:has(.psz-training-card__photo) { flex-direction: row; }
+.psz-cat-courses .psz-training-card__photo { width: 160px; height: auto; min-height: 140px; flex: 0 0 160px; }
+.psz-cat-courses .psz-training-card__body { padding: 24px 24px 0; }
+.psz-cat-courses .psz-training-card__side { padding: 0 24px 20px; }
+.psz-cat-courses .psz-training-card__link > .psz-training-card__body, .psz-cat-courses .psz-training-card__link > .psz-training-card__side { flex: 1 1 auto; }
+.psz-cat-cta { background: var(--psz-beige); padding: 40px; display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between; align-items: center; }
+.psz-cat-cta p { margin: 0; font-family: var(--psz-serif); font-size: 30px; }
+.psz-catalog { padding-bottom: 64px; }
+@media (max-width: 900px) {
+	.psz-cat-courses .psz-training-list { grid-template-columns: 1fr; }
+	.psz-topic-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.psz-cat-events .psz-event-list, .psz-catalog .psz-training-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+	.psz-catalog-hero { padding: 40px 0 36px; }
+	.psz-topic-list, .psz-cat-events .psz-event-list, .psz-catalog .psz-training-list, .psz-cat-courses .psz-training-list { grid-template-columns: 1fr; }
+	.psz-catalog .psz-filters__search { flex-direction: column; }
+	.psz-catalog .psz-filters__search .psz-btn { min-height: 48px; }
+	.psz-cat-courses .psz-training-card__link, .psz-cat-courses .psz-training-card__link:has(.psz-training-card__photo) { flex-direction: column; }
+	.psz-cat-courses .psz-training-card__photo { width: 100%; flex-basis: auto; height: 160px; }
+	.psz-cat-cta { padding: 28px; }
+}

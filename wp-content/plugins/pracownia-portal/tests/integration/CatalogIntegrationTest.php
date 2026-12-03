@@ -217,3 +217,19 @@ test( 'kurs §9: reguła ukrywająca przycisk zakupu na telefonie dotyczy tylko 
 	assert_true( false === strpos( $css, "\t.psz-buy-panel .psz-btn--red { display: none; }" ), 'ogólna reguła ukrywałaby przycisk kursu' );
 	assert_true( false !== strpos( $css, '.psz-event-summary .psz-buy-panel .psz-btn--red { display: none; }' ), 'reguła zawężona do strony terminu (jest pasek zakupu)' );
 } );
+
+test( 'katalog wg makiety C: bez filtrów pełna strona, z filtrem tylko wyniki', static function (): void {
+	$training = ct_training( 'Szkolenie katalogowe makieta' );
+	vw_event( array(), $training );
+	$_GET = array();
+	$home = do_blocks( '<!-- wp:pracownia/training-list {"paged":true} /-->' );
+	foreach ( array( 'psz-catalog', 'Czego chcesz się nauczyć?', 'psz-filters__more', 'Najbliższe terminy', 'Wszystkie szkolenia', 'Nie wiesz, co wybrać?', '/kontakt/' ) as $needle ) {
+		assert_true( false !== strpos( $home, $needle ), "brak „{$needle}” na stronie katalogu" );
+	}
+	assert_same( 1, substr_count( $home, '<h1' ), 'jeden nagłówek h1' );
+
+	$_GET['szukaj'] = 'makieta';
+	$found = do_blocks( '<!-- wp:pracownia/training-list {"paged":true} /-->' );
+	unset( $_GET['szukaj'] );
+	assert_true( false !== strpos( $found, 'Szkolenie katalogowe makieta' ) && false === strpos( $found, 'Nie wiesz, co wybrać?' ) && false === strpos( $found, 'Najbliższe terminy' ), 'wyszukiwanie pokazuje same wyniki' );
+} );
