@@ -673,3 +673,6 @@ a { color: inherit; }
 .psz-contact__collab ul { margin: 16px 0 24px; padding-left: 22px; }
 .psz-contact__collab .psz-btn { text-decoration: none; }
 @media (max-width: 720px) { .psz-contact__collab { padding: 24px; } }
+
+/* FAQ i Kontakt: na pełną szerokość kolumny strony (bez zwężenia do szerokości tekstu). */
+.psz-faq-page, .psz-contact { max-width: none !important; margin-left: 0 !important; margin-right: 0 !important; }
