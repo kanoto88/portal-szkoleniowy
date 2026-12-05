@@ -29,7 +29,7 @@ $content = '<!-- wp:group {"className":"psz-contact"} --><div class="wp-block-gr
 	. '</div><!-- /wp:group -->';
 
 $page = get_page_by_path( 'kontakt', OBJECT, 'page' );
-if ( $page instanceof WP_Post && '' !== trim( wp_strip_all_tags( $page->post_content ) ) ) {
+if ( $page instanceof WP_Post && '' !== trim( $page->post_content ) ) {
 	echo "Strona /kontakt/ ma już treść, nie zmieniam jej.\n";
 	return;
 }

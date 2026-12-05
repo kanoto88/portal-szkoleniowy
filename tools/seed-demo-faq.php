@@ -42,7 +42,7 @@ foreach ( $sections as $heading => $items ) {
 $content = '<!-- wp:group {"className":"psz-faq-page"} --><div class="wp-block-group psz-faq-page">' . $content . '</div><!-- /wp:group -->';
 
 $page = get_page_by_path( 'faq', OBJECT, 'page' );
-if ( $page instanceof WP_Post && '' !== trim( wp_strip_all_tags( $page->post_content ) ) ) {
+if ( $page instanceof WP_Post && '' !== trim( $page->post_content ) ) {
 	echo "Strona /faq/ ma już treść (przykładową lub własną), nie zmieniam jej.\n";
 	return;
 }
