@@ -93,6 +93,9 @@ jobs:
           wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo-sekcje.php" --path="$WP_DIR" | tee /tmp/seed-sekcje.log
           wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo-faq.php" --path="$WP_DIR" | tee /tmp/seed-faq.log
           grep -q "Strona FAQ gotowa" /tmp/seed-faq.log
+          wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo-kontakt.php" --path="$WP_DIR" | tee /tmp/seed-kontakt.log
+          grep -q "Strona Kontakt gotowa" /tmp/seed-kontakt.log
+          curl -fsS "http://127.0.0.1:8080/kontakt/" | grep -q "Poprowadź szkolenie z nami"
           curl -fsS "http://127.0.0.1:8080/faq/" | grep -q "Zapisy i płatności"
           grep -q "Uzupełniono pól szkoleń" /tmp/seed-sekcje.log
           ev=$(wp eval 'echo get_permalink( get_posts( array( "post_type" => "psz_event", "post_status" => "publish", "numberposts" => 1, "fields" => "ids" ) )[0] );' --path="$WP_DIR")

@@ -660,3 +660,16 @@ a { color: inherit; }
 .psz-events-browser .psz-filters select, .psz-events-browser .psz-filters .psz-btn { box-sizing: border-box; height: 44px; min-height: 44px; margin: 0; padding-top: 0; padding-bottom: 0; line-height: 1; }
 .psz-events-browser .psz-filters .psz-btn { display: inline-flex; align-items: center; justify-content: center; padding-left: 20px; padding-right: 20px; }
 .psz-events-browser .psz-view-tabs a { box-sizing: border-box; height: 44px; min-height: 44px; padding-top: 0; padding-bottom: 0; }
+/* Strona kontaktu. */
+.psz-contact { max-width: 1100px; }
+.psz-contact__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin: 28px 0 0; }
+.psz-contact__card { border: 1px solid var(--psz-line); border-top: 3px solid var(--psz-red); padding: 22px 24px; }
+.psz-contact__card h3 { margin: 0 0 10px; font-family: var(--psz-serif); font-weight: 400; font-size: 22px; }
+.psz-contact__card p { margin: 0; line-height: 1.65; color: var(--psz-grey-1); }
+.psz-contact__card a { font-weight: 600; }
+.psz-contact__collab { margin-top: 48px; padding: 40px; background: var(--psz-beige); border-left: 4px solid var(--psz-red); }
+.psz-contact__collab h2 { margin: 0 0 14px; font-family: var(--psz-serif); font-weight: 400; font-size: 32px; }
+.psz-contact__collab p, .psz-contact__collab li { line-height: 1.65; }
+.psz-contact__collab ul { margin: 16px 0 24px; padding-left: 22px; }
+.psz-contact__collab .psz-btn { text-decoration: none; }
+@media (max-width: 720px) { .psz-contact__collab { padding: 24px; } }
