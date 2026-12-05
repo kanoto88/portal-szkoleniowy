@@ -676,3 +676,8 @@ a { color: inherit; }
 
 /* FAQ i Kontakt: na pełną szerokość kolumny strony (bez zwężenia do szerokości tekstu). */
 .psz-faq-page, .psz-contact { max-width: none !important; margin-left: 0 !important; margin-right: 0 !important; }
+.psz-contact__grid { align-items: stretch; }
+.psz-contact__grid > .psz-contact__card, .psz-contact > .psz-contact__collab { margin-top: 0 !important; margin-bottom: 0 !important; }
+.psz-contact > .psz-contact__collab { margin-top: 48px !important; }
+.psz-contact > .psz-contact__grid { margin-top: 28px !important; }
+.psz-faq-page > .wp-block-details, .psz-faq-page > h2 { margin-left: 0 !important; margin-right: 0 !important; }
