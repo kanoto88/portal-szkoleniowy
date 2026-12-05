@@ -651,3 +651,12 @@ a { color: inherit; }
 .psz-calendar__event { color: var(--psz-black); text-decoration-color: var(--psz-red); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .psz-calendar__list { border-top-color: var(--psz-red); }
 .psz-calendar__when { color: var(--psz-red); font-weight: 600; }
+
+/* /terminy/: filtry, potem przełącznik widoku; wszystkie pola na jednej wysokości. */
+.psz-events-browser > .psz-filters { order: 1; align-items: center; margin: 16px 0; }
+.psz-events-browser > .psz-view-tabs { order: 2; align-items: center; margin: 16px 0; }
+.psz-events-browser > :not(.psz-filters):not(.psz-view-tabs) { order: 3; }
+.psz-events-browser .psz-filters label { display: inline-flex; align-items: center; gap: 8px; }
+.psz-events-browser .psz-filters select, .psz-events-browser .psz-filters .psz-btn { box-sizing: border-box; height: 44px; min-height: 44px; margin: 0; padding-top: 0; padding-bottom: 0; line-height: 1; }
+.psz-events-browser .psz-filters .psz-btn { display: inline-flex; align-items: center; justify-content: center; padding-left: 20px; padding-right: 20px; }
+.psz-events-browser .psz-view-tabs a { box-sizing: border-box; height: 44px; min-height: 44px; padding-top: 0; padding-bottom: 0; }
