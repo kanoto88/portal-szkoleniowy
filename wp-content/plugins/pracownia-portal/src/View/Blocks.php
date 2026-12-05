@@ -332,7 +332,7 @@ final class Blocks {
 			}
 		}
 		return '<div class="psz-events-browser">' . $h . CalendarViews::filters( $base, $filters, $cities, null )
-			. EventViews::cards( $cards ) . self::pagination( $page, $more, 'Strony listy terminów', 'Wcześniejsze terminy', 'Późniejsze terminy' ) . '</div>';
+			. EventViews::table( $cards ) . self::pagination( $page, $more, 'Strony listy terminów', 'Wcześniejsze terminy', 'Późniejsze terminy' ) . '</div>';
 	}
 
 	private static function pagination( int $page, bool $more, string $label, string $prev, string $next ): string {
