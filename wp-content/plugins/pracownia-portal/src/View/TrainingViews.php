@@ -260,6 +260,57 @@ final class TrainingViews {
 		return $h . '</ul>';
 	}
 
+	/**
+	 * Strona /prowadzacy/ wg makiety C: ciemny pasek z wyróżnioną osobą, zespół w trzech kolumnach z krótkim opisem
+	 * i linkiem „Zobacz profil”, zaproszenie do kontaktu. Wyróżniona jest pierwsza osoba ze zdjęciem (inaczej pierwsza).
+	 *
+	 * @param list<array<string,mixed>> $trainers
+	 */
+	public static function trainerDirectory( array $trainers ): string {
+		$h = '<div class="psz-team alignfull"><section class="psz-team-hero"><div class="psz-team__in"><div class="psz-team-hero__text">'
+			. '<p class="psz-eyebrow">Prowadzący</p><h1>Ludzie, od których się uczysz</h1>'
+			. '<p class="psz-team-hero__lead">Poznaj ekspertów, którzy prowadzą szkolenia i kursy.</p>'
+			. '<a class="psz-btn" href="' . esc_url( home_url( '/szkolenia/' ) ) . '">Zobacz wszystkie szkolenia →</a></div>';
+		if ( array() !== $trainers ) {
+			$featured = $trainers[0];
+			foreach ( $trainers as $t ) {
+				if ( '' !== (string) $t['photo'] ) {
+					$featured = $t;
+					break;
+				}
+			}
+			$h .= '<a class="psz-team-featured" href="' . esc_url( (string) $featured['url'] ) . '">'
+				. self::trainerAvatar( $featured, 'psz-team-featured__photo' )
+				. '<span class="psz-team-featured__body"><span class="psz-team-featured__eyebrow">Poznaj prowadzącego</span>'
+				. '<span class="psz-team-featured__name">' . esc_html( (string) $featured['name'] ) . '</span>'
+				. ( array() !== $featured['roles'] ? '<span class="psz-team-featured__role">' . esc_html( implode( ', ', $featured['roles'] ) ) . '</span>' : '' )
+				. ( '' !== (string) ( $featured['intro'] ?? '' ) ? '<span class="psz-team-featured__intro">' . esc_html( (string) $featured['intro'] ) . '</span>' : '' )
+				. '<span class="psz-team__more">Zobacz profil →</span></span></a>';
+		}
+		$h .= '</div></section>';
+		if ( array() === $trainers ) {
+			return $h . '<div class="psz-team__in"><p class="psz-empty">Brak opublikowanych prowadzących.</p></div></div>';
+		}
+		$n  = count( $trainers );
+		$h .= '<section class="psz-team-all"><div class="psz-team__in"><div class="psz-cat-head"><h2>Cały zespół</h2><span class="psz-results">' . esc_html( $n . ( 1 === $n ? ' osoba' : ( $n % 10 >= 2 && $n % 10 <= 4 && ( $n % 100 < 12 || $n % 100 > 14 ) ? ' osoby' : ' osób' ) ) ) . '</span></div><ul class="psz-team-list">';
+		foreach ( $trainers as $t ) {
+			$h .= '<li><a class="psz-team-card" href="' . esc_url( (string) $t['url'] ) . '">' . self::trainerAvatar( $t, 'psz-team-card__photo' )
+				. '<span class="psz-team-card__body"><span class="psz-team-card__name">' . esc_html( (string) $t['name'] ) . '</span>'
+				. ( array() !== $t['roles'] ? '<span class="psz-team-card__role">' . esc_html( implode( ', ', $t['roles'] ) ) . '</span>' : '' )
+				. ( '' !== (string) ( $t['intro'] ?? '' ) ? '<span class="psz-team-card__intro">' . esc_html( (string) $t['intro'] ) . '</span>' : '' )
+				. '<span class="psz-team__more">Zobacz profil →</span></span></a></li>';
+		}
+		$h .= '</ul></div></section><section class="psz-team-cta"><div class="psz-team__in"><div class="psz-cat-cta"><p>Chcesz poprowadzić szkolenie z nami?</p><a class="psz-btn" href="' . esc_url( home_url( '/kontakt/' ) ) . '">Napisz do nas →</a></div></div></section></div>';
+		return $h;
+	}
+
+	/** Zdjęcie albo inicjały w kółku. @param array<string,mixed> $t */
+	private static function trainerAvatar( array $t, string $class ): string {
+		return '' !== (string) $t['photo']
+			? '<img class="' . esc_attr( $class ) . '" src="' . esc_url( (string) $t['photo'] ) . '" alt="" loading="lazy">'
+			: '<span class="' . esc_attr( $class ) . ' psz-team__initials" aria-hidden="true">' . esc_html( self::initials( (string) $t['name'] ) ) . '</span>';
+	}
+
 	/** Profil prowadzącego (§11): zdjęcie, imię, biografia. @param array<string,mixed> $t */
 	public static function trainerProfile( array $t ): string {
 		$h  = '<header class="psz-trainer-profile">';

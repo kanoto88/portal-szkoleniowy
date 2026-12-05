@@ -121,7 +121,10 @@ final class Blocks {
 			'pracownia/trainer-list',
 			array(
 				'api_version'     => 3,
-				'attributes'      => array( 'limit' => array( 'type' => 'integer', 'default' => 100 ) ),
+				'attributes'      => array(
+					'limit'     => array( 'type' => 'integer', 'default' => 100 ),
+					'directory' => array( 'type' => 'boolean', 'default' => false ),
+				),
 				'render_callback' => static function ( array $attrs ): string {
 					$out = array();
 					foreach ( TrainingQuery::trainers( (int) ( $attrs['limit'] ?? 100 ) ) as $id ) {
@@ -129,6 +132,9 @@ final class Blocks {
 						if ( null !== $t ) {
 							$out[] = $t;
 						}
+					}
+					if ( ! empty( $attrs['directory'] ) ) {
+						return TrainingViews::trainerDirectory( $out );
 					}
 					return '<div class="psz-trainer-grid">' . TrainingViews::trainerGrid( $out ) . '</div>';
 				},
