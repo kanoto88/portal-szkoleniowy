@@ -8,7 +8,7 @@ declare(strict_types=1);
 add_action(
 	'wp_enqueue_scripts',
 	static function (): void {
-		wp_enqueue_style( 'pracownia-rozwoju', get_stylesheet_uri(), array(), wp_get_theme()->get( 'Version' ) );
+		wp_enqueue_style( 'pracownia-rozwoju', get_stylesheet_uri(), array(), (string) ( filemtime( get_stylesheet_directory() . '/style.css' ) ?: wp_get_theme()->get( 'Version' ) ) ); // wersja z daty pliku, żeby po wdrożeniu nie zostawał stary CSS w przeglądarce
 	}
 );
 
