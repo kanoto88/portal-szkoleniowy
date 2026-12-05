@@ -65,10 +65,11 @@ test( 'szkolenie §9: strona z terminami, prowadzącymi i programem', static fun
 	setup_postdata( $GLOBALS['post'] );
 	$html = do_blocks( '<!-- wp:pracownia/training-summary /--><!-- wp:pracownia/training-body /--><!-- wp:pracownia/training-trainers /--><!-- wp:pracownia/training-offer /-->' );
 	wp_reset_postdata();
-	foreach ( array( 'Praca z lękiem', 'Krótkie streszczenie', 'Cel A', 'Dzień 1', 'Ewa Prowadząca', 'psz-event-card', 'Kilkudniowe', 'id="oferta"' ) as $needle ) {
+	foreach ( array( 'Praca z lękiem', 'Krótkie streszczenie', 'Cel A', 'Dzień 1', 'Ewa Prowadząca', 'psz-buy-panel', 'Kup miejsce', 'Kolejne terminy', 'psz-more-events__date', 'Kilkudniowe', 'id="oferta"' ) as $needle ) {
 		assert_true( false !== strpos( $html, $needle ), "brak „{$needle}”" );
 	}
 	assert_true( false === strpos( $html, 'Kup dostęp' ), 'szkolenie terminowe nie sprzedaje dostępu' );
+	assert_same( 1, substr_count( $html, 'Kup miejsce' ), 'przycisk zakupu tylko dla najbliższego terminu, kolejne to linki' );
 } );
 
 test( 'szkolenie §9: brak terminów — komunikat i powrót do katalogu', static function (): void {

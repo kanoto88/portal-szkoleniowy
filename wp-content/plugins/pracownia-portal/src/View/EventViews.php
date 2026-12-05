@@ -140,6 +140,11 @@ final class EventViews {
 		return $h . '</aside>';
 	}
 
+	/** Panel zakupu miejsca (ten sam co na stronie terminu), do użycia na stronie szkolenia. @param array<string,mixed> $e */
+	public static function purchasePanel( array $e ): string {
+		return self::buyPanel( $e );
+	}
+
 	/** Pole tekstowe szkolenia (meta) bez białych znaków na brzegach; pusty tekst, gdy brak szkolenia. @param array<string,mixed> $e */
 	private static function trainingText( array $e, string $key ): string {
 		$id = (int) $e['training_id'];

@@ -27,7 +27,7 @@ check "strona terminu" "$EVENT_URL" 200 "psz-plaque" "Kup miejsce" "Zostało 12 
 dcode="$(curl -sS -o /dev/null -w '%{http_code}' "$DRAFT_URL")"
 if [ "$dcode" = "200" ]; then echo "FAIL szkic terminu widoczny publicznie"; fail=1; else echo "OK   szkic terminu niewidoczny ($dcode)"; fi
 check "katalog szkoleń" "$BASE/szkolenia/" 200 "psz-training-card" "Praca z traumą" "wynik"
-check "strona szkolenia" "$(cat /tmp/psz-training-url.txt)" 200 "psz-training-summary" "Anna Smoke" "psz-event-card"
+check "strona szkolenia" "$(cat /tmp/psz-training-url.txt)" 200 "psz-training-summary" "Anna Smoke" "psz-offer-col" "psz-buy-panel"
 check "lista prowadzących" "$BASE/prowadzacy/" 200 "Anna Smoke"
 check "profil prowadzącego" "$(cat /tmp/psz-trainer-url.txt)" 200 "psz-trainer-profile" "Prowadzone szkolenia" "Najbliższe terminy"
 check "wyszukiwanie w katalogu" "$BASE/szkolenia/?szukaj=trauma" 200 "Praca z traumą"

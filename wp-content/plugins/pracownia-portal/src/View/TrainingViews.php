@@ -67,10 +67,30 @@ final class TrainingViews {
 			$h .= '<p class="psz-empty">Brak zaplanowanych terminów.</p>'
 				. '<p><a class="psz-link" href="' . esc_url( home_url( '/szkolenia/' ) ) . '">← Wróć do katalogu</a> · '
 				. '<a class="psz-link" href="' . esc_url( home_url( '/kontakt/' ) ) . '">Napisz do nas</a></p>';
-		} else {
-			$h .= EventViews::cards( $t['events'] );
+			return $h . '</section>';
 		}
-		return $h . '</section>';
+		// Prawa kolumna: panel zakupu najbliższego dostępnego terminu (jak na stronie terminu) i kolejne terminy.
+		$primary = $t['events'][0];
+		foreach ( $t['events'] as $e ) {
+			if ( $e['can_buy'] ) {
+				$primary = $e;
+				break;
+			}
+		}
+		$others = array_values( array_filter( $t['events'], static fn( array $e ): bool => (int) $e['id'] !== (int) $primary['id'] ) );
+		$h      = '<div class="psz-course-panel psz-offer-col" id="oferta"><p class="psz-offer-col__label">' . ( (int) $primary['id'] === (int) $t['events'][0]['id'] ? 'Najbliższy termin' : 'Najbliższy dostępny termin' ) . '</p>'
+			. EventViews::purchasePanel( $primary )
+			. '<p class="psz-offer-col__details"><a href="' . esc_url( (string) $primary['url'] ) . '">Szczegóły tego terminu →</a></p>';
+		if ( array() !== $others ) {
+			$h .= '<section class="psz-more-events" aria-label="Kolejne terminy"><h2>Kolejne terminy</h2><ul>';
+			foreach ( $others as $e ) {
+				$h .= '<li><a href="' . esc_url( (string) $e['url'] ) . '"><span class="psz-more-events__date">' . esc_html( (string) $e['range'] ) . '</span>'
+					. '<span class="psz-more-events__meta">' . esc_html( ( $e['is_online'] ? 'Online' : (string) $e['location']['city'] ) . ( '' !== $e['price_html'] ? ' · ' . wp_strip_all_tags( (string) $e['price_html'] ) : '' ) ) . '</span>'
+					. '<span class="psz-status psz-status--' . esc_attr( (string) ( $e['state'] ?? 'unknown' ) ) . '">' . esc_html( null === $e['state'] ? 'Stan niedostępny' : (string) $e['state_label'] ) . '</span></a></li>';
+			}
+			$h .= '</ul></section>';
+		}
+		return $h . '</div>';
 	}
 
 	/** Panel zakupu kursu w ramce (makieta 5). @param array<string,mixed> $t */
