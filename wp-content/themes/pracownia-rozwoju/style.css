@@ -543,3 +543,44 @@ a { color: inherit; }
 	.psz-cat-courses .psz-training-card__photo { width: 100%; flex-basis: auto; height: 160px; }
 	.psz-cat-cta { padding: 28px; }
 }
+
+/* Prowadzący wg makiety C: ciemny pasek z wyróżnioną osobą, zespół w trzech kolumnach, zaproszenie do kontaktu. */
+.psz-team { padding-bottom: 64px; }
+.psz-team .psz-team__in { max-width: 1168px; margin-inline: auto; padding-inline: 24px; box-sizing: border-box; }
+.psz-team-hero { background: var(--psz-black); color: #fff; padding: 64px 0; }
+.psz-team-hero .psz-team__in { display: flex; flex-wrap: wrap; gap: 48px; align-items: center; }
+.psz-team-hero__text { flex: 1 1 440px; }
+.psz-team .psz-eyebrow { margin: 0 0 12px; color: #f2b3b8; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.psz-team-hero h1 { margin: 0; font-family: var(--psz-serif); font-weight: 400; font-size: clamp(34px, 4.5vw, 56px); line-height: 1.05; color: #fff; }
+.psz-team-hero__lead { margin: 20px 0 28px; max-width: 520px; color: #d8d4cf; line-height: 1.65; }
+.psz-team-hero .psz-btn { background: var(--psz-red); color: #fff; border: 0; padding: 14px 26px; font-weight: 600; display: inline-block; }
+.psz-team-featured { flex: 1 1 440px; display: flex; background: var(--psz-beige); color: var(--psz-black); text-decoration: none; }
+.psz-team-featured__photo { flex: 0 0 200px; width: 200px; min-height: 220px; object-fit: cover; }
+.psz-team .psz-team__initials { display: flex; align-items: center; justify-content: center; background: #b9a99a; color: #fff; font-family: var(--psz-serif); }
+.psz-team-featured .psz-team__initials { font-size: 56px; }
+.psz-team-featured__body { display: flex; flex-direction: column; gap: 8px; padding: 28px; }
+.psz-team-featured__eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--psz-red); }
+.psz-team-featured__name { font-family: var(--psz-serif); font-size: 30px; line-height: 1.15; }
+.psz-team-featured__role { font-size: 14px; color: var(--psz-grey-1); }
+.psz-team-featured__intro { font-size: 14px; line-height: 1.6; color: var(--psz-grey-1); }
+.psz-team__more { font-size: 14px; font-weight: 600; margin-top: 6px; border-bottom: 1px solid currentColor; align-self: flex-start; padding-bottom: 2px; }
+.psz-team-all { padding-top: 48px; }
+.psz-team-all .psz-cat-head { border-bottom: 2px solid var(--psz-black); padding-bottom: 12px; margin-bottom: 28px; }
+.psz-team-all h2 { margin: 0; font-family: var(--psz-serif); font-weight: 400; font-size: 32px; }
+.psz-team-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.psz-team-card { display: flex; gap: 20px; align-items: flex-start; border: 1px solid var(--psz-line, #d8d4cf); padding: 20px; height: 100%; box-sizing: border-box; text-decoration: none; color: inherit; }
+.psz-team-card__photo { flex: 0 0 88px; width: 88px; height: 88px; border-radius: 50%; object-fit: cover; }
+.psz-team-card .psz-team__initials { font-size: 28px; }
+.psz-team-card__body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.psz-team-card__name { font-family: var(--psz-serif); font-size: 26px; line-height: 1.15; }
+.psz-team-card__role { font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--psz-red); }
+.psz-team-card__intro { font-size: 15px; line-height: 1.6; color: var(--psz-grey-1); margin-top: 6px; }
+.psz-team-card:hover .psz-team__more { color: var(--psz-red); }
+.psz-team-cta { padding-top: 56px; }
+@media (max-width: 900px) { .psz-team-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) {
+	.psz-team-hero { padding: 40px 0; }
+	.psz-team-list { grid-template-columns: 1fr; }
+	.psz-team-featured { flex-direction: column; }
+	.psz-team-featured__photo { width: 100%; flex-basis: auto; height: 220px; }
+}

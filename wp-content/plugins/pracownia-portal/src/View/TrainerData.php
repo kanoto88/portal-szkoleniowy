@@ -35,7 +35,7 @@ final class TrainerData {
 		return $out;
 	}
 
-	/** @return array{id:int,name:string,url:string,photo:string,bio:string,roles:list<string>}|null */
+	/** @return array{id:int,name:string,url:string,photo:string,bio:string,intro:string,roles:list<string>}|null */
 	public static function load( int $id ): ?array {
 		if ( PostTypes::TRAINER !== get_post_type( $id ) || 'publish' !== get_post_status( $id ) ) {
 			return null;
@@ -47,6 +47,7 @@ final class TrainerData {
 			'url'   => (string) get_permalink( $id ),
 			'photo' => (string) get_the_post_thumbnail_url( $id, 'large' ),
 			'bio'   => $post instanceof \WP_Post ? (string) $post->post_content : '',
+			'intro' => $post instanceof \WP_Post ? trim( (string) $post->post_excerpt ) : '',
 			'roles' => self::roles( $id ),
 		);
 	}

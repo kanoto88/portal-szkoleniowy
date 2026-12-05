@@ -168,6 +168,13 @@ test( 'prowadzący §11: lista, profil, szkolenia i terminy; bez danych prywatny
 	$grid = do_blocks( '<!-- wp:pracownia/trainer-list /-->' );
 	assert_true( false !== strpos( $grid, 'Jan Profilowy' ) && false !== strpos( $grid, 'psz-trainer__initials' ) );
 
+	wp_update_post( array( 'ID' => $trainer, 'post_excerpt' => 'Krótki opis profilu.' ) );
+	$dir = do_blocks( '<!-- wp:pracownia/trainer-list {"directory":true} /-->' );
+	foreach ( array( 'psz-team-hero', 'Ludzie, od których się uczysz', 'psz-team-featured', 'Cały zespół', 'Krótki opis profilu.', 'Zobacz profil →', 'Chcesz poprowadzić szkolenie z nami?' ) as $needle ) {
+		assert_true( false !== strpos( $dir, $needle ), "brak „{$needle}” na stronie prowadzących" );
+	}
+	assert_same( 1, substr_count( $dir, '<h1' ), 'jeden nagłówek h1' );
+
 	$draft = it_post( PostTypes::TRAINER, 'draft', array(), 'Szkic prowadzącego' );
 	assert_same( null, TrainerData::load( $draft ) );
 	assert_true( false === strpos( do_blocks( '<!-- wp:pracownia/trainer-list /-->' ), 'Szkic prowadzącego' ) );
