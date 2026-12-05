@@ -221,12 +221,14 @@ test( 'kurs §9: reguła ukrywająca przycisk zakupu na telefonie dotyczy tylko 
 test( 'katalog wg makiety C: bez filtrów pełna strona, z filtrem tylko wyniki', static function (): void {
 	$training = ct_training( 'Szkolenie katalogowe makieta' );
 	vw_event( array(), $training );
+	ct_course( 'Kurs poza siatką', '100', array( 'access_duration_mode' => 'indefinite' ) );
 	$_GET = array();
 	$home = do_blocks( '<!-- wp:pracownia/training-list {"paged":true} /-->' );
 	foreach ( array( 'psz-catalog', 'Czego chcesz się nauczyć?', 'psz-filters__more', 'Najbliższe terminy', 'Wszystkie szkolenia', 'Nie wiesz, co wybrać?', '/kontakt/' ) as $needle ) {
 		assert_true( false !== strpos( $home, $needle ), "brak „{$needle}” na stronie katalogu" );
 	}
 	assert_same( 1, substr_count( $home, '<h1' ), 'jeden nagłówek h1' );
+	assert_same( 1, substr_count( $home, 'Kurs poza siatką' ), 'kurs tylko w sekcji „Kursy online”, nie w „Wszystkie szkolenia”' );
 
 	$_GET['szukaj'] = 'makieta';
 	$found = do_blocks( '<!-- wp:pracownia/training-list {"paged":true} /-->' );
