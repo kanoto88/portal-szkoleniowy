@@ -1,7 +1,7 @@
 <?php
 // Dane przykładowe: strona /faq/ z przykładowymi pytaniami i odpowiedziami (§ „FAQ: odpowiedzi przed zakupem”).
 // Teksty są przykładowe, [..] oznacza miejsce do uzupełnienia. Tworzy stronę o adresie /faq/ albo uzupełnia istniejącą pustą;
-// strony z własną treścią nie rusza. Uruchamiane przez: wp eval-file tools/seed-demo-faq.php.
+// strony z jakąkolwiek treścią nie rusza (także po edycji przykładu). Uruchamiane przez: wp eval-file tools/seed-demo-faq.php.
 
 if ( ! defined( 'ABSPATH' ) ) {
 	fwrite( STDERR, "Uruchom przez: wp eval-file\n" );
@@ -42,8 +42,8 @@ foreach ( $sections as $heading => $items ) {
 $content = '<!-- wp:group {"className":"psz-faq-page"} --><div class="wp-block-group psz-faq-page">' . $content . '</div><!-- /wp:group -->';
 
 $page = get_page_by_path( 'faq', OBJECT, 'page' );
-if ( $page instanceof WP_Post && '' !== trim( wp_strip_all_tags( $page->post_content ) ) && ! str_contains( $page->post_content, 'psz-faq-page' ) ) {
-	echo "Strona /faq/ ma własną treść, pomijam.\n";
+if ( $page instanceof WP_Post && '' !== trim( wp_strip_all_tags( $page->post_content ) ) ) {
+	echo "Strona /faq/ ma już treść (przykładową lub własną), nie zmieniam jej.\n";
 	return;
 }
 $data = array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Najczęstsze pytania', 'post_name' => 'faq', 'post_content' => $content );

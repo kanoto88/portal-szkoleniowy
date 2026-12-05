@@ -610,3 +610,4 @@ a { color: inherit; }
 .psz-faq-page summary::after { content: '+'; color: var(--psz-red); }
 .psz-faq-page details[open] summary::after { content: '−'; }
 .psz-faq-page .wp-block-details p { margin: 12px 0 0; line-height: 1.65; color: var(--psz-grey-1); }
+.psz-offer-col__details { margin: 0; font-size: 14px; font-weight: 600; }

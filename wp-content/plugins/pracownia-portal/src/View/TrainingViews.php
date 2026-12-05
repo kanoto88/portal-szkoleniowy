@@ -79,7 +79,8 @@ final class TrainingViews {
 		}
 		$others = array_values( array_filter( $t['events'], static fn( array $e ): bool => (int) $e['id'] !== (int) $primary['id'] ) );
 		$h      = '<div class="psz-course-panel psz-offer-col" id="oferta"><p class="psz-offer-col__label">' . ( (int) $primary['id'] === (int) $t['events'][0]['id'] ? 'Najbliższy termin' : 'Najbliższy dostępny termin' ) . '</p>'
-			. EventViews::purchasePanel( $primary );
+			. EventViews::purchasePanel( $primary )
+			. '<p class="psz-offer-col__details"><a href="' . esc_url( (string) $primary['url'] ) . '">Szczegóły tego terminu →</a></p>';
 		if ( array() !== $others ) {
 			$h .= '<section class="psz-more-events" aria-label="Kolejne terminy"><h2>Kolejne terminy</h2><ul>';
 			foreach ( $others as $e ) {
