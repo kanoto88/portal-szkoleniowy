@@ -34,10 +34,23 @@ foreach ( get_posts( array( 'post_type' => PostTypes::TRAINING, 'post_status' =>
 		}
 	}
 }
-$intro = 0;
+// Krótkie opisy prowadzących (zajawki): teksty przykładowe nawiązujące do prowadzonych szkoleń, nie biografie.
+$bios  = array(
+	'Adam Lipszyc'            => '[Przykład] Prowadzi cykl wspólnej lektury tekstów Freuda i autorów, którzy z nim polemizowali. Tekst do uzupełnienia.',
+	'Aleksandra Denst-Sadura' => '[Przykład] Współprowadzi szkolenia z psychoanalitycznej pracy z parami. Tekst do uzupełnienia.',
+	'Anna Kowalska'           => '[Przykład] Psychoterapeutka; prowadzi kurs wprowadzający do pracy z osobami po doświadczeniach traumatycznych. Tekst do uzupełnienia.',
+	'Julia Jastrzębska'       => '[Przykład] Prowadzi warsztaty pisania psychoanalitycznego dla terapeutów. Tekst do uzupełnienia.',
+	'Julia Lewicka'           => '[Przykład] Superwizorka; prowadzi szkolenia o superwizji i profilaktyce wypalenia zawodowego. Tekst do uzupełnienia.',
+	'Maja Tuszewska'          => '[Przykład] Współprowadzi szkolenia z psychoanalitycznej pracy z parami. Tekst do uzupełnienia.',
+	'Marta Zielińska'         => '[Przykład] Psychoterapeutka; prowadzi seminaria o relacji i dialogu w parze. Tekst do uzupełnienia.',
+	'Piotr Nowak'             => '[Przykład] Psycholog; opis do uzupełnienia.',
+);
+$generic = array( 'Krótki opis przykładowy: doświadczenie i obszary pracy. Tekst do uzupełnienia.', '' );
+$intro   = 0;
 foreach ( get_posts( array( 'post_type' => PostTypes::TRAINER, 'post_status' => 'any', 'numberposts' => -1 ) ) as $t ) {
-	if ( '' === trim( (string) $t->post_excerpt ) ) {
-		wp_update_post( array( 'ID' => $t->ID, 'post_excerpt' => 'Krótki opis przykładowy: doświadczenie i obszary pracy. Tekst do uzupełnienia.' ) );
+	// Nadpisujemy tylko puste i wcześniejsze opisy ogólne; ręcznie wpisane zostają.
+	if ( in_array( trim( (string) $t->post_excerpt ), $generic, true ) ) {
+		wp_update_post( array( 'ID' => $t->ID, 'post_excerpt' => $bios[ $t->post_title ] ?? 'Krótki opis przykładowy: doświadczenie i obszary pracy. Tekst do uzupełnienia.' ) );
 		++$intro;
 	}
 }
