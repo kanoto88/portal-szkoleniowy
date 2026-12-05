@@ -691,6 +691,6 @@ a { color: inherit; }
 
 /* Ikona koszyka w nagłówku: widoczna tylko, gdy w koszyku są produkty. */
 .psz-site-header .psz-minicart { display: none; margin-top: 12px; }
-.psz-site-header .psz-minicart:has(.wc-block-mini-cart__badge) { display: block; }
+.psz-site-header .psz-minicart:has(.wc-block-mini-cart__badge:not([hidden])) { display: block; }
 .psz-site-header .psz-minicart .wc-block-mini-cart__button { min-height: 40px; padding: 0 10px; color: var(--psz-black); }
 .psz-site-header .psz-minicart .wc-block-mini-cart__badge { background: var(--psz-red); color: #fff; }
