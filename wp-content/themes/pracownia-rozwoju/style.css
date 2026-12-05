@@ -684,5 +684,5 @@ a { color: inherit; }
 /* Koszyk i kasa: układ strony jak reszta serwisu (nagłówek i stopka motywu). */
 .psz-shop-main { padding-bottom: 48px; }
 .psz-shop-main .wc-block-components-checkout-place-order-button, .psz-shop-main .wc-block-cart__submit-button { background: var(--psz-red); border-color: var(--psz-red); color: #fff; border-radius: 0; min-height: 52px; font-weight: 600; }
-.psz-shop-main .wp-block-woocommerce-cart, .psz-shop-main .wp-block-woocommerce-checkout, .psz-shop-main .wp-block-woocommerce-order-confirmation-status, .psz-shop-main .alignwide { max-width: 1168px !important; width: 100%; margin-left: auto !important; margin-right: auto !important; }
+.psz-shop-main .wp-block-woocommerce-cart, .psz-shop-main .wp-block-woocommerce-checkout, .psz-shop-main .alignwide { max-width: 1168px !important; width: 100%; margin-left: auto !important; margin-right: auto !important; }
 .psz-shop-main > .wp-block-post-title, .psz-shop-main > .wp-block-post-content { max-width: 1168px; margin-left: auto; margin-right: auto; }
