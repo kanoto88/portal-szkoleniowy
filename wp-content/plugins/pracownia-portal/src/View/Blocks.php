@@ -204,7 +204,9 @@ final class Blocks {
 							$filters['miasto'] = $city;
 						}
 					} // phpcs:enable
-					$res   = TrainingQuery::search( $q, $model, $page, $limit, $filters );
+					// Katalog bez filtrów to „Wszystkie szkolenia” (z terminami); kursy mają osobną sekcję i zakładkę „Kursy online”.
+					$only  = $paged && '' === $q && '' === $model && array() === $filters ? 'scheduled' : $model;
+					$res   = TrainingQuery::search( $q, $only, $page, $limit, $filters );
 					$items = self::trainings( $res['ids'] );
 					if ( $paged ) {
 						return self::catalog( $q, $model, $filters, $options, $cities, $page, $limit, $res['total'], $items );
