@@ -611,3 +611,27 @@ a { color: inherit; }
 .psz-faq-page details[open] summary::after { content: '−'; }
 .psz-faq-page .wp-block-details p { margin: 12px 0 0; line-height: 1.65; color: var(--psz-grey-1); }
 .psz-offer-col__details { margin: 0; font-size: 14px; font-weight: 600; }
+/* /terminy/: tabela terminów pogrupowana w miesiące. */
+.psz-terms { margin-top: 24px; }
+.psz-terms__head, .psz-terms__link { display: grid; grid-template-columns: 110px minmax(0, 2.6fr) minmax(0, 1.6fr) 110px 110px 150px 120px; gap: 16px; align-items: center; }
+.psz-terms__head { background: var(--psz-black); color: #fff; padding: 12px 16px; font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.psz-terms__month { margin-top: 28px; }
+.psz-terms__month:first-of-type { margin-top: 0; }
+.psz-terms__month-title { display: flex; align-items: baseline; gap: 16px; margin: 0; padding: 14px 16px; background: var(--psz-beige); border-left: 4px solid var(--psz-red); font-family: var(--psz-serif); font-weight: 400; font-size: 28px; line-height: 1; }
+.psz-terms__month-title span { font-family: var(--psz-sans, inherit); font-size: 13px; color: var(--psz-grey-1); }
+.psz-terms__list { list-style: none; margin: 0; padding: 0; }
+.psz-terms__row { border-bottom: 1px solid var(--psz-line); }
+.psz-terms__link { padding: 20px 16px; text-decoration: none; color: inherit; font-size: 14px; }
+.psz-terms__link:hover { background: #faf8f5; }
+.psz-terms__date .psz-event-card__day { font-family: var(--psz-serif); font-size: 24px; }
+.psz-terms__date .psz-event-card__mon { font-size: 12px; letter-spacing: .1em; color: var(--psz-red); }
+.psz-terms__title { display: grid; gap: 4px; }
+.psz-terms__who { color: var(--psz-grey-1); }
+.psz-terms__price { font-weight: 600; }
+.psz-terms__cta { justify-self: end; border: 1px solid var(--psz-black); padding: 8px 14px; font-weight: 600; white-space: nowrap; }
+@media (max-width: 1000px) {
+	.psz-terms__head { display: none; }
+	.psz-terms__link { grid-template-columns: 90px minmax(0, 1fr); row-gap: 6px; }
+	.psz-terms__title, .psz-terms__who, .psz-terms__place, .psz-terms__price, .psz-terms__state, .psz-terms__cta { grid-column: 2; justify-self: start; }
+	.psz-terms__date { grid-row: 1 / span 6; align-self: start; }
+}

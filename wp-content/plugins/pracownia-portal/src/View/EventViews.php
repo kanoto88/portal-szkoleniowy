@@ -405,6 +405,47 @@ final class EventViews {
 		return $h . '</ul>';
 	}
 
+	/** Lista terminów w układzie tabeli, pogrupowana w miesiące (strona /terminy/). */
+	public static function table( array $events ): string {
+		if ( array() === $events ) {
+			return '<p class="psz-empty">Brak zaplanowanych terminów.</p>';
+		}
+		$groups = array();
+		foreach ( $events as $e ) {
+			$first = null;
+			foreach ( $e['scheduled'] as $sc ) {
+				if ( null === $first || $sc['starts_local'] < $first ) {
+					$first = $sc['starts_local'];
+				}
+			}
+			$key = null === $first ? '' : substr( (string) $first, 0, 7 );
+			$groups[ $key ][] = array( $e, $first );
+		}
+		$h = '<div class="psz-terms"><div class="psz-terms__head" aria-hidden="true"><span>Data</span><span>Szkolenie</span><span>Prowadzi</span><span>Miejsce</span><span>Cena</span><span>Dostępność</span><span></span></div>';
+		foreach ( $groups as $key => $rows ) {
+			$label = '' === (string) $key ? 'Termin do ustalenia' : PolishDate::monthTitle( (int) substr( (string) $key, 0, 4 ), (int) substr( (string) $key, 5, 2 ) );
+			$n     = count( $rows );
+			$h    .= '<section class="psz-terms__month"><h2 class="psz-terms__month-title">' . esc_html( mb_strtoupper( mb_substr( $label, 0, 1 ) ) . mb_substr( $label, 1 ) )
+				. '<span>' . esc_html( 1 === $n ? '1 termin' : ( $n < 5 ? $n . ' terminy' : $n . ' terminów' ) ) . '</span></h2><ul class="psz-event-list psz-terms__list">';
+			foreach ( $rows as list( $e, $first ) ) {
+				$day   = is_array( $e['plaque'] ) ? (string) $e['plaque']['day'] : ( null === $first ? '' : (string) (int) substr( (string) $first, 8, 2 ) );
+				$month = is_array( $e['plaque'] ) ? mb_strtoupper( mb_substr( (string) strtok( (string) $e['plaque']['month_year'], ' ' ), 0, 3 ) ) : '';
+				$place = $e['is_online'] ? 'Online' : (string) $e['location']['city'];
+				$price = '' !== $e['price_html'] ? wp_strip_all_tags( (string) $e['price_html'] ) : '';
+				$h    .= '<li class="psz-event-card psz-terms__row"><a class="psz-terms__link" href="' . esc_url( (string) $e['url'] ) . '">'
+					. '<span class="psz-terms__date"><span class="psz-event-card__day">' . esc_html( $day ) . '</span> <span class="psz-event-card__mon">' . esc_html( $month ) . '</span></span>'
+					. '<span class="psz-terms__title"><span class="psz-event-card__title">' . esc_html( (string) $e['title'] ) . '</span><span class="psz-event-card__meta">' . esc_html( (string) $e['range'] ) . '</span></span>'
+					. '<span class="psz-terms__who">' . esc_html( implode( ', ', array_column( $e['trainers'], 'name' ) ) ) . '</span>'
+					. '<span class="psz-terms__place">' . esc_html( $place ) . '</span>'
+					. '<span class="psz-terms__price">' . esc_html( $price ) . '</span>'
+					. '<span class="psz-terms__state"><span class="psz-status psz-status--' . esc_attr( (string) ( $e['state'] ?? 'unknown' ) ) . '">' . esc_html( null === $e['state'] ? 'Stan niedostępny' : (string) $e['state_label'] ) . '</span></span>'
+					. '<span class="psz-terms__cta">Szczegóły →</span></a></li>';
+			}
+			$h .= '</ul></section>';
+		}
+		return $h . '</div>';
+	}
+
 	private static function initials( string $name ): string {
 		$parts = preg_split( '/\s+/u', trim( $name ) ) ?: array();
 		$out   = '';
