@@ -688,3 +688,9 @@ a { color: inherit; }
 .psz-shop-main > .wp-block-post-title, .psz-shop-main > .wp-block-post-content { max-width: 1168px; margin-left: auto; margin-right: auto; }
 .psz-shop-back { max-width: 1168px; margin: 24px auto 0; font-size: 14px; font-weight: 600; }
 .psz-shop-back + .wp-block-post-title { margin-top: 8px; }
+
+/* Ikona koszyka w nagłówku: widoczna tylko, gdy w koszyku są produkty. */
+.psz-site-header .psz-minicart { display: none; margin-top: 12px; }
+.psz-site-header .psz-minicart:has(.wc-block-mini-cart__badge) { display: block; }
+.psz-site-header .psz-minicart .wc-block-mini-cart__button { min-height: 40px; padding: 0 10px; color: var(--psz-black); }
+.psz-site-header .psz-minicart .wc-block-mini-cart__badge { background: var(--psz-red); color: #fff; }
