@@ -717,7 +717,6 @@ a { color: inherit; }
 	.psz-nav .wp-block-navigation__responsive-container-close { top: 12px; right: 12px; padding: 10px; }
 	.psz-nav .wp-block-navigation__responsive-container-close svg { width: 30px; height: 30px; }
 	/* Marginesy boczne na stronach bez własnego tła i dopełnienia. */
-	main.psz-pad, main.psz-shop-main { padding-left: 16px; padding-right: 16px; }
 	main.psz-pad > h1, main.psz-pad .wp-block-post-title { font-size: 34px; line-height: 1.1; }
 	.psz-site-footer { margin-top: 40px; }
 }
@@ -735,3 +734,7 @@ a { color: inherit; }
 	.psz-events-browser > .psz-view-tabs a { flex: 1; justify-content: center; text-align: center; }
 	.psz-terms__link { padding: 16px 4px; }
 }
+
+/* Marginesy boczne, gdy okno jest węższe niż treść (telefon i tablet). */
+@media (max-width: 1199px) { main.psz-pad, main.psz-shop-main { padding-left: 24px; padding-right: 24px; } }
+@media (max-width: 720px) { main.psz-pad, main.psz-shop-main { padding-left: 16px; padding-right: 16px; } }
