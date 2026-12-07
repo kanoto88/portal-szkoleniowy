@@ -57,7 +57,8 @@ foreach ( get_posts( array( 'post_type' => PostTypes::TRAINER, 'post_status' => 
 // Zapisana w bazie kopia nagłówka ze starym logo (Custom HTML) przesłania plik motywu — usuń ją, by działał blok Logo witryny.
 $stare = get_posts( array( 'post_type' => 'wp_template_part', 'post_status' => 'any', 'name' => 'header', 'numberposts' => -1 ) );
 foreach ( $stare as $tp ) {
-	if ( false !== strpos( $tp->post_content, 'class="psz-logo" href="/"' ) && false === strpos( $tp->post_content, 'wp:site-logo' ) ) {
+	echo 'Zapisany nagłówek #' . $tp->ID . ' (' . $tp->post_status . '), logo-html: ' . ( false !== strpos( $tp->post_content, 'psz-logo' ) ? 'tak' : 'nie' ) . ', site-logo: ' . ( false !== strpos( $tp->post_content, 'wp:site-logo' ) ? 'tak' : 'nie' ) . ".\n";
+	if ( false !== strpos( $tp->post_content, 'psz-logo' ) && false === strpos( $tp->post_content, 'wp:site-logo' ) ) {
 		wp_delete_post( $tp->ID, true );
 		echo "Usunięto zapisaną kopię nagłówka ze starym logo.\n";
 	}
