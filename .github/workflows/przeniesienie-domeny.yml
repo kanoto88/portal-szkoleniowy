@@ -1,0 +1,102 @@
+name: Przeniesienie na formaotwarta.org
+
+# Uruchamiane ręcznie: Actions → „Przeniesienie na formaotwarta.org” → Run workflow.
+# Używa tych samych sekretów co wdrożenie: SSH_HOST, SSH_PORT, SSH_USER, SSH_PASSWORD, WP_PATH (instalacja prozwoju.pl).
+# Instalację formaotwarta.org znajduje po adresie strony (siteurl), więc nie potrzeba nowego sekretu.
+on:
+  workflow_dispatch:
+    inputs:
+      tryb:
+        description: 'sprawdz = tylko odczyt (lista instalacji i adresów); kopiuj = pełna kopia prozwoju.pl na formaotwarta.org (nadpisuje bazę celu, najpierw robi kopię zapasową); przekierowanie = 301 z prozwoju.pl na formaotwarta.org'
+        type: choice
+        options: [sprawdz, kopiuj, przekierowanie]
+        default: sprawdz
+      potwierdzenie:
+        description: 'Dla trybów kopiuj i przekierowanie wpisz: TAK'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-test
+  cancel-in-progress: false
+
+jobs:
+  przenies:
+    runs-on: ubuntu-latest
+    env:
+      SSHPASS: ${{ secrets.SSH_PASSWORD }}
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_PORT: ${{ secrets.SSH_PORT }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      SRC: ${{ secrets.WP_PATH }}
+      STARA: prozwoju.pl
+      NOWA: formaotwarta.org
+    steps:
+      - name: Narzędzia i sekrety
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
+          for v in SSH_HOST SSH_PORT SSH_USER SSHPASS SRC; do
+            [ -n "${!v}" ] || { echo "::error::Brak sekretu dla $v"; exit 1; }
+          done
+          if [ "${{ inputs.tryb }}" != "sprawdz" ] && [ "${{ inputs.potwierdzenie }}" != "TAK" ]; then
+            echo "::error::Tryb ${{ inputs.tryb }} zmienia serwer: wpisz TAK w polu potwierdzenia"; exit 1
+          fi
+          mkdir -p ~/.ssh
+          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          echo "SSH_CMD=sshpass -e ssh -p $SSH_PORT -o StrictHostKeyChecking=yes -o PubkeyAuthentication=no $SSH_USER@$SSH_HOST" >> "$GITHUB_ENV"
+
+      - name: Instalacje WordPressa na serwerze (tylko odczyt)
+        run: |
+          $SSH_CMD 'for cfg in $(find "$HOME" -maxdepth 6 -name wp-config.php -not -path "*/node_modules/*" 2>/dev/null); do d=$(dirname "$cfg"); u=$(cd "$d" && wp option get siteurl 2>/dev/null); p=$(cd "$d" && wp db prefix 2>/dev/null); echo "$d | $u | prefiks: $p"; done'
+
+      - name: Kopia prozwoju.pl na formaotwarta.org
+        if: inputs.tryb == 'kopiuj'
+        run: |
+          $SSH_CMD "SRC='$SRC' STARA='$STARA' NOWA='$NOWA' bash -s" <<'REMOTE'
+          set -euo pipefail
+          DST=""
+          for cfg in $(find "$HOME" -maxdepth 6 -name wp-config.php -not -path "*/node_modules/*" 2>/dev/null); do
+            d=$(dirname "$cfg")
+            u=$(cd "$d" && wp option get siteurl 2>/dev/null || true)
+            case "$u" in *"$NOWA"*) DST="$d";; esac
+          done
+          [ -n "$DST" ] || { echo "Nie znaleziono instalacji z adresem $NOWA"; exit 1; }
+          [ "$DST" != "$SRC" ] || { echo "Cel i źródło to ten sam katalog"; exit 1; }
+          echo "Źródło: $SRC"; echo "Cel: $DST"
+          TS=$(date +%Y%m%d-%H%M%S); B="$HOME/kopie-migracja"; mkdir -p "$B"
+          (cd "$DST" && wp db export "$B/$NOWA-przed-$TS.sql")
+          (cd "$SRC" && wp db export "$B/$STARA-$TS.sql")
+          SP=$(cd "$SRC" && wp db prefix); DP=$(cd "$DST" && wp db prefix)
+          cd "$DST"
+          wp db import "$B/$STARA-$TS.sql"
+          if [ "$SP" != "$DP" ]; then wp config set table_prefix "$SP" --type=variable; fi
+          for sch in https http; do
+            wp search-replace "$sch://$STARA" "$sch://$NOWA" --all-tables --precise --recurse-objects --skip-columns=guid
+          done
+          wp search-replace "https:\\/\\/$STARA" "https:\\/\\/$NOWA" --all-tables --precise --skip-columns=guid
+          for part in plugins themes uploads mu-plugins; do
+            [ -d "$SRC/wp-content/$part" ] && { mkdir -p "$DST/wp-content/$part"; rsync -a "$SRC/wp-content/$part/" "$DST/wp-content/$part/"; echo "Skopiowano: $part"; }
+          done
+          wp transient delete --all || true
+          wp rewrite flush --hard || true
+          wp cache flush || true
+          echo "--- Po kopii:"; wp option get siteurl; wp option get home; wp theme list --status=active --field=name; wp plugin list --status=active --field=name; wp post list --post_type=psz_event,psz_training,page --format=count
+          echo "Kopie zapasowe w $B (cel sprzed nadpisania: $NOWA-przed-$TS.sql)"
+          REMOTE
+
+      - name: Przekierowanie 301 z prozwoju.pl
+        if: inputs.tryb == 'przekierowanie'
+        run: |
+          $SSH_CMD "SRC='$SRC' STARA='$STARA' NOWA='$NOWA' bash -s" <<'REMOTE'
+          set -euo pipefail
+          H="$SRC/.htaccess"
+          if grep -q "BEGIN przeniesienie-domeny" "$H" 2>/dev/null; then echo "Przekierowanie już jest"; exit 0; fi
+          cp -p "$H" "$H.przed-przekierowaniem" 2>/dev/null || true
+          ESC=$(printf '%s' "$STARA" | sed 's/\./\\./g')
+          { printf '# BEGIN przeniesienie-domeny\nRewriteEngine On\nRewriteCond %%{HTTP_HOST} ^(www\\.)?%s$ [NC]\nRewriteRule ^(.*)$ https://%s/$1 [R=301,L]\n# END przeniesienie-domeny\n' "$ESC" "$NOWA"; cat "$H" 2>/dev/null; } > "$H.nowy"
+          mv "$H.nowy" "$H"
+          head -8 "$H"
+          REMOTE
