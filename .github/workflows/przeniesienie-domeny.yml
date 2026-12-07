@@ -7,12 +7,12 @@ on:
   workflow_dispatch:
     inputs:
       tryb:
-        description: 'sprawdz = tylko odczyt (lista instalacji i adresów); kopiuj = pełna kopia prozwoju.pl na formaotwarta.org (nadpisuje bazę celu, najpierw robi kopię zapasową)'
+        description: 'sprawdz = tylko odczyt (lista instalacji i adresów); kopiuj = pełna kopia prozwoju.pl na formaotwarta.org (nadpisuje bazę celu, najpierw robi kopię zapasową); jezyki = tylko kopia plików tłumaczeń (wp-content/languages) i aktualizacja tłumaczeń na formaotwarta.org (bez zmian w bazie)'
         type: choice
-        options: [sprawdz, kopiuj]
+        options: [sprawdz, kopiuj, jezyki]
         default: sprawdz
       potwierdzenie:
-        description: 'Dla trybu kopiuj wpisz: TAK'
+        description: 'Dla trybu kopiuj wpisz: TAK (jezyki i sprawdz nie wymagają)'
         type: string
         default: ''
 
@@ -90,4 +90,29 @@ jobs:
           wp cache flush || true
           echo "--- Po kopii:"; wp option get siteurl; wp option get home; wp theme list --status=active --field=name; wp plugin list --status=active --field=name; wp post list --post_type=psz_event,psz_training,page --format=count
           echo "Kopie zapasowe w $B (cel sprzed nadpisania: $NOWA-przed-$TS.sql)"
+          REMOTE
+
+      - name: Tłumaczenia na formaotwarta.org
+        if: inputs.tryb == 'jezyki'
+        run: |
+          $SSH_CMD "SRC='$SRC' NOWA='$NOWA' bash -s" <<'REMOTE'
+          set -euo pipefail
+          SRC=$(cd "$SRC" && pwd -P)
+          MATCHES=""; N=0
+          for cfg in $(find "$HOME" -maxdepth 6 -name wp-config.php -not -path "*/node_modules/*" 2>/dev/null); do
+            d=$(cd "$(dirname "$cfg")" && pwd -P)
+            u=$(cd "$d" && wp option get siteurl 2>/dev/null || true)
+            case "$u" in "https://$NOWA"|"https://$NOWA/"|"http://$NOWA"|"http://$NOWA/") MATCHES="$MATCHES $d"; N=$((N+1));; esac
+          done
+          [ "$N" -eq 1 ] || { echo "Oczekiwano dokładnie jednej instalacji z adresem $NOWA, znaleziono: $N ($MATCHES)"; exit 1; }
+          DST=${MATCHES# }
+          [ "$DST" != "$SRC" ] || { echo "Cel i źródło to ten sam katalog"; exit 1; }
+          cd "$DST"
+          echo "Język witryny (WPLANG): $(wp option get WPLANG || true) / locale: $(wp eval 'echo get_locale();')"
+          if [ -d "$SRC/wp-content/languages" ]; then mkdir -p "$DST/wp-content/languages"; rsync -a "$SRC/wp-content/languages/" "$DST/wp-content/languages/"; echo "Skopiowano: languages"; fi
+          wp language core update || true
+          wp language plugin update --all || true
+          wp language theme update --all || true
+          wp cache flush || true
+          echo "Zainstalowane języki: $(wp language core list --status=installed --field=language | tr '\n' ' ')"
           REMOTE
