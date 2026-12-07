@@ -783,3 +783,5 @@ a { color: inherit; }
 @media (max-width: 720px) { .psz-logo .wp-block-site-logo img { height: 64px; max-width: 104px; } }
 .psz-logo:has(.wp-block-site-logo img) { padding: 0; background: transparent; }
 .psz-logo:has(.wp-block-site-logo img) .wp-block-site-title { display: none; }
+/* Sklep i karta produktu: ta sama szerokość treści co pozostałe strony. */
+.psz-shop-main > .wp-block-woocommerce-legacy-template { max-width: 1168px; margin-left: auto; margin-right: auto; }
