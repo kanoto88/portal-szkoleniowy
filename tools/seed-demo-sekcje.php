@@ -54,4 +54,8 @@ foreach ( get_posts( array( 'post_type' => PostTypes::TRAINER, 'post_status' => 
 		++$intro;
 	}
 }
+$blogname = trim( (string) get_option( 'blogname' ) );
+if ( '' === $blogname || 'PP' === $blogname ) {
+	update_option( 'blogname', 'Pracownia Rozwoju' );
+}
 echo "Uzupełniono pól szkoleń: {$filled}, opisów prowadzących: {$intro}.\n";
