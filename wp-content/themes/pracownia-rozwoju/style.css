@@ -763,3 +763,14 @@ a { color: inherit; }
 	.psz-nav .wp-block-navigation__responsive-container-close { top: 12px; right: 16px; }
 	.psz-nav .wp-block-navigation__responsive-container-close svg { width: 24px; height: 24px; fill: #fff; }
 }
+
+/* Strona główna: marginesy boczne poniżej szerokości treści; pasek prowadzących nadal na całą szerokość. */
+@media (max-width: 1199px) {
+	main.psz-home { padding-left: 24px; padding-right: 24px; }
+	main.psz-home > .psz-band { margin-left: -24px !important; margin-right: -24px !important; padding-left: 24px; padding-right: 24px; max-width: none !important; }
+}
+@media (max-width: 720px) {
+	main.psz-home { padding-left: 16px; padding-right: 16px; }
+	main.psz-home > .psz-band { margin-left: -16px !important; margin-right: -16px !important; padding-left: 16px; padding-right: 16px; }
+	.psz-home-cols { gap: 40px; margin-top: 40px; }
+}
