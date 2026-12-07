@@ -774,3 +774,11 @@ a { color: inherit; }
 	main.psz-home > .psz-band { margin-left: -16px !important; margin-right: -16px !important; padding-left: 16px; padding-right: 16px; }
 	.psz-home-cols { gap: 40px; margin-top: 40px; }
 }
+
+/* Logo witryny (blok Logo witryny + Tytuł witryny): bez logo-obrazka pokazuje czarny kafel z nazwą, z logo — sam obraz. */
+.psz-logo .wp-block-site-title { margin: 0; font: inherit; line-height: inherit; text-transform: lowercase; word-spacing: 100vw; }
+.psz-logo .wp-block-site-title a { color: #fff; text-decoration: none; font: inherit; }
+.psz-logo .wp-block-site-logo { margin: 0; line-height: 0; }
+.psz-logo .wp-block-site-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.psz-logo:has(.wp-block-site-logo img) { padding: 0; background: transparent; }
+.psz-logo:has(.wp-block-site-logo img) .wp-block-site-title { display: none; }
