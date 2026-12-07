@@ -155,7 +155,7 @@ final class Blocks {
 						}
 					}
 					if ( count( $items ) > 1 ) {
-						wp_enqueue_script( 'pracownia-hero', plugins_url( 'assets/hero.js', PRACOWNIA_PORTAL_FILE ), array(), PRACOWNIA_PORTAL_VERSION, true );
+						wp_enqueue_script( 'pracownia-hero', plugins_url( 'assets/hero.js', PRACOWNIA_PORTAL_FILE ), array(), (string) ( filemtime( dirname( PRACOWNIA_PORTAL_FILE ) . '/assets/hero.js' ) ?: PRACOWNIA_PORTAL_VERSION ), true );
 					}
 					return HeroViews::slider( $items );
 				},
