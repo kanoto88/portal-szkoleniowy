@@ -694,3 +694,30 @@ a { color: inherit; }
 .psz-site-header .psz-minicart:has(.wc-block-mini-cart__badge:not([hidden])) { display: block; }
 .psz-site-header .psz-minicart .wc-block-mini-cart__button { min-height: 40px; padding: 0 10px; color: var(--psz-black); }
 .psz-site-header .psz-minicart .wc-block-mini-cart__badge { background: var(--psz-red); color: #fff; }
+
+/* ---------- Telefon: nagłówek, menu, marginesy ---------- */
+.psz-nav .psz-nav__account { display: none; }
+@media (max-width: 720px) {
+	/* Nagłówek: logo po lewej, koszyk i hamburger po prawej, bez przycisku panelu (jest w menu). */
+	.psz-site-header { flex-wrap: nowrap; align-items: center; gap: 4px; padding: 0 16px; }
+	.psz-logo { width: 104px; height: 64px; padding: 10px; font-size: 17px; }
+	.psz-nav { order: 3; flex: 0 0 auto; height: auto; padding: 0; margin-left: auto; border-bottom: 0; }
+	.psz-site-header .psz-minicart { order: 2; margin: 0 0 0 auto; }
+	.psz-site-header__account { display: none; }
+	.psz-nav .wp-block-navigation__responsive-container-open { padding: 10px; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
+	.psz-nav .wp-block-navigation__responsive-container-open svg { width: 30px; height: 30px; }
+	/* Rozwinięte menu: pełny ekran, duże, czytelne pozycje. */
+	.psz-nav .wp-block-navigation__responsive-container.is-menu-open { background: #fff; color: var(--psz-black); padding: 20px 20px 32px; }
+	.psz-nav .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__responsive-container-content { padding-top: 56px; }
+	.psz-nav .is-menu-open .wp-block-navigation__container { gap: 0; align-items: stretch; width: 100%; }
+	.psz-nav .is-menu-open .wp-block-navigation-item { width: 100%; border-bottom: 1px solid var(--psz-line); }
+	.psz-nav .is-menu-open .wp-block-navigation-item__content { display: block; padding: 18px 0; font-family: var(--psz-serif); font-size: 26px; line-height: 1.2; }
+	.psz-nav .is-menu-open .psz-nav__account { display: block; border-bottom: 0; margin-top: 24px; }
+	.psz-nav .is-menu-open .psz-nav__account .wp-block-navigation-item__content { display: block; text-align: center; padding: 14px 20px; border: 1px solid var(--psz-black); font: 600 16px Inter, system-ui, sans-serif; }
+	.psz-nav .wp-block-navigation__responsive-container-close { top: 12px; right: 12px; padding: 10px; }
+	.psz-nav .wp-block-navigation__responsive-container-close svg { width: 30px; height: 30px; }
+	/* Marginesy boczne na stronach bez własnego tła i dopełnienia. */
+	main.psz-pad, main.psz-shop-main { padding-left: 16px; padding-right: 16px; }
+	main.psz-pad > h1, main.psz-pad .wp-block-post-title { font-size: 34px; line-height: 1.1; }
+	.psz-site-footer { margin-top: 40px; }
+}
