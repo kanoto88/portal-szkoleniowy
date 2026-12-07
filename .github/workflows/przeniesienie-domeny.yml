@@ -57,14 +57,19 @@ jobs:
         run: |
           $SSH_CMD "SRC='$SRC' STARA='$STARA' NOWA='$NOWA' bash -s" <<'REMOTE'
           set -euo pipefail
-          DST=""
+          SRC=$(cd "$SRC" && pwd -P)
+          MATCHES=""; N=0
           for cfg in $(find "$HOME" -maxdepth 6 -name wp-config.php -not -path "*/node_modules/*" 2>/dev/null); do
-            d=$(dirname "$cfg")
+            d=$(cd "$(dirname "$cfg")" && pwd -P)
             u=$(cd "$d" && wp option get siteurl 2>/dev/null || true)
-            case "$u" in *"$NOWA"*) DST="$d";; esac
+            case "$u" in "https://$NOWA"|"https://$NOWA/"|"http://$NOWA"|"http://$NOWA/") MATCHES="$MATCHES $d"; N=$((N+1));; esac
           done
-          [ -n "$DST" ] || { echo "Nie znaleziono instalacji z adresem $NOWA"; exit 1; }
+          [ "$N" -eq 1 ] || { echo "Oczekiwano dokładnie jednej instalacji z adresem $NOWA, znaleziono: $N ($MATCHES)"; exit 1; }
+          DST=${MATCHES# }
           [ "$DST" != "$SRC" ] || { echo "Cel i źródło to ten sam katalog"; exit 1; }
+          SDB=$(cd "$SRC" && wp config get DB_NAME)"@"$(cd "$SRC" && wp config get DB_HOST)
+          DDB=$(cd "$DST" && wp config get DB_NAME)"@"$(cd "$DST" && wp config get DB_HOST)
+          [ "$SDB" != "$DDB" ] || { echo "Źródło i cel używają tej samej bazy ($SDB): zamiana adresów dotknęłaby obu stron, przerywam"; exit 1; }
           echo "Źródło: $SRC"; echo "Cel: $DST"
           TS=$(date +%Y%m%d-%H%M%S); B="$HOME/kopie-migracja"; mkdir -p "$B"
           (cd "$DST" && wp db export "$B/$NOWA-przed-$TS.sql")
