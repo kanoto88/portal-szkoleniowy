@@ -738,3 +738,28 @@ a { color: inherit; }
 /* Marginesy boczne, gdy okno jest węższe niż treść (telefon i tablet). */
 @media (max-width: 1199px) { main.psz-pad, main.psz-shop-main { padding-left: 24px; padding-right: 24px; } }
 @media (max-width: 720px) { main.psz-pad, main.psz-shop-main { padding-left: 16px; padding-right: 16px; } }
+
+/* Strona główna: marginesy boczne poniżej szerokości treści; pasek prowadzących nadal na całą szerokość. */
+@media (max-width: 1199px) {
+	main.psz-home { padding-left: 24px; padding-right: 24px; }
+	main.psz-home > .psz-band { margin-left: -24px !important; margin-right: -24px !important; padding-left: 24px; padding-right: 24px; max-width: none !important; }
+}
+@media (max-width: 720px) {
+	main.psz-home { padding-left: 16px; padding-right: 16px; }
+	main.psz-home > .psz-band { margin-left: -16px !important; margin-right: -16px !important; padding-left: 16px; padding-right: 16px; }
+	.psz-home-cols { gap: 40px; margin-top: 40px; }
+}
+
+/* Ikona menu na telefonie: czarny kwadrat w stylu logo, trzy białe kreski; zamknięcie w tym samym stylu. */
+@media (max-width: 720px) {
+	.psz-nav .wp-block-navigation__responsive-container-open,
+	.psz-nav .wp-block-navigation__responsive-container-close { box-sizing: border-box; width: 48px; height: 48px; min-width: 48px; min-height: 48px; padding: 0; background: var(--psz-black); color: #fff; border: 0; display: inline-flex; align-items: center; justify-content: center; transition: background .15s; }
+	.psz-nav .wp-block-navigation__responsive-container-open:hover,
+	.psz-nav .wp-block-navigation__responsive-container-close:hover { background: var(--psz-red); }
+	.psz-nav .wp-block-navigation__responsive-container-open:focus-visible,
+	.psz-nav .wp-block-navigation__responsive-container-close:focus-visible { outline: 3px solid var(--psz-red); outline-offset: 2px; }
+	.psz-nav .wp-block-navigation__responsive-container-open svg { display: none; }
+	.psz-nav .wp-block-navigation__responsive-container-open::before { content: ""; display: block; width: 22px; height: 16px; background: linear-gradient(#fff, #fff) 0 0 / 100% 2px no-repeat, linear-gradient(#fff, #fff) 0 50% / 100% 2px no-repeat, linear-gradient(#fff, #fff) 0 100% / 70% 2px no-repeat; margin-left: -4px; }
+	.psz-nav .wp-block-navigation__responsive-container-close { top: 12px; right: 16px; }
+	.psz-nav .wp-block-navigation__responsive-container-close svg { width: 24px; height: 24px; fill: #fff; }
+}
