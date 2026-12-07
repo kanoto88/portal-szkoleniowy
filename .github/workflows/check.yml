@@ -93,13 +93,16 @@ jobs:
           wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo-sekcje.php" --path="$WP_DIR" | tee /tmp/seed-sekcje.log
           # Regresja: zapisany nagłówek ze starym logo HTML jest usuwany, a z blokiem site-logo zostaje.
           cat > /tmp/header-stary.php <<'PHP'
+          <?php
           $id = wp_insert_post( array( 'post_type' => 'wp_template_part', 'post_name' => 'header', 'post_title' => 'Header', 'post_status' => 'publish', 'post_content' => '<!-- wp:html --><a class="psz-logo" href="/"><span>x</span></a><!-- /wp:html -->' ) );
           echo "STARY_ID={$id}\n";
           PHP
           sed -i 's/^          //' /tmp/header-stary.php
+          test -n "$(grep -c . /tmp/header-stary.php)"
           id="$(wp eval-file /tmp/header-stary.php --path="$WP_DIR" | sed -n 's/^STARY_ID=//p')"
           wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo-sekcje.php" --path="$WP_DIR" | tee /tmp/seed-sekcje2.log
           grep -q "Usunięto zapisaną kopię nagłówka" /tmp/seed-sekcje2.log
+          test -n "$id"
           test -z "$(wp post list --post_type=wp_template_part --post__in="$id" --format=ids --path="$WP_DIR")"
           wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo-faq.php" --path="$WP_DIR" | tee /tmp/seed-faq.log
           grep -q "Strona FAQ gotowa" /tmp/seed-faq.log
