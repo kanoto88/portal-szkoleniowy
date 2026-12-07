@@ -36,4 +36,7 @@ check "404" "$BASE/nie-ma-takiej-strony/" 404
 hdr="$(curl -sSI "$EVENT_URL")"
 if ! grep -qi '^cache-control:.*no-cache\|^cache-control:.*no-store' <<<"$hdr"; then echo "FAIL strona terminu bez nagłówków no-cache"; fail=1; else echo "OK   nagłówki no-cache"; fi
 
+shdr="$(curl -sSI "$BASE/?post_type=product")"
+if grep -qi '^HTTP/[0-9.]* 301' <<<"$shdr" && grep -qi '^location:.*/terminy/' <<<"$shdr"; then echo "OK   sklep przekierowuje na terminy"; else echo "FAIL sklep bez przekierowania na /terminy/: $shdr"; fail=1; fi
+
 exit $fail
