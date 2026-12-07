@@ -779,9 +779,9 @@ a { color: inherit; }
 .psz-logo .wp-block-site-title { margin: 0; font: inherit; line-height: inherit; text-transform: lowercase; word-spacing: 100vw; }
 .psz-logo .wp-block-site-title a { color: #fff; text-decoration: none; font: inherit; }
 .psz-logo .wp-block-site-logo { margin: 0; line-height: 0; }
-.psz-logo .wp-block-site-logo img { display: block; width: auto; height: 80px; max-width: 122px; object-fit: contain; }
-@media (max-width: 720px) { .psz-logo .wp-block-site-logo img { height: 64px; max-width: 104px; } }
-.psz-logo:has(.wp-block-site-logo img) { padding: 0; background: transparent; }
+.psz-logo .wp-block-site-logo img { display: block; width: 100%; height: auto; max-height: 80px; object-fit: contain; }
+@media (max-width: 720px) { .psz-logo .wp-block-site-logo img { max-height: 64px; } }
+.psz-logo:has(.wp-block-site-logo img) { padding: 0; background: transparent; width: auto; height: auto; min-height: 64px; align-items: center; }
 .psz-logo:has(.wp-block-site-logo img) .wp-block-site-title { display: none; }
 /* Sklep i karta produktu: ta sama szerokość treści co pozostałe strony. */
 .psz-shop-main > .wp-block-woocommerce-legacy-template { max-width: 1168px; margin-left: auto; margin-right: auto; }
