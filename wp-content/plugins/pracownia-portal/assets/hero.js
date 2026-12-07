@@ -1,6 +1,6 @@
 (function () {
 	'use strict';
-	var INTERVAL = 7000;
+	var INTERVAL = 4500;
 
 	function init(root) {
 		var slides = Array.prototype.slice.call(root.querySelectorAll('.psz-hero-slide'));
