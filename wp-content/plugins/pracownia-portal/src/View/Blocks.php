@@ -20,6 +20,7 @@ final class Blocks {
 			return $vars;
 		} );
 		add_action( 'template_redirect', array( self::class, 'no_cache_on_event' ) );
+		MegaMenu::register();
 		add_action( 'template_redirect', array( self::class, 'redirect_shop_to_events' ), 1 );
 	}
 
@@ -174,6 +175,14 @@ final class Blocks {
 					}
 					return HeroViews::slider( $items );
 				},
+			)
+		);
+
+		register_block_type(
+			'pracownia/megamenu',
+			array(
+				'api_version'     => 3,
+				'render_callback' => static fn(): string => MegaMenu::render(),
 			)
 		);
 
