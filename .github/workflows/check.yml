@@ -91,19 +91,31 @@ jobs:
           wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo-psychoanaliza-pozostale.php" --path="$WP_DIR" | tee /tmp/seed-psy2.log
           grep -q "Dane pozostałych szkoleń psychoanalitycznych utworzone" /tmp/seed-psy2.log
           wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo-sekcje.php" --path="$WP_DIR" | tee /tmp/seed-sekcje.log
-          # Regresja: zapisany nagłówek ze starym logo HTML jest usuwany, a z blokiem site-logo zostaje.
-          cat > /tmp/header-stary.php <<'PHP'
+          # Regresja: zapisany nagłówek z logo, ale bez menu rozwijanego, jest usuwany; z blokiem pracownia/megamenu zostaje.
+          cat > /tmp/header-nowy.php <<'PHP'
           <?php
-          $id = wp_insert_post( array( 'post_type' => 'wp_template_part', 'post_name' => 'header', 'post_title' => 'Header', 'post_status' => 'publish', 'post_content' => '<!-- wp:html --><a class="psz-logo" href="/"><span>x</span></a><!-- /wp:html -->' ) );
-          echo "STARY_ID={$id}\n";
+          $tresc = array(
+          	'stary' => '<!-- wp:html --><a class="psz-logo" href="/"><span>x</span></a><!-- /wp:html -->',
+          	'bez'   => '<!-- wp:group {"className":"psz-logo"} --><div class="wp-block-group psz-logo"><!-- wp:site-logo /--></div><!-- /wp:group -->',
+          	'z'     => '<!-- wp:group {"className":"psz-logo"} --><div class="wp-block-group psz-logo"><!-- wp:site-logo /--></div><!-- /wp:group --><!-- wp:pracownia/megamenu /-->',
+          );
+          $id = wp_insert_post( array( 'post_type' => 'wp_template_part', 'post_name' => 'header', 'post_title' => 'Header', 'post_status' => 'publish', 'post_content' => $tresc[ $args[0] ] ) );
+          echo "NAGLOWEK_ID={$id}\n";
           PHP
-          sed -i 's/^          //' /tmp/header-stary.php
-          test -n "$(grep -c . /tmp/header-stary.php)"
-          id="$(wp eval-file /tmp/header-stary.php --path="$WP_DIR" | sed -n 's/^STARY_ID=//p')"
-          wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo-sekcje.php" --path="$WP_DIR" | tee /tmp/seed-sekcje2.log
-          grep -q "Usunięto zapisaną kopię nagłówka" /tmp/seed-sekcje2.log
-          test -n "$id"
-          test -z "$(wp post list --post_type=wp_template_part --post__in="$id" --format=ids --path="$WP_DIR")"
+          sed -i 's/^          //' /tmp/header-nowy.php
+          for wariant in stary bez z; do
+            id="$(wp eval-file /tmp/header-nowy.php "$wariant" --path="$WP_DIR" | sed -n 's/^NAGLOWEK_ID=//p')"
+            test -n "$id"
+            wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo-sekcje.php" --path="$WP_DIR" | tee /tmp/seed-sekcje2.log
+            left="$(wp post list --post_type=wp_template_part --post__in="$id" --post_status=any --format=ids --path="$WP_DIR")"
+            if [ "$wariant" = z ]; then
+              test -n "$left"
+              wp post delete "$id" --force --path="$WP_DIR"
+            else
+              grep -q "Usunięto zapisaną kopię nagłówka" /tmp/seed-sekcje2.log
+              test -z "$left"
+            fi
+          done
           wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo-faq.php" --path="$WP_DIR" | tee /tmp/seed-faq.log
           grep -q "Strona FAQ gotowa" /tmp/seed-faq.log
           wp eval-file "$GITHUB_WORKSPACE/tools/seed-demo-kontakt.php" --path="$WP_DIR" | tee /tmp/seed-kontakt.log
