@@ -305,8 +305,8 @@ test( 'widoki: nagłówek i stopka motywu mają logo, nawigację, panel uczestni
 	$dir    = dirname( __DIR__, 4 ) . '/themes/pracownia-rozwoju/parts';
 	$header = (string) file_get_contents( $dir . '/header.html' );
 	$footer = (string) file_get_contents( $dir . '/footer.html' );
-	// Logo: tekst z <br> w jednym elemencie podrzędnym, bo display:flex rozbiłby gołe fragmenty tekstu.
-	assert_true( 1 === preg_match( '#<a class="psz-logo" href="/"><span>pracownia<br>rozwoju</span></a>#', $header ), 'logo w jednym elemencie' );
+	// Logo: grupa .psz-logo z blokami Logo witryny i Tytuł witryny (edytowalne, bez Custom HTML).
+	assert_true( false !== strpos( $header, 'psz-logo' ) && false !== strpos( $header, 'wp:site-logo' ) && false !== strpos( $header, 'wp:site-title' ), 'logo jako bloki witryny' );
 	foreach ( array( '/szkolenia/', '/prowadzacy/', '/terminy/', '/konto/' ) as $path ) {
 		assert_true( false !== strpos( $header, 'href="' . $path . '"' ) || false !== strpos( $header, '"url":"' . $path . '"' ), 'nagłówek: brak ' . $path );
 	}
