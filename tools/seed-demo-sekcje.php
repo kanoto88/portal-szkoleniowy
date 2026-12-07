@@ -54,6 +54,14 @@ foreach ( get_posts( array( 'post_type' => PostTypes::TRAINER, 'post_status' => 
 		++$intro;
 	}
 }
+// Zapisana w bazie kopia nagłówka ze starym logo (Custom HTML) przesłania plik motywu — usuń ją, by działał blok Logo witryny.
+$stare = get_posts( array( 'post_type' => 'wp_template_part', 'post_status' => 'any', 'name' => 'header', 'numberposts' => -1 ) );
+foreach ( $stare as $tp ) {
+	if ( false !== strpos( $tp->post_content, 'class="psz-logo" href="/"' ) && false === strpos( $tp->post_content, 'wp:site-logo' ) ) {
+		wp_delete_post( $tp->ID, true );
+		echo "Usunięto zapisaną kopię nagłówka ze starym logo.\n";
+	}
+}
 $blogname = trim( (string) get_option( 'blogname' ) );
 if ( '' === $blogname || 'PP' === $blogname ) {
 	update_option( 'blogname', 'Pracownia Rozwoju' );
