@@ -7,12 +7,12 @@ on:
   workflow_dispatch:
     inputs:
       tryb:
-        description: 'sprawdz = tylko odczyt (lista instalacji i adresów); kopiuj = pełna kopia prozwoju.pl na formaotwarta.org (nadpisuje bazę celu, najpierw robi kopię zapasową); przekierowanie = 301 z prozwoju.pl na formaotwarta.org'
+        description: 'sprawdz = tylko odczyt (lista instalacji i adresów); kopiuj = pełna kopia prozwoju.pl na formaotwarta.org (nadpisuje bazę celu, najpierw robi kopię zapasową)'
         type: choice
-        options: [sprawdz, kopiuj, przekierowanie]
+        options: [sprawdz, kopiuj]
         default: sprawdz
       potwierdzenie:
-        description: 'Dla trybów kopiuj i przekierowanie wpisz: TAK'
+        description: 'Dla trybu kopiuj wpisz: TAK'
         type: string
         default: ''
 
@@ -85,18 +85,4 @@ jobs:
           wp cache flush || true
           echo "--- Po kopii:"; wp option get siteurl; wp option get home; wp theme list --status=active --field=name; wp plugin list --status=active --field=name; wp post list --post_type=psz_event,psz_training,page --format=count
           echo "Kopie zapasowe w $B (cel sprzed nadpisania: $NOWA-przed-$TS.sql)"
-          REMOTE
-
-      - name: Przekierowanie 301 z prozwoju.pl
-        if: inputs.tryb == 'przekierowanie'
-        run: |
-          $SSH_CMD "SRC='$SRC' STARA='$STARA' NOWA='$NOWA' bash -s" <<'REMOTE'
-          set -euo pipefail
-          H="$SRC/.htaccess"
-          if grep -q "BEGIN przeniesienie-domeny" "$H" 2>/dev/null; then echo "Przekierowanie już jest"; exit 0; fi
-          cp -p "$H" "$H.przed-przekierowaniem" 2>/dev/null || true
-          ESC=$(printf '%s' "$STARA" | sed 's/\./\\./g')
-          { printf '# BEGIN przeniesienie-domeny\nRewriteEngine On\nRewriteCond %%{HTTP_HOST} ^(www\\.)?%s$ [NC]\nRewriteRule ^(.*)$ https://%s/$1 [R=301,L]\n# END przeniesienie-domeny\n' "$ESC" "$NOWA"; cat "$H" 2>/dev/null; } > "$H.nowy"
-          mv "$H.nowy" "$H"
-          head -8 "$H"
           REMOTE
