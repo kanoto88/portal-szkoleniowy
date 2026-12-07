@@ -721,3 +721,17 @@ a { color: inherit; }
 	main.psz-pad > h1, main.psz-pad .wp-block-post-title { font-size: 34px; line-height: 1.1; }
 	.psz-site-footer { margin-top: 40px; }
 }
+
+@media (max-width: 720px) {
+	.psz-nav .is-menu-open .wp-block-navigation__container { padding: 0 4px; }
+	.psz-nav .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__responsive-container-content { padding-left: 4px; padding-right: 4px; }
+	/* Filtry terminów: dwie kolumny, przycisk i przełącznik na całą szerokość. */
+	.psz-events-browser { gap: 0; }
+	.psz-events-browser > .psz-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; flex: 0 0 100%; margin: 12px 0 0; align-items: end; }
+	.psz-events-browser .psz-filters label { display: flex; flex-direction: column; align-items: stretch; gap: 4px; font-size: 13px; }
+	.psz-events-browser .psz-filters select { width: 100%; }
+	.psz-events-browser .psz-filters .psz-btn { grid-column: 1 / -1; width: 100%; }
+	.psz-events-browser > .psz-view-tabs { order: 0; flex: 0 0 100%; margin: 0 0 4px; }
+	.psz-events-browser > .psz-view-tabs a { flex: 1; justify-content: center; text-align: center; }
+	.psz-terms__link { padding: 16px 4px; }
+}
