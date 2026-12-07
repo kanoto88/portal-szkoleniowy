@@ -20,6 +20,21 @@ final class Blocks {
 			return $vars;
 		} );
 		add_action( 'template_redirect', array( self::class, 'no_cache_on_event' ) );
+		add_action( 'template_redirect', array( self::class, 'redirect_shop_to_events' ), 1 );
+	}
+
+	/** Strona Sklep (i archiwa produktów) nie jest używana: katalogiem są terminy. */
+	public static function redirect_shop_to_events(): void {
+		if ( ! function_exists( 'is_shop' ) || is_admin() ) {
+			return;
+		}
+		if ( is_shop() || is_product_taxonomy() ) {
+			$url = get_post_type_archive_link( PostTypes::EVENT );
+			if ( $url ) {
+				wp_safe_redirect( $url, 301 );
+				exit;
+			}
+		}
 	}
 
 	public static function register_blocks(): void {
