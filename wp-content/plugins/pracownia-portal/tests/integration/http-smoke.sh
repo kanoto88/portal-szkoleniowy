@@ -20,7 +20,7 @@ check() { # opis, url, oczekiwany kod, [wzorzec ...]
 EVENT_URL="$(cat /tmp/psz-event-url.txt)"
 DRAFT_URL="$(cat /tmp/psz-draft-url.txt)"
 
-check "strona główna" "$BASE/" 200 "Najbliższe terminy" "psz-event-card" "psz-mega" "psz-mega__col"
+check "strona główna" "$BASE/" 200 "Najbliższe terminy" "psz-event-card" "psz-mega" "psz-mega__col" "szkolenia/?temat="
 check "lista terminów" "$BASE/terminy/" 200 "psz-event-card" "psz-terms__month" "Praca z traumą"
 check "strona terminu" "$EVENT_URL" 200 "psz-plaque" "Kup miejsce" "Zostało 12 z 12 miejsc" "add-to-cart="
 # Szkic nie może być wyświetlony (WordPress może zgadywać podobny adres i przekierować — to nie wyciek).

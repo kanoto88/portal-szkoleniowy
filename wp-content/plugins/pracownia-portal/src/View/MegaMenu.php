@@ -38,8 +38,8 @@ final class MegaMenu {
 	private static function build(): string {
 		$catalog = home_url( '/szkolenia/' );
 
-		$cols  = self::termColumn( 'Tematy', 'psz_topic', $catalog, 6 );
-		$cols .= self::termColumn( 'Formaty', 'psz_format', $catalog, 6 );
+		$cols  = self::termColumn( 'Tematy', 'temat', $catalog, 6 );
+		$cols .= self::termColumn( 'Formaty', 'format', $catalog, 6 );
 		$cols .= self::eventsColumn();
 		$cols .= self::featured();
 		if ( '' === $cols ) {
@@ -49,7 +49,9 @@ final class MegaMenu {
 			. '<p class="psz-mega__all"><a href="' . esc_url( $catalog ) . '">Wszystkie szkolenia →</a></p></div>';
 	}
 
-	private static function termColumn( string $title, string $taxonomy, string $catalog, int $limit ): string {
+	/** @param string $param parametr filtra katalogu (klucz TrainingQuery::TAXONOMIES) */
+	private static function termColumn( string $title, string $param, string $catalog, int $limit ): string {
+		$taxonomy = TrainingQuery::TAXONOMIES[ $param ] ?? '';
 		if ( '' === $taxonomy ) {
 			return '';
 		}
@@ -59,7 +61,7 @@ final class MegaMenu {
 		}
 		$li = '';
 		foreach ( $terms as $t ) {
-			$li .= '<li><a href="' . esc_url( add_query_arg( $taxonomy, (string) $t->slug, $catalog ) ) . '">' . esc_html( (string) $t->name ) . '</a></li>';
+			$li .= '<li><a href="' . esc_url( add_query_arg( $param, (string) $t->slug, $catalog ) ) . '">' . esc_html( (string) $t->name ) . '</a></li>';
 		}
 		return '<div class="psz-mega__col"><p class="psz-mega__h">' . esc_html( $title ) . '</p><ul>' . $li . '</ul></div>';
 	}
