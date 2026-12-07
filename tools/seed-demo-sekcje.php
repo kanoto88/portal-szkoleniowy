@@ -58,9 +58,10 @@ foreach ( get_posts( array( 'post_type' => PostTypes::TRAINER, 'post_status' => 
 $stare = get_posts( array( 'post_type' => 'wp_template_part', 'post_status' => 'any', 'name' => 'header', 'numberposts' => -1 ) );
 foreach ( $stare as $tp ) {
 	echo 'Zapisany nagłówek #' . $tp->ID . ' (' . $tp->post_status . '), logo-html: ' . ( false !== strpos( $tp->post_content, 'psz-logo' ) ? 'tak' : 'nie' ) . ', site-logo: ' . ( false !== strpos( $tp->post_content, 'wp:site-logo' ) ? 'tak' : 'nie' ) . ".\n";
-	if ( false !== strpos( $tp->post_content, 'psz-logo' ) && false === strpos( $tp->post_content, 'wp:site-logo' ) ) {
+	// Zapisana kopia bez bloku menu rozwijanego przesłania plik motywu, więc nowy nagłówek by się nie pojawił.
+	if ( false !== strpos( $tp->post_content, 'psz-logo' ) && false === strpos( $tp->post_content, 'pracownia/megamenu' ) ) {
 		wp_delete_post( $tp->ID, true );
-		echo "Usunięto zapisaną kopię nagłówka ze starym logo.\n";
+		echo "Usunięto zapisaną kopię nagłówka (zastąpi ją nagłówek z motywu).\n";
 	}
 }
 $blogname = trim( (string) get_option( 'blogname' ) );
