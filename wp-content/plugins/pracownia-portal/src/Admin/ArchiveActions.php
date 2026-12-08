@@ -13,7 +13,8 @@ use Pracownia\Portal\Content\PostTypes;
 
 final class ArchiveActions {
 
-	private const TYPES = array( PostTypes::TRAINING, PostTypes::EVENT, PostTypes::TRAINER, PostTypes::LOCATION );
+	/** Bez terminów: archiwalny termin ma pozostać publicznie dostępny informacyjnie (spec. §17), więc jego archiwizacja jest osobnym tematem. */
+	private const TYPES = array( PostTypes::TRAINING, PostTypes::TRAINER, PostTypes::LOCATION );
 
 	public static function register(): void {
 		foreach ( self::TYPES as $type ) {
