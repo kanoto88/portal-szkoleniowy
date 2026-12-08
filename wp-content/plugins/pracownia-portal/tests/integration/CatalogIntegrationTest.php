@@ -362,3 +362,27 @@ test( 'panel: wpis z powiązaniami nie ma „Kosz”, da się go zarchiwizować,
 	}
 	assert_true( ! in_array( $id, TrainingQuery::search( '', 'self_paced', 1, 50 )['ids'], true ), 'zarchiwizowany kurs nie jest na liście publicznej' );
 } );
+
+test( 'panel: archiwizacja zbiorcza kilku kursów naraz i odnośniki widoków z typem wpisu', static function (): void {
+	$ids = array();
+	for ( $i = 1; $i <= 3; $i++ ) {
+		$ids[] = it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'self_paced', 'course_product_id' => 999990 + $i ), 'Kurs zbiorczy ' . $i );
+	}
+	wp_set_current_user( 1 );
+	try {
+		$url = \Pracownia\Portal\Admin\ArchiveActions::handle_bulk( 'edit.php?post_type=psz_training&psz_model=self_paced', 'psz_archive', $ids );
+		assert_true( false !== strpos( $url, 'psz_archived=3' ), 'zarchiwizowano 3: ' . $url );
+	} finally {
+		wp_set_current_user( 0 );
+	}
+	foreach ( $ids as $id ) {
+		assert_same( 'psz_archived', get_post_status( $id ), 'kurs ' . $id . ' w archiwum' );
+	}
+	$_GET['psz_model'] = 'self_paced';
+	$views             = \Pracownia\Portal\Admin\CoursesMenu::views( array( 'psz_archived' => "<a href='edit.php?post_status=psz_archived'>Zarchiwizowane <span class=\"count\">(3)</span></a>", 'all' => "<a href='edit.php'>Wszystkie</a>" ) );
+	unset( $_GET['psz_model'] );
+	foreach ( $views as $html ) {
+		assert_true( false !== strpos( $html, 'post_type=psz_training' ) && false !== strpos( $html, 'psz_model=self_paced' ) && false === strpos( $html, 'count' ), 'odnośnik widoku: ' . $html );
+	}
+	assert_true( false !== strpos( $views['psz_archived'], 'post_status=psz_archived' ), 'status zachowany' );
+} );
