@@ -116,19 +116,19 @@ final class Metaboxes {
 		if ( '' === $model && CoursesMenu::VALUE === ( isset( $_GET[ CoursesMenu::PARAM ] ) && is_scalar( $_GET[ CoursesMenu::PARAM ] ) ? (string) $_GET[ CoursesMenu::PARAM ] : '' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			$model = CoursesMenu::VALUE; // nowy wpis z zakładki Kursy zaczyna jako kurs samodzielny
 		}
-		echo '<h4>Model realizacji</h4><table class="form-table"><tbody>';
+		echo '<div id="psz-training-fields" data-psz-current="' . esc_attr( $model ) . '"><h4>Model realizacji</h4><table class="form-table"><tbody>';
 		self::row( 'Model realizacji', self::select( 'delivery_model', array( '' => '—', 'scheduled' => 'Terminowe', 'self_paced' => 'Kurs samodzielny' ), $model ) );
-		self::row( 'Rodzaj harmonogramu (terminowe)', self::select( 'schedule_kind', array( '' => '—', 'single_session' => 'Jedna sesja', 'short_program' => 'Program krótki (2 dni)', 'long_program' => 'Program długi (raty możliwe)' ), (string) $f['schedule_kind'] ) );
-		self::row( 'Cena kursu (kurs samodzielny)', self::input( 'course_price', self::productPrice( (int) $f['course_product_id'] ), 'text' ) . ( $f['course_product_id'] ? ' <em>produkt #' . (int) $f['course_product_id'] . '</em>' : '' ) );
-		self::row( 'Etykieta dokumentowa kursu', self::input( 'course_invoice_label', (string) $f['course_invoice_label'], 'text' ) );
-		echo '</tbody></table><h4>Dostęp do kursu</h4><table class="form-table"><tbody>';
-		self::row( 'Czas dostępu', self::select( 'access_duration_mode', array( '' => '—', 'fixed' => 'Określony', 'indefinite' => 'Bezterminowo' ), (string) $f['access_duration_mode'] ) );
-		self::row( 'Wartość i jednostka', self::input( 'access_duration_value', (string) $f['access_duration_value'], 'number' ) . ' ' . self::select( 'access_duration_unit', array( '' => '—', 'day' => 'dni', 'month' => 'miesiące', 'year' => 'lata' ), (string) $f['access_duration_unit'] ) );
-		echo '</tbody></table><h4>Ukończenie</h4><table class="form-table"><tbody>';
-		self::row( 'Reguła ukończenia', self::select( 'completion_rule', array( '' => '—', 'all_required' => 'Wszystkie wymagane', 'percentage' => 'Procent obecności' ), (string) $f['completion_rule'] ) );
-		self::row( 'Próg (%)', self::input( 'completion_threshold', (string) $f['completion_threshold'], 'number' ) );
-		self::row( 'Minimalna liczba sesji', self::input( 'min_attended_sessions', (string) $f['min_attended_sessions'], 'number' ) );
-		self::row( 'Usprawiedliwione', self::select( 'excused_policy', array( 'count_as_absent' => 'Liczy się jako nieobecność', 'count_as_present' => 'Liczy się jako obecność', 'exclude' => 'Wyłącz z liczenia (tylko procent)' ), (string) ( $f['excused_policy'] ?? 'count_as_absent' ) ) );
+		self::row( 'Rodzaj harmonogramu (terminowe)', self::select( 'schedule_kind', array( '' => '—', 'single_session' => 'Jedna sesja', 'short_program' => 'Program krótki (2 dni)', 'long_program' => 'Program długi (raty możliwe)' ), (string) $f['schedule_kind'] ), 'scheduled', 'scheduled' );
+		self::row( 'Cena kursu (kurs samodzielny)', self::input( 'course_price', self::productPrice( (int) $f['course_product_id'] ), 'text' ) . ( $f['course_product_id'] ? ' <em>produkt #' . (int) $f['course_product_id'] . '</em>' : '' ), 'self_paced' );
+		self::row( 'Etykieta dokumentowa kursu', self::input( 'course_invoice_label', (string) $f['course_invoice_label'], 'text' ), 'self_paced' );
+		echo '</tbody></table><div data-psz-model="self_paced"><h4>Dostęp do kursu</h4><table class="form-table"><tbody>';
+		self::row( 'Czas dostępu', self::select( 'access_duration_mode', array( '' => '—', 'fixed' => 'Określony', 'indefinite' => 'Bezterminowo' ), (string) $f['access_duration_mode'] ), 'self_paced' );
+		self::row( 'Wartość i jednostka', self::input( 'access_duration_value', (string) $f['access_duration_value'], 'number' ) . ' ' . self::select( 'access_duration_unit', array( '' => '—', 'day' => 'dni', 'month' => 'miesiące', 'year' => 'lata' ), (string) $f['access_duration_unit'] ), 'self_paced' );
+		echo '</tbody></table></div><h4>Ukończenie</h4><table class="form-table"><tbody>';
+		self::row( 'Reguła ukończenia', self::select( 'completion_rule', array( '' => '—', 'all_required' => 'Wszystkie wymagane', 'percentage' => 'Procent obecności' ), (string) $f['completion_rule'] ), 'scheduled' );
+		self::row( 'Próg (%)', self::input( 'completion_threshold', (string) $f['completion_threshold'], 'number' ), 'scheduled' );
+		self::row( 'Minimalna liczba sesji', self::input( 'min_attended_sessions', (string) $f['min_attended_sessions'], 'number' ), 'scheduled' );
+		self::row( 'Usprawiedliwione', self::select( 'excused_policy', array( 'count_as_absent' => 'Liczy się jako nieobecność', 'count_as_present' => 'Liczy się jako obecność', 'exclude' => 'Wyłącz z liczenia (tylko procent)' ), (string) ( $f['excused_policy'] ?? 'count_as_absent' ) ), 'scheduled' );
 		self::row( 'Tytuł dokumentu ukończenia', self::input( 'certificate_label', (string) $f['certificate_label'], 'text' ) );
 		echo '</tbody></table><h4>Treść</h4><table class="form-table"><tbody>';
 		$long = array(
@@ -144,11 +144,21 @@ final class Metaboxes {
 			'faq'          => array( 'Najczęstsze pytania', 'Pytanie w pierwszym wierszu, odpowiedź w kolejnych; pytania oddziel pustym wierszem.' ),
 		);
 		foreach ( $long as $k => $meta ) {
-			self::row( $meta[0], '<textarea class="large-text" rows="4" name="psz[' . esc_attr( $k ) . ']">' . esc_textarea( (string) $f[ $k ] ) . '</textarea><p class="description">' . esc_html( $meta[1] ) . '</p>' );
+			self::row( $meta[0], '<textarea class="large-text" rows="4" name="psz[' . esc_attr( $k ) . ']">' . esc_textarea( (string) $f[ $k ] ) . '</textarea><p class="description">' . esc_html( $meta[1] ) . '</p>', 'check_before' === $k ? 'scheduled' : '' );
 		}
 		self::row( 'Notka pod przyciskiem zakupu', self::input( 'buy_note', (string) $f['buy_note'], 'text' ) . '<p class="description">Krótka informacja pod przyciskiem „Kup miejsce”, np. o linku do spotkania.</p>' );
 		echo '</tbody></table>';
 		self::render_trainers( TrainerRelations::forTraining( $post->ID ), 'Domyślni prowadzący' );
+		echo '</div>';
+		self::model_script();
+	}
+
+	/** Pola zależne od modelu realizacji (data-psz-model) są pokazywane od razu po zmianie wyboru; przy pustym modelu widać wszystkie. */
+	private static function model_script(): void {
+		echo '<script>(function(){var box=document.getElementById("psz-training-fields");if(!box){return;}'
+			. 'var sel=box.querySelector("select[name=\'psz[delivery_model]\']");'
+			. 'function apply(){var m=sel?sel.value:"";box.querySelectorAll("[data-psz-model]").forEach(function(e){e.hidden=(""!==m&&e.getAttribute("data-psz-model")!==m);});}'
+			. 'if(sel){sel.addEventListener("change",apply);}apply();})();</script>';
 	}
 
 	public static function render_event( \WP_Post $post ): void {
@@ -269,8 +279,9 @@ final class Metaboxes {
 		return isset( $s['id'] ) ? '<input type="hidden" name="psz[' . esc_attr( $n ) . 'id]" value="' . (int) $s['id'] . '">' : '';
 	}
 
-	private static function row( string $label, string $control ): void {
-		echo '<tr><th scope="row">' . esc_html( $label ) . '</th><td>' . $control . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- kontrolki budują input()/select()
+	/** @param string $only Model realizacji, którego dotyczy wiersz ('' = wszystkie). */
+	private static function row( string $label, string $control, string $only = '' ): void {
+		echo '<tr' . ( '' !== $only ? ' data-psz-model="' . esc_attr( $only ) . '"' : '' ) . '><th scope="row">' . esc_html( $label ) . '</th><td>' . $control . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- kontrolki budują input()/select()
 	}
 
 	private static function input( string $field, string $value, string $type, string $extra = '' ): string {
