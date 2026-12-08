@@ -25,6 +25,20 @@ final class CoursesMenu {
 		add_filter( 'submenu_file', array( self::class, 'submenu_file' ) );
 		add_filter( 'views_edit-' . PostTypes::TRAINING, array( self::class, 'views' ) );
 		add_action( 'admin_footer', array( self::class, 'headings' ) );
+		add_action( 'admin_head', array( self::class, 'force_highlight' ) );
+	}
+
+	/**
+	 * edit.php i post.php ustawiają $parent_file po filtrze, więc samo parent_file bywa nadpisane.
+	 * Menu rysowane jest po admin_head, więc tu ustawiamy zmienne globalne ostatecznie.
+	 */
+	public static function force_highlight(): void {
+		global $pagenow, $parent_file, $submenu_file;
+		if ( ! in_array( $pagenow, array( 'edit.php', 'post-new.php', 'post.php' ), true ) || PostTypes::TRAINING !== self::request_type() || ! self::is_courses_request() ) {
+			return;
+		}
+		$parent_file  = self::SLUG; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		$submenu_file = 'post-new.php' === $pagenow ? self::new_url() : self::SLUG; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 	}
 
 	public static function list_url(): string {
