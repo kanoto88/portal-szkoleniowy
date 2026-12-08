@@ -482,4 +482,5 @@ test( 'panel: metabox szkolenia oznacza pola modelami realizacji i ma przełącz
 	assert_true( 1 === preg_match( '#<tr data-psz-model="scheduled"><th scope="row">Minimalna liczba sesji#', $html ), 'minimalna liczba sesji tylko dla terminowych' );
 	assert_true( 1 === preg_match( '#<tr><th scope="row">O szkoleniu#', $html ), 'treść wspólna bez ograniczenia' );
 	assert_true( false !== strpos( $html, 'data-psz-model="self_paced"><h4>Dostęp do kursu' ), 'dostęp do kursu tylko dla kursów' );
+	assert_true( false !== strpos( $html, 'c.disabled=off' ), 'ukryte pola są wyłączone, by nie trafiały do formularza' );
 } );

@@ -153,11 +153,11 @@ final class Metaboxes {
 		self::model_script();
 	}
 
-	/** Pola zależne od modelu realizacji (data-psz-model) są pokazywane od razu po zmianie wyboru; przy pustym modelu widać wszystkie. */
+	/** Pola zależne od modelu realizacji (data-psz-model) są pokazywane od razu po zmianie wyboru; przy pustym modelu widać wszystkie. Ukryte pola są wyłączone, więc nie trafiają do formularza (np. harmonogram po zmianie na kurs samodzielny zostaje wyczyszczony). */
 	private static function model_script(): void {
 		echo '<script>(function(){var box=document.getElementById("psz-training-fields");if(!box){return;}'
 			. 'var sel=box.querySelector("select[name=\'psz[delivery_model]\']");'
-			. 'function apply(){var m=sel?sel.value:"";box.querySelectorAll("[data-psz-model]").forEach(function(e){e.hidden=(""!==m&&e.getAttribute("data-psz-model")!==m);});}'
+			. 'function apply(){var m=sel?sel.value:"";box.querySelectorAll("[data-psz-model]").forEach(function(e){var off=(""!==m&&e.getAttribute("data-psz-model")!==m);e.hidden=off;e.querySelectorAll("input,select,textarea").forEach(function(c){c.disabled=off;});});}'
 			. 'if(sel){sel.addEventListener("change",apply);}apply();})();</script>';
 	}
 
