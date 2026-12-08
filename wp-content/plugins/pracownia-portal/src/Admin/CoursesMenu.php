@@ -26,6 +26,21 @@ final class CoursesMenu {
 		add_filter( 'views_edit-' . PostTypes::TRAINING, array( self::class, 'views' ) );
 		add_action( 'admin_footer', array( self::class, 'headings' ) );
 		add_action( 'admin_head', array( self::class, 'force_highlight' ) );
+		add_action( 'admin_footer', array( self::class, 'highlight_script' ) );
+	}
+
+	/**
+	 * Ostateczne zabezpieczenie: gdy rdzeń mimo filtrów podświetli „Szkolenia”, przenosimy klasy „bieżący” na „Kursy”.
+	 */
+	public static function highlight_script(): void {
+		global $pagenow;
+		if ( ! in_array( $pagenow, array( 'edit.php', 'post-new.php', 'post.php' ), true ) || PostTypes::TRAINING !== self::request_type() || ! self::is_courses_request() ) {
+			return;
+		}
+		echo '<script>(function(){var d=document,k=d.getElementById("toplevel_page_' . esc_js( self::SLUG ) . '"),s=d.getElementById("menu-posts-' . esc_js( PostTypes::TRAINING ) . '");if(!k||!s){return;}'
+			. 'var cur=["wp-has-current-submenu","wp-menu-open"];'
+			. 'function sw(li,on){var els=[li,li.querySelector(":scope>a")];els.forEach(function(e){if(!e){return;}cur.forEach(function(c){e.classList.toggle(c,on);});e.classList.toggle("wp-not-current-submenu",!on);});}'
+			. 'sw(s,false);sw(k,true);})();</script>';
 	}
 
 	/**
