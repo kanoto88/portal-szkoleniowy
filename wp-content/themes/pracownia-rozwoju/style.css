@@ -825,3 +825,10 @@ header.wp-block-template-part { position: relative; }
 	.psz-event-card__photo { width: 96px; height: 80px; }
 	.psz-event-card__link:has(.psz-event-card__photo) { grid-template-columns: 96px 1fr; }
 }
+
+/* Strona główna bez kursów: kolumna „Kursy online” znika, terminy układają się w dwóch kolumnach. */
+.psz-home-col:has(.psz-home-no-courses) { display: none; }
+.psz-home-cols:has(.psz-home-no-courses) { grid-template-columns: 1fr; }
+.psz-home-cols:has(.psz-home-no-courses) .psz-event-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; }
+.psz-home-cols:has(.psz-home-no-courses) .psz-event-card:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+@media (max-width: 720px) { .psz-home-cols:has(.psz-home-no-courses) .psz-event-list { grid-template-columns: 1fr; } .psz-home-cols:has(.psz-home-no-courses) .psz-event-card:nth-last-child(2):nth-child(odd) { border-bottom: 1px solid var(--psz-line); } }
