@@ -11,14 +11,14 @@ namespace Pracownia\Portal\View;
 final class HeroViews {
 
 	/** @param list<array<string,mixed>> $trainings dane z TrainingData::load */
-	public static function slider( array $trainings ): string {
+	public static function slider( array $trainings, bool $prices = true ): string {
 		if ( array() === $trainings ) {
 			return '';
 		}
 		$h  = '<section class="psz-hero-slider" aria-roledescription="karuzela" aria-label="Wybrane szkolenia i kursy" data-psz-hero>';
 		$h .= '<div class="psz-hero-slider__slides">';
 		foreach ( array_values( $trainings ) as $i => $t ) {
-			$h .= self::slide( $t, $i, count( $trainings ) );
+			$h .= self::slide( $t, $i, count( $trainings ), $prices );
 		}
 		$h .= '</div><div class="psz-hero-slider__bar">';
 		$h .= '<ol class="psz-hero-slider__items">';
@@ -32,7 +32,7 @@ final class HeroViews {
 	}
 
 	/** @param array<string,mixed> $t */
-	private static function slide( array $t, int $i, int $count ): string {
+	private static function slide( array $t, int $i, int $count, bool $prices = true ): string {
 		$next  = is_array( $t['next_event'] ?? null ) ? $t['next_event'] : null;
 		$url   = null !== $next ? (string) $next['url'] : (string) $t['url'];
 		$label = null !== $next ? 'Zobacz termin' : ( $t['is_course'] ? 'Zobacz kurs' : 'Zobacz szkolenie' );
@@ -48,7 +48,7 @@ final class HeroViews {
 			$h .= '<p class="psz-hero-slide__summary">' . esc_html( wp_trim_words( (string) $t['summary'], 32, '…' ) ) . '</p>';
 		}
 		$h .= self::facts( $t, $next );
-		$price = null !== $next ? (string) ( $next['price_html'] ?? '' ) : (string) $t['price_html'];
+		$price = ! $prices ? '' : ( null !== $next ? (string) ( $next['price_html'] ?? '' ) : (string) $t['price_html'] );
 		$h    .= '<div class="psz-hero-slide__buy"><a class="psz-btn ' . ( $t['is_course'] ? 'psz-btn--black' : 'psz-btn--red' ) . ' psz-hero-slide__cta" href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>'
 			. ( '' !== $price ? '<span class="psz-hero-slide__price">' . wp_kses_post( $price ) . '</span>' : '' ) . '</div></div></article>';
 		return $h;

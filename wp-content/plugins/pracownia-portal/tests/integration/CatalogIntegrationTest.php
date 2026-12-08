@@ -2,7 +2,10 @@
 use Pracownia\Portal\Admin\TrainingForm;
 use Pracownia\Portal\Content\PostTypes;
 use Pracownia\Portal\Content\TrainerRelations;
+use Pracownia\Portal\View\EventData;
 use Pracownia\Portal\View\EventQuery;
+use Pracownia\Portal\View\EventViews;
+use Pracownia\Portal\View\HeroViews;
 use Pracownia\Portal\View\TrainerData;
 use Pracownia\Portal\View\TrainingData;
 use Pracownia\Portal\View\TrainingQuery;
@@ -242,4 +245,50 @@ test( 'katalog wg makiety C: bez filtrów pełna strona, z filtrem tylko wyniki'
 	$found = do_blocks( '<!-- wp:pracownia/training-list {"paged":true} /-->' );
 	unset( $_GET['szukaj'] );
 	assert_true( false !== strpos( $found, 'Szkolenie katalogowe makieta' ) && false === strpos( $found, 'Nie wiesz, co wybrać?' ) && false === strpos( $found, 'Najbliższe terminy' ), 'wyszukiwanie pokazuje same wyniki' );
+} );
+
+test( 'strona główna: bloki z showPrice=false nie pokazują cen, domyślnie ceny są', static function (): void {
+	list( $event ) = vw_event( array( 'price' => '100' ) );
+	$with    = EventViews::cards( array( EventData::load( $event ) ) );
+	$without = EventViews::cards( array( EventData::load( $event ) ), false );
+	assert_true( false !== strpos( strip_tags( $with ), 'zł' ), 'domyślnie karta terminu ma cenę' );
+	assert_true( false === strpos( strip_tags( $without ), 'zł' ), 'bez ceny: ' . strip_tags( $without ) );
+	$block = do_blocks( '<!-- wp:pracownia/event-list {"limit":50,"showPrice":false} /-->' );
+	assert_true( false === strpos( strip_tags( $block ), 'zł' ), 'blok listy terminów bez cen' );
+	$hero = HeroViews::slider( array( TrainingData::load( ct_training( 'Hero bez ceny' ) ) ), false );
+	assert_true( false === strpos( $hero, 'psz-hero-slide__price' ), 'hero bez ceny' );
+} );
+
+test( 'panel: kursy mają osobną listę, a lista szkoleń ich nie pokazuje', static function (): void {
+	$course = it_post( PostTypes::TRAINING, 'publish', array( 'delivery_model' => 'self_paced' ), 'Kurs z zakładki Kursy' );
+	$live   = it_post( PostTypes::TRAINING, 'publish', array( 'delivery_model' => 'scheduled' ), 'Szkolenie z zakładki Szkolenia' );
+	$none   = it_post( PostTypes::TRAINING, 'publish', array(), 'Wpis bez modelu' );
+	set_current_screen( 'edit-' . PostTypes::TRAINING );
+	$GLOBALS['pagenow'] = 'edit.php';
+	$run = static function ( bool $courses ) use ( $course, $live, $none ): array {
+		if ( $courses ) {
+			$_GET[ \Pracownia\Portal\Admin\CoursesMenu::PARAM ] = 'self_paced';
+		} else {
+			unset( $_GET[ \Pracownia\Portal\Admin\CoursesMenu::PARAM ] );
+		}
+		$q = new WP_Query();
+		$GLOBALS['wp_the_query'] = $q;
+		$q->set( 'post_type', PostTypes::TRAINING );
+		\Pracownia\Portal\Admin\CoursesMenu::filter_list( $q );
+		$ids = $q->query( array_merge( $q->query_vars, array( 'post_status' => 'publish', 'fields' => 'ids', 'posts_per_page' => 100 ) ) );
+		return array_map( 'intval', $ids );
+	};
+	$courseList = $run( true );
+	$liveList   = $run( false );
+	unset( $_GET[ \Pracownia\Portal\Admin\CoursesMenu::PARAM ] );
+	assert_true( in_array( $course, $courseList, true ) && ! in_array( $live, $courseList, true ) && ! in_array( $none, $courseList, true ), 'lista Kursy: tylko kursy' );
+	assert_true( ! in_array( $course, $liveList, true ) && in_array( $live, $liveList, true ) && in_array( $none, $liveList, true ), 'lista Szkolenia: bez kursów' );
+	$views = \Pracownia\Portal\Admin\CoursesMenu::views( array( 'all' => '<a href="edit.php?post_type=psz_training">Wszystkie <span class="count">(3)</span></a>' ) );
+	assert_true( false === strpos( $views['all'], 'count' ), 'liczniki ukryte' );
+	$_GET[ \Pracownia\Portal\Admin\CoursesMenu::PARAM ] = 'self_paced';
+	$views = \Pracownia\Portal\Admin\CoursesMenu::views( array( 'all' => '<a href="edit.php?post_type=psz_training&#038;post_status=publish">Opublikowane</a>' ) );
+	unset( $_GET[ \Pracownia\Portal\Admin\CoursesMenu::PARAM ] );
+	set_current_screen( 'front' );
+	unset( $GLOBALS['pagenow'] );
+	assert_true( false !== strpos( $views['all'], 'psz_model=self_paced' ), 'odnośniki widoków zachowują filtr kursów: ' . $views['all'] );
 } );

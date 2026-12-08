@@ -36,6 +36,7 @@ final class Plugin {
 		PurchaseGuard::register();
 		if ( is_admin() ) {
 			Metaboxes::register();
+			\Pracownia\Portal\Admin\CoursesMenu::register();
 			HeroBox::register();
 			InstallmentSettings::register();
 			\Pracownia\Portal\Admin\InstallmentPayments::register();
