@@ -76,6 +76,7 @@ final class Blocks {
 					'trainingId' => array( 'type' => 'integer', 'default' => 0 ),
 					'paged'      => array( 'type' => 'boolean', 'default' => false ),
 					'showPrice'  => array( 'type' => 'boolean', 'default' => true ),
+					'showPhoto'  => array( 'type' => 'boolean', 'default' => false ),
 				),
 				'render_callback' => static function ( array $attrs ): string {
 					$limit = max( 1, min( 50, (int) ( $attrs['limit'] ?? 6 ) ) ); // < max zapytania (100), by zmieścić element kontrolny następnej strony
@@ -92,7 +93,7 @@ final class Blocks {
 						}
 					}
 					$nav = ! empty( $attrs['paged'] ) ? self::pagination( $page, $more, 'Strony listy terminów', 'Wcześniejsze terminy', 'Późniejsze terminy' ) : '';
-					return '<div class="psz-event-list-wrap">' . EventViews::cards( $events, self::show_price( $attrs ) ) . $nav . '</div>';
+					return '<div class="psz-event-list-wrap">' . EventViews::cards( $events, self::show_price( $attrs ), ! empty( $attrs['showPhoto'] ) || is_front_page() ) . $nav . '</div>';
 				},
 			)
 		);
