@@ -110,9 +110,21 @@ final class CoursesMenu {
 		$courses = self::VALUE === ( isset( $_GET[ self::PARAM ] ) && is_scalar( $_GET[ self::PARAM ] ) ? (string) $_GET[ self::PARAM ] : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		foreach ( $views as $k => $html ) {
 			$html = (string) preg_replace( '#\s*<span class="count">.*?</span>#', '', $html );
-			if ( $courses ) {
-				$html = (string) preg_replace( '#href=(["\'])([^"\']*)edit\.php\?#', 'href=$1$2edit.php?' . self::PARAM . '=' . self::VALUE . '&#', $html );
-			}
+			// Każdy odnośnik dostaje jawnie typ wpisu (i filtr kursów), by „Zarchiwizowane” nie wracało do zwykłych wpisów.
+			$html        = (string) preg_replace_callback(
+				'#href=(["\'])([^"\']*)\1#',
+				static function ( array $m ) use ( $courses ): string {
+					$url  = html_entity_decode( $m[2] );
+					$args = array();
+					wp_parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $args );
+					$args['post_type'] = PostTypes::TRAINING;
+					if ( $courses ) {
+						$args[ self::PARAM ] = self::VALUE;
+					}
+					return 'href=' . $m[1] . esc_url( add_query_arg( $args, 'edit.php' ) ) . $m[1];
+				},
+				$html
+			);
 			$views[ $k ] = $html;
 		}
 		return $views;
