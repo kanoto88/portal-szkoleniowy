@@ -16,6 +16,7 @@ final class CoursesMenu {
 
 	public const PARAM = 'psz_model';
 	public const VALUE = 'self_paced';
+	public const SLUG  = 'psz-courses';
 
 	public static function register(): void {
 		add_action( 'admin_menu', array( self::class, 'menu' ) );
@@ -36,9 +37,17 @@ final class CoursesMenu {
 
 	public static function menu(): void {
 		$cap = 'edit_posts';
-		add_menu_page( 'Kursy', 'Kursy', $cap, self::list_url(), '', 'dashicons-video-alt3', 26 );
-		add_submenu_page( self::list_url(), 'Wszystkie kursy', 'Wszystkie kursy', $cap, self::list_url() );
-		add_submenu_page( self::list_url(), 'Dodaj kurs', 'Dodaj kurs', $cap, self::new_url() );
+		// Zwykły slug (nie adres z zapytaniem), by WordPress poprawnie podświetlał pozycję menu; kliknięcie przekierowuje na listę.
+		add_menu_page( 'Kursy', 'Kursy', $cap, self::SLUG, '__return_null', 'dashicons-video-alt3', 26 );
+		add_submenu_page( self::SLUG, 'Wszystkie kursy', 'Wszystkie kursy', $cap, self::SLUG );
+		add_submenu_page( self::SLUG, 'Dodaj kurs', 'Dodaj kurs', $cap, self::new_url() );
+		add_action(
+			'load-toplevel_page_' . self::SLUG,
+			static function (): void {
+				wp_safe_redirect( admin_url( self::list_url() ) );
+				exit;
+			}
+		);
 	}
 
 	/** Czy bieżące żądanie dotyczy kursów (lista, nowy wpis albo edycja kursu). */
@@ -76,7 +85,7 @@ final class CoursesMenu {
 	public static function parent_file( string $parent ): string {
 		global $pagenow, $typenow;
 		if ( in_array( $pagenow, array( 'edit.php', 'post-new.php', 'post.php' ), true ) && PostTypes::TRAINING === (string) $typenow && self::is_courses_request() ) {
-			return self::list_url();
+			return self::SLUG;
 		}
 		return $parent;
 	}
@@ -85,7 +94,7 @@ final class CoursesMenu {
 	public static function submenu_file( $submenu ) {
 		global $pagenow, $typenow;
 		if ( PostTypes::TRAINING === (string) $typenow && self::is_courses_request() ) {
-			return 'post-new.php' === $pagenow ? self::new_url() : self::list_url();
+			return 'post-new.php' === $pagenow ? self::new_url() : self::SLUG;
 		}
 		return $submenu;
 	}
