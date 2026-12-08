@@ -429,3 +429,25 @@ test( 'panel: przywracanie zarchiwizowanych wpisów jako szkic (pojedynczo i zbi
 		assert_same( 'draft', get_post_status( $id ), 'wraca jako szkic' );
 	}
 } );
+
+test( 'panel: admin_head ustawia globalne $parent_file/$submenu_file dla kursów (menu rysowane później)', static function (): void {
+	$old = array( $GLOBALS['pagenow'] ?? null, $GLOBALS['parent_file'] ?? null, $GLOBALS['submenu_file'] ?? null, $_GET );
+	try {
+		$GLOBALS['pagenow']      = 'edit.php';
+		$GLOBALS['parent_file']  = 'edit.php?post_type=psz_training';
+		$GLOBALS['submenu_file'] = 'edit.php?post_type=psz_training';
+		$_GET                    = array( 'post_type' => 'psz_training', 'psz_model' => 'self_paced' );
+		\Pracownia\Portal\Admin\CoursesMenu::force_highlight();
+		assert_same( 'psz-courses', $GLOBALS['parent_file'], 'parent_file → Kursy' );
+		assert_same( 'psz-courses', $GLOBALS['submenu_file'], 'submenu_file → Wszystkie kursy' );
+		$GLOBALS['parent_file'] = 'edit.php?post_type=psz_training';
+		$_GET                   = array( 'post_type' => 'psz_training' );
+		\Pracownia\Portal\Admin\CoursesMenu::force_highlight();
+		assert_same( 'edit.php?post_type=psz_training', $GLOBALS['parent_file'], 'lista szkoleń bez zmian' );
+	} finally {
+		$GLOBALS['pagenow']      = $old[0];
+		$GLOBALS['parent_file']  = $old[1];
+		$GLOBALS['submenu_file'] = $old[2];
+		$_GET                    = $old[3];
+	}
+} );
