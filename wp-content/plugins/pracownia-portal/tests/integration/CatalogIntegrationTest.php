@@ -252,18 +252,19 @@ test( 'strona główna: bloki z showPrice=false nie pokazują cen, domyślnie ce
 	$with    = EventViews::cards( array( EventData::load( $event ) ) );
 	$without = EventViews::cards( array( EventData::load( $event ) ), false );
 	$text = static fn( string $h ): string => html_entity_decode( wp_strip_all_tags( $h ), ENT_QUOTES, 'UTF-8' );
-	assert_true( false !== strpos( $text( $with ), 'zł' ), 'domyślnie karta terminu ma cenę: ' . $text( $with ) );
-	assert_true( false === strpos( $text( $without ), 'zł' ), 'bez ceny: ' . $text( $without ) );
+	$cena = static fn( string $h ): bool => 1 === preg_match( '/\d+[.,]\d{2}/', html_entity_decode( wp_strip_all_tags( $h ), ENT_QUOTES, 'UTF-8' ) );
+	assert_true( $cena( $with ), 'domyślnie karta terminu ma cenę: ' . $text( $with ) );
+	assert_true( ! $cena( $without ), 'bez ceny: ' . $text( $without ) );
 	$block = do_blocks( '<!-- wp:pracownia/event-list {"limit":50,"showPrice":false} /-->' );
-	assert_true( false === strpos( $text( $block ), 'zł' ), 'blok listy terminów bez cen: ' . $text( $block ) );
+	assert_true( ! $cena( $block ), 'blok listy terminów bez cen: ' . $text( $block ) );
 	$hero = HeroViews::slider( array( TrainingData::load( ct_training( 'Hero bez ceny' ) ) ), false );
 	assert_true( false === strpos( $hero, 'psz-hero-slide__price' ), 'hero bez ceny' );
 } );
 
 test( 'panel: kursy mają osobną listę, a lista szkoleń ich nie pokazuje', static function (): void {
-	$course = it_post( PostTypes::TRAINING, 'publish', array( 'delivery_model' => 'self_paced' ), 'Kurs z zakładki Kursy' );
-	$live   = it_post( PostTypes::TRAINING, 'publish', array( 'delivery_model' => 'scheduled' ), 'Szkolenie z zakładki Szkolenia' );
-	$none   = it_post( PostTypes::TRAINING, 'publish', array(), 'Wpis bez modelu' );
+	$course = it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'self_paced' ), 'Kurs z zakładki Kursy' );
+	$live   = it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'scheduled' ), 'Szkolenie z zakładki Szkolenia' );
+	$none   = it_post( PostTypes::TRAINING, 'draft', array(), 'Wpis bez modelu' );
 	set_current_screen( 'edit-' . PostTypes::TRAINING );
 	$GLOBALS['pagenow'] = 'edit.php';
 	$run = static function ( bool $courses ) use ( $course, $live, $none ): array {
@@ -276,7 +277,7 @@ test( 'panel: kursy mają osobną listę, a lista szkoleń ich nie pokazuje', st
 		$GLOBALS['wp_the_query'] = $q;
 		$q->set( 'post_type', PostTypes::TRAINING );
 		\Pracownia\Portal\Admin\CoursesMenu::filter_list( $q );
-		$ids = get_posts( array( 'post_type' => PostTypes::TRAINING, 'post_status' => 'publish', 'fields' => 'ids', 'numberposts' => 100, 'suppress_filters' => true, 'meta_query' => $q->get( 'meta_query' ) ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+		$ids = get_posts( array( 'post_type' => PostTypes::TRAINING, 'post_status' => 'draft', 'fields' => 'ids', 'numberposts' => 100, 'suppress_filters' => true, 'meta_query' => $q->get( 'meta_query' ) ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 		return array_map( 'intval', $ids );
 	};
 	$courseList = $run( true );
