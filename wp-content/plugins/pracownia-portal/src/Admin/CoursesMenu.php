@@ -50,14 +50,28 @@ final class CoursesMenu {
 		);
 	}
 
+	/** Typ wpisu z żądania — filtr parent_file działa, zanim WordPress ustawi $typenow i $post. */
+	private static function request_type(): string {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_GET['post_type'] ) && is_scalar( $_GET['post_type'] ) ) {
+			return (string) $_GET['post_type'];
+		}
+		if ( isset( $_GET['post'] ) && is_scalar( $_GET['post'] ) ) {
+			return (string) get_post_type( (int) $_GET['post'] );
+		}
+		// phpcs:enable
+		return '';
+	}
+
 	/** Czy bieżące żądanie dotyczy kursów (lista, nowy wpis albo edycja kursu). */
 	public static function is_courses_request(): bool {
-		global $pagenow, $post;
+		global $pagenow;
 		if ( self::VALUE === ( isset( $_GET[ self::PARAM ] ) && is_scalar( $_GET[ self::PARAM ] ) ? (string) $_GET[ self::PARAM ] : '' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			return true;
 		}
-		if ( 'post.php' === $pagenow && $post instanceof \WP_Post && PostTypes::TRAINING === $post->post_type ) {
-			return self::VALUE === get_post_meta( $post->ID, Fields::PREFIX . 'delivery_model', true );
+		if ( 'post.php' === $pagenow && isset( $_GET['post'] ) && is_scalar( $_GET['post'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$id = (int) $_GET['post']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			return PostTypes::TRAINING === get_post_type( $id ) && self::VALUE === get_post_meta( $id, Fields::PREFIX . 'delivery_model', true );
 		}
 		return false;
 	}
@@ -83,8 +97,8 @@ final class CoursesMenu {
 	}
 
 	public static function parent_file( string $parent ): string {
-		global $pagenow, $typenow;
-		if ( in_array( $pagenow, array( 'edit.php', 'post-new.php', 'post.php' ), true ) && PostTypes::TRAINING === (string) $typenow && self::is_courses_request() ) {
+		global $pagenow;
+		if ( in_array( $pagenow, array( 'edit.php', 'post-new.php', 'post.php' ), true ) && PostTypes::TRAINING === self::request_type() && self::is_courses_request() ) {
 			return self::SLUG;
 		}
 		return $parent;
@@ -92,8 +106,8 @@ final class CoursesMenu {
 
 	/** @param string|null $submenu */
 	public static function submenu_file( $submenu ) {
-		global $pagenow, $typenow;
-		if ( PostTypes::TRAINING === (string) $typenow && self::is_courses_request() ) {
+		global $pagenow;
+		if ( PostTypes::TRAINING === self::request_type() && self::is_courses_request() ) {
 			return 'post-new.php' === $pagenow ? self::new_url() : self::SLUG;
 		}
 		return $submenu;
