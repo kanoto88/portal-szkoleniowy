@@ -387,6 +387,28 @@ test( 'panel: archiwizacja zbiorcza kilku kursów naraz i odnośniki widoków z 
 	assert_true( false !== strpos( $views['psz_archived'], 'post_status=psz_archived' ), 'status zachowany' );
 } );
 
+test( 'panel: podświetlenie menu Kursy działa na samych parametrach żądania (bez $typenow i $post)', static function (): void {
+	$id         = it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'self_paced' ), 'Kurs do menu' );
+	$szkolenie  = it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'live' ), 'Szkolenie do menu' );
+	$old        = array( $GLOBALS['pagenow'] ?? null, $GLOBALS['typenow'] ?? null, $_GET );
+	$check      = static function ( string $page, array $get ): array {
+		$GLOBALS['pagenow'] = $page;
+		unset( $GLOBALS['typenow'], $GLOBALS['post'] );
+		$_GET = $get;
+		return array( \Pracownia\Portal\Admin\CoursesMenu::parent_file( 'edit.php?post_type=psz_training' ), \Pracownia\Portal\Admin\CoursesMenu::submenu_file( null ) );
+	};
+	try {
+		assert_same( 'psz-courses', $check( 'edit.php', array( 'post_type' => 'psz_training', 'psz_model' => 'self_paced' ) )[0], 'lista kursów → menu Kursy' );
+		assert_same( 'psz-courses', $check( 'post.php', array( 'post' => (string) $id, 'action' => 'edit' ) )[0], 'edycja kursu → menu Kursy' );
+		assert_same( 'edit.php?post_type=psz_training', $check( 'post.php', array( 'post' => (string) $szkolenie, 'action' => 'edit' ) )[0], 'edycja szkolenia zostaje w Szkoleniach' );
+		assert_same( 'edit.php?post_type=psz_training', $check( 'edit.php', array( 'post_type' => 'psz_training' ) )[0], 'lista szkoleń bez zmian' );
+	} finally {
+		$GLOBALS['pagenow'] = $old[0];
+		$GLOBALS['typenow'] = $old[1];
+		$_GET               = $old[2];
+	}
+} );
+
 test( 'panel: przywracanie zarchiwizowanych wpisów jako szkic (pojedynczo i zbiorczo)', static function (): void {
 	$ids = array(
 		it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'self_paced', 'course_product_id' => 999981 ), 'Kurs do przywrócenia 1' ),
