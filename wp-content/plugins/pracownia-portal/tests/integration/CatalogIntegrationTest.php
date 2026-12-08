@@ -406,6 +406,9 @@ test( 'panel: podświetlenie menu Kursy działa na samych parametrach żądania 
 		$GLOBALS['pagenow'] = $old[0];
 		$GLOBALS['typenow'] = $old[1];
 		$_GET               = $old[2];
+	}
+} );
+
 test( 'panel: przywracanie zarchiwizowanych wpisów jako szkic (pojedynczo i zbiorczo)', static function (): void {
 	$ids = array(
 		it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'self_paced', 'course_product_id' => 999981 ), 'Kurs do przywrócenia 1' ),
