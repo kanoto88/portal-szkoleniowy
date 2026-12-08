@@ -70,6 +70,7 @@ final class Blocks {
 					'limit'      => array( 'type' => 'integer', 'default' => 6 ),
 					'trainingId' => array( 'type' => 'integer', 'default' => 0 ),
 					'paged'      => array( 'type' => 'boolean', 'default' => false ),
+					'showPrice'  => array( 'type' => 'boolean', 'default' => true ),
 				),
 				'render_callback' => static function ( array $attrs ): string {
 					$limit = max( 1, min( 50, (int) ( $attrs['limit'] ?? 6 ) ) ); // < max zapytania (100), by zmieścić element kontrolny następnej strony
@@ -86,7 +87,7 @@ final class Blocks {
 						}
 					}
 					$nav = ! empty( $attrs['paged'] ) ? self::pagination( $page, $more, 'Strony listy terminów', 'Wcześniejsze terminy', 'Późniejsze terminy' ) : '';
-					return '<div class="psz-event-list-wrap">' . EventViews::cards( $events ) . $nav . '</div>';
+					return '<div class="psz-event-list-wrap">' . EventViews::cards( $events, (bool) ( $attrs['showPrice'] ?? true ) ) . $nav . '</div>';
 				},
 			)
 		);
@@ -161,7 +162,10 @@ final class Blocks {
 			'pracownia/hero-slider',
 			array(
 				'api_version'     => 3,
-				'attributes'      => array( 'limit' => array( 'type' => 'integer', 'default' => 4 ) ),
+				'attributes'      => array(
+					'limit'     => array( 'type' => 'integer', 'default' => 4 ),
+					'showPrice' => array( 'type' => 'boolean', 'default' => true ),
+				),
 				'render_callback' => static function ( array $attrs ): string {
 					$items = array();
 					foreach ( TrainingQuery::hero( (int) ( $attrs['limit'] ?? 4 ) ) as $id ) {
@@ -173,7 +177,7 @@ final class Blocks {
 					if ( count( $items ) > 1 ) {
 						wp_enqueue_script( 'pracownia-hero', plugins_url( 'assets/hero.js', PRACOWNIA_PORTAL_FILE ), array(), (string) ( filemtime( dirname( PRACOWNIA_PORTAL_FILE ) . '/assets/hero.js' ) ?: PRACOWNIA_PORTAL_VERSION ), true );
 					}
-					return HeroViews::slider( $items );
+					return HeroViews::slider( $items, (bool) ( $attrs['showPrice'] ?? true ) );
 				},
 			)
 		);
@@ -203,6 +207,7 @@ final class Blocks {
 					'model' => array( 'type' => 'string', 'default' => '' ),
 					'paged' => array( 'type' => 'boolean', 'default' => false ),
 					'compact' => array( 'type' => 'boolean', 'default' => false ),
+					'showPrice' => array( 'type' => 'boolean', 'default' => true ),
 				),
 				'render_callback' => static function ( array $attrs ): string {
 					$paged = ! empty( $attrs['paged'] );
@@ -241,7 +246,7 @@ final class Blocks {
 					if ( $paged ) {
 						return self::catalog( $q, $model, $filters, $options, $cities, $page, $limit, $res['total'], $items );
 					}
-					return '<div class="psz-training-list-wrap">' . TrainingViews::cards( $items, ! empty( $attrs['compact'] ) ) . '</div>';
+					return '<div class="psz-training-list-wrap">' . TrainingViews::cards( $items, ! empty( $attrs['compact'] ), (bool) ( $attrs['showPrice'] ?? true ) ) . '</div>';
 				},
 			)
 		);

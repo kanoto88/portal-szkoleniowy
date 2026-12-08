@@ -378,7 +378,7 @@ final class EventViews {
 	 *
 	 * @param list<array<string,mixed>> $events
 	 */
-	public static function cards( array $events ): string {
+	public static function cards( array $events, bool $prices = true ): string {
 		if ( array() === $events ) {
 			return '<p class="psz-empty">Brak zaplanowanych terminów.</p>';
 		}
@@ -392,7 +392,7 @@ final class EventViews {
 			}
 			$day   = is_array( $e['plaque'] ) ? (string) $e['plaque']['day'] : ( null === $first ? '' : (string) (int) substr( (string) $first, 8, 2 ) );
 			$month = is_array( $e['plaque'] ) ? mb_strtoupper( mb_substr( (string) strtok( (string) $e['plaque']['month_year'], ' ' ), 0, 3 ) ) : '';
-			$meta  = ( $e['is_online'] ? 'Online' : (string) $e['location']['city'] ) . ( '' !== $e['price_html'] ? ' · ' . wp_strip_all_tags( (string) $e['price_html'] ) : '' );
+			$meta  = ( $e['is_online'] ? 'Online' : (string) $e['location']['city'] ) . ( $prices && '' !== $e['price_html'] ? ' · ' . wp_strip_all_tags( (string) $e['price_html'] ) : '' );
 			$h    .= '<li class="psz-event-card"><a class="psz-event-card__link" href="' . esc_url( (string) $e['url'] ) . '">';
 			$h    .= '<span class="psz-event-card__date"><span class="psz-event-card__day">' . esc_html( $day ) . '</span><span class="psz-event-card__mon">' . esc_html( $month ) . '</span></span>';
 			$h    .= '<span class="psz-event-card__body"><span class="psz-tag">' . esc_html( $e['is_online'] ? 'Online' : 'Na żywo' ) . '</span>';

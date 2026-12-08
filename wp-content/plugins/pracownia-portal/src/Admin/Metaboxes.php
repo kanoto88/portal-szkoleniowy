@@ -112,8 +112,12 @@ final class Metaboxes {
 		$f = Fields::read( $post->ID, Fields::TRAINING );
 		wp_nonce_field( 'psz_save_' . PostTypes::TRAINING, 'psz_nonce' );
 
+		$model = (string) $f['delivery_model'];
+		if ( '' === $model && CoursesMenu::VALUE === ( isset( $_GET[ CoursesMenu::PARAM ] ) && is_scalar( $_GET[ CoursesMenu::PARAM ] ) ? (string) $_GET[ CoursesMenu::PARAM ] : '' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$model = CoursesMenu::VALUE; // nowy wpis z zakładki Kursy zaczyna jako kurs samodzielny
+		}
 		echo '<h4>Model realizacji</h4><table class="form-table"><tbody>';
-		self::row( 'Model realizacji', self::select( 'delivery_model', array( '' => '—', 'scheduled' => 'Terminowe', 'self_paced' => 'Kurs samodzielny' ), (string) $f['delivery_model'] ) );
+		self::row( 'Model realizacji', self::select( 'delivery_model', array( '' => '—', 'scheduled' => 'Terminowe', 'self_paced' => 'Kurs samodzielny' ), $model ) );
 		self::row( 'Rodzaj harmonogramu (terminowe)', self::select( 'schedule_kind', array( '' => '—', 'single_session' => 'Jedna sesja', 'short_program' => 'Program krótki (2 dni)', 'long_program' => 'Program długi (raty możliwe)' ), (string) $f['schedule_kind'] ) );
 		self::row( 'Cena kursu (kurs samodzielny)', self::input( 'course_price', self::productPrice( (int) $f['course_product_id'] ), 'text' ) . ( $f['course_product_id'] ? ' <em>produkt #' . (int) $f['course_product_id'] . '</em>' : '' ) );
 		self::row( 'Etykieta dokumentowa kursu', self::input( 'course_invoice_label', (string) $f['course_invoice_label'], 'text' ) );

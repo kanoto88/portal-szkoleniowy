@@ -120,7 +120,7 @@ final class TrainingViews {
 	 * @param list<array<string,mixed>> $trainings
 	 * @param bool                      $compact     układ strony głównej: pastylka dostępu zamiast przycisku (Punkt 3 §7.3 wymaga przycisku w katalogu)
 	 */
-	public static function cards( array $trainings, bool $compact = false ): string {
+	public static function cards( array $trainings, bool $compact = false, bool $prices = true ): string {
 		if ( array() === $trainings ) {
 			return '<p class="psz-empty">Nie znaleziono szkoleń. Zmień wyszukiwanie lub <a href="' . esc_url( home_url( '/szkolenia/' ) ) . '">wyczyść filtry</a>.</p>';
 		}
@@ -143,7 +143,7 @@ final class TrainingViews {
 			$h .= $compact && $t['is_course']
 				? '<span class="psz-status">' . esc_html( self::availability( $t, true ) ) . '</span></span>'
 				: '<span class="psz-training-card__meta">' . esc_html( self::availability( $t ) ) . '</span></span>';
-			$price = $t['is_course'] ? $t['price_html'] : ( '' !== $t['price_from'] ? $t['price_from'] : '' );
+			$price = ! $prices ? '' : ( $t['is_course'] ? $t['price_html'] : ( '' !== $t['price_from'] ? $t['price_from'] : '' ) );
 			$h    .= '<span class="psz-training-card__side">'
 				. ( '' !== $price ? '<span class="psz-event-card__price">' . ( $t['is_course'] || '' === $t['price_from'] ? '' : 'od ' ) . wp_kses_post( (string) $price ) . '</span>' : '' )
 				. ( $compact ? '' : '<span class="psz-btn psz-btn--ghost">' . esc_html( $t['is_course'] ? 'Zobacz kurs' : 'Zobacz szkolenie' ) . '</span>' ) . '</span>';

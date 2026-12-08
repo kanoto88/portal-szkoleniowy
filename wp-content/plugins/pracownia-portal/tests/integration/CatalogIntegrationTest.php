@@ -2,7 +2,10 @@
 use Pracownia\Portal\Admin\TrainingForm;
 use Pracownia\Portal\Content\PostTypes;
 use Pracownia\Portal\Content\TrainerRelations;
+use Pracownia\Portal\View\EventData;
 use Pracownia\Portal\View\EventQuery;
+use Pracownia\Portal\View\EventViews;
+use Pracownia\Portal\View\HeroViews;
 use Pracownia\Portal\View\TrainerData;
 use Pracownia\Portal\View\TrainingData;
 use Pracownia\Portal\View\TrainingQuery;
@@ -242,4 +245,52 @@ test( 'katalog wg makiety C: bez filtrów pełna strona, z filtrem tylko wyniki'
 	$found = do_blocks( '<!-- wp:pracownia/training-list {"paged":true} /-->' );
 	unset( $_GET['szukaj'] );
 	assert_true( false !== strpos( $found, 'Szkolenie katalogowe makieta' ) && false === strpos( $found, 'Nie wiesz, co wybrać?' ) && false === strpos( $found, 'Najbliższe terminy' ), 'wyszukiwanie pokazuje same wyniki' );
+} );
+
+test( 'strona główna: bloki z showPrice=false nie pokazują cen, domyślnie ceny są', static function (): void {
+	list( $event ) = vw_event( array( 'price' => '100' ) );
+	$with    = EventViews::cards( array( EventData::load( $event ) ) );
+	$without = EventViews::cards( array( EventData::load( $event ) ), false );
+	$text = static fn( string $h ): string => html_entity_decode( wp_strip_all_tags( $h ), ENT_QUOTES, 'UTF-8' );
+	$cena = static fn( string $h ): bool => 1 === preg_match( '/\d+[.,]\d{2}/', html_entity_decode( wp_strip_all_tags( $h ), ENT_QUOTES, 'UTF-8' ) );
+	assert_true( $cena( $with ), 'domyślnie karta terminu ma cenę: ' . $text( $with ) );
+	assert_true( ! $cena( $without ), 'bez ceny: ' . $text( $without ) );
+	$block = do_blocks( '<!-- wp:pracownia/event-list {"limit":50,"showPrice":false} /-->' );
+	assert_true( ! $cena( $block ), 'blok listy terminów bez cen: ' . $text( $block ) );
+	$hero = HeroViews::slider( array( TrainingData::load( ct_training( 'Hero bez ceny' ) ) ), false );
+	assert_true( false === strpos( $hero, 'psz-hero-slide__price' ), 'hero bez ceny' );
+} );
+
+test( 'panel: kursy mają osobną listę, a lista szkoleń ich nie pokazuje', static function (): void {
+	$course = it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'self_paced' ), 'Kurs z zakładki Kursy' );
+	$live   = it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'scheduled' ), 'Szkolenie z zakładki Szkolenia' );
+	$none   = it_post( PostTypes::TRAINING, 'draft', array(), 'Wpis bez modelu' );
+	set_current_screen( 'edit-' . PostTypes::TRAINING );
+	$GLOBALS['pagenow'] = 'edit.php';
+	$run = static function ( bool $courses ) use ( $course, $live, $none ): array {
+		if ( $courses ) {
+			$_GET[ \Pracownia\Portal\Admin\CoursesMenu::PARAM ] = 'self_paced';
+		} else {
+			unset( $_GET[ \Pracownia\Portal\Admin\CoursesMenu::PARAM ] );
+		}
+		$q = new WP_Query();
+		$GLOBALS['wp_the_query'] = $q;
+		$q->set( 'post_type', PostTypes::TRAINING );
+		\Pracownia\Portal\Admin\CoursesMenu::filter_list( $q );
+		$ids = get_posts( array( 'post_type' => PostTypes::TRAINING, 'post_status' => 'draft', 'fields' => 'ids', 'numberposts' => 100, 'suppress_filters' => true, 'meta_query' => $q->get( 'meta_query' ) ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+		return array_map( 'intval', $ids );
+	};
+	$courseList = $run( true );
+	$liveList   = $run( false );
+	unset( $_GET[ \Pracownia\Portal\Admin\CoursesMenu::PARAM ] );
+	assert_true( in_array( $course, $courseList, true ) && ! in_array( $live, $courseList, true ) && ! in_array( $none, $courseList, true ), 'lista Kursy: tylko kursy ' . json_encode( array( $course, $live, $none, $courseList ) ) );
+	assert_true( ! in_array( $course, $liveList, true ) && in_array( $live, $liveList, true ) && in_array( $none, $liveList, true ), 'lista Szkolenia: bez kursów ' . json_encode( array( $course, $live, $none, $liveList ) ) );
+	$views = \Pracownia\Portal\Admin\CoursesMenu::views( array( 'all' => '<a href="edit.php?post_type=psz_training">Wszystkie <span class="count">(3)</span></a>' ) );
+	assert_true( false === strpos( $views['all'], 'count' ), 'liczniki ukryte' );
+	$_GET[ \Pracownia\Portal\Admin\CoursesMenu::PARAM ] = 'self_paced';
+	$views = \Pracownia\Portal\Admin\CoursesMenu::views( array( 'all' => '<a href="edit.php?post_type=psz_training&#038;post_status=publish">Opublikowane</a>' ) );
+	unset( $_GET[ \Pracownia\Portal\Admin\CoursesMenu::PARAM ] );
+	set_current_screen( 'front' );
+	unset( $GLOBALS['pagenow'] );
+	assert_true( false !== strpos( $views['all'], 'psz_model=self_paced' ), 'odnośniki widoków zachowują filtr kursów: ' . $views['all'] );
 } );

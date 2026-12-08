@@ -1,0 +1,125 @@
+<?php
+/**
+ * Osobna zakładka „Kursy” w panelu: kursy samodzielne (delivery_model = self_paced) to te same wpisy
+ * co szkolenia, ale mają własne menu, listę i przycisk dodawania. Lista „Szkolenia” pokazuje tylko
+ * pozostałe wpisy, więc kursy nie mieszają się z terminowymi szkoleniami.
+ */
+
+declare(strict_types=1);
+
+namespace Pracownia\Portal\Admin;
+
+use Pracownia\Portal\Content\Fields;
+use Pracownia\Portal\Content\PostTypes;
+
+final class CoursesMenu {
+
+	public const PARAM = 'psz_model';
+	public const VALUE = 'self_paced';
+
+	public static function register(): void {
+		add_action( 'admin_menu', array( self::class, 'menu' ) );
+		add_action( 'pre_get_posts', array( self::class, 'filter_list' ) );
+		add_filter( 'parent_file', array( self::class, 'parent_file' ) );
+		add_filter( 'submenu_file', array( self::class, 'submenu_file' ) );
+		add_filter( 'views_edit-' . PostTypes::TRAINING, array( self::class, 'views' ) );
+		add_action( 'admin_footer', array( self::class, 'headings' ) );
+	}
+
+	public static function list_url(): string {
+		return 'edit.php?post_type=' . PostTypes::TRAINING . '&' . self::PARAM . '=' . self::VALUE;
+	}
+
+	public static function new_url(): string {
+		return 'post-new.php?post_type=' . PostTypes::TRAINING . '&' . self::PARAM . '=' . self::VALUE;
+	}
+
+	public static function menu(): void {
+		$cap = 'edit_posts';
+		add_menu_page( 'Kursy', 'Kursy', $cap, self::list_url(), '', 'dashicons-video-alt3', 26 );
+		add_submenu_page( self::list_url(), 'Wszystkie kursy', 'Wszystkie kursy', $cap, self::list_url() );
+		add_submenu_page( self::list_url(), 'Dodaj kurs', 'Dodaj kurs', $cap, self::new_url() );
+	}
+
+	/** Czy bieżące żądanie dotyczy kursów (lista, nowy wpis albo edycja kursu). */
+	public static function is_courses_request(): bool {
+		global $pagenow, $post;
+		if ( self::VALUE === ( isset( $_GET[ self::PARAM ] ) && is_scalar( $_GET[ self::PARAM ] ) ? (string) $_GET[ self::PARAM ] : '' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			return true;
+		}
+		if ( 'post.php' === $pagenow && $post instanceof \WP_Post && PostTypes::TRAINING === $post->post_type ) {
+			return self::VALUE === get_post_meta( $post->ID, Fields::PREFIX . 'delivery_model', true );
+		}
+		return false;
+	}
+
+	/** Lista „Kursy” pokazuje tylko kursy samodzielne, lista „Szkolenia” — wszystko poza nimi. */
+	public static function filter_list( \WP_Query $query ): void {
+		global $pagenow;
+		if ( ! is_admin() || ! $query->is_main_query() || 'edit.php' !== $pagenow || PostTypes::TRAINING !== $query->get( 'post_type' ) ) {
+			return;
+		}
+		$key  = Fields::PREFIX . 'delivery_model';
+		$only = self::VALUE === ( isset( $_GET[ self::PARAM ] ) && is_scalar( $_GET[ self::PARAM ] ) ? (string) $_GET[ self::PARAM ] : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$meta = $query->get( 'meta_query' );
+		$meta = is_array( $meta ) ? $meta : array();
+		$meta[] = $only
+			? array( 'key' => $key, 'value' => self::VALUE ) // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+			: array(
+				'relation' => 'OR',
+				array( 'key' => $key, 'compare' => 'NOT EXISTS' ),
+				array( 'key' => $key, 'value' => self::VALUE, 'compare' => '!=' ),
+			);
+		$query->set( 'meta_query', $meta ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+	}
+
+	public static function parent_file( string $parent ): string {
+		global $pagenow, $typenow;
+		if ( in_array( $pagenow, array( 'edit.php', 'post-new.php', 'post.php' ), true ) && PostTypes::TRAINING === (string) $typenow && self::is_courses_request() ) {
+			return self::list_url();
+		}
+		return $parent;
+	}
+
+	/** @param string|null $submenu */
+	public static function submenu_file( $submenu ) {
+		global $pagenow, $typenow;
+		if ( PostTypes::TRAINING === (string) $typenow && self::is_courses_request() ) {
+			return 'post-new.php' === $pagenow ? self::new_url() : self::list_url();
+		}
+		return $submenu;
+	}
+
+	/**
+	 * Liczniki w widokach (Wszystkie/Opublikowane…) liczą oba rodzaje wpisów, więc je ukrywamy;
+	 * na liście kursów odnośniki zachowują filtr kursów.
+	 *
+	 * @param array<string,string> $views
+	 * @return array<string,string>
+	 */
+	public static function views( array $views ): array {
+		$courses = self::VALUE === ( isset( $_GET[ self::PARAM ] ) && is_scalar( $_GET[ self::PARAM ] ) ? (string) $_GET[ self::PARAM ] : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		foreach ( $views as $k => $html ) {
+			$html = (string) preg_replace( '#\s*<span class="count">.*?</span>#', '', $html );
+			if ( $courses ) {
+				$html = (string) preg_replace( '#href=(["\'])([^"\']*)edit\.php\?#', 'href=$1$2edit.php?' . self::PARAM . '=' . self::VALUE . '&#', $html );
+			}
+			$views[ $k ] = $html;
+		}
+		return $views;
+	}
+
+	/** Nagłówek i przycisk dodawania pokazują „kurs”, gdy jesteśmy w zakładce Kursy. */
+	public static function headings(): void {
+		global $pagenow, $typenow;
+		if ( PostTypes::TRAINING !== (string) $typenow || ! in_array( $pagenow, array( 'edit.php', 'post-new.php' ), true ) || ! self::is_courses_request() ) {
+			return;
+		}
+		$list = 'edit.php' === $pagenow;
+		echo '<script>(function(){var h=document.querySelector(".wrap .wp-heading-inline");if(h){h.textContent=' . wp_json_encode( $list ? 'Kursy' : 'Dodaj kurs' ) . ';}';
+		if ( $list ) {
+			echo 'var a=document.querySelector(".wrap .page-title-action");if(a){a.textContent="Dodaj kurs";a.setAttribute("href",' . wp_json_encode( admin_url( self::new_url() ) ) . ');}';
+		}
+		echo '})();</script>';
+	}
+}
