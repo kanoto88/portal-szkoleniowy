@@ -321,3 +321,25 @@ test( 'strona główna: ceny są ukryte w kodzie, nawet gdy blok nie ma atrybutu
 	assert_true( false === strpos( $hero, 'psz-hero-slide__price' ), 'hero na stronie głównej bez cen' );
 	assert_true( false === strpos( $list, 'psz-event-card__price' ), 'lista szkoleń na stronie głównej bez cen' );
 } );
+
+test( 'strona główna: kolumna kursów znika (znacznik), gdy nie ma kursów', static function (): void {
+	$block = '<!-- wp:pracownia/training-list {"limit":3,"model":"self_paced","compact":true} /-->';
+	$none  = static function ( WP_Query $q ): void {
+		$q->set( 'post__in', array( 0 ) ); // brak wyników, jakby w bazie nie było kursów
+	};
+	add_action( 'pre_get_posts', $none );
+	try {
+		$empty = do_blocks( $block );
+	} finally {
+		remove_action( 'pre_get_posts', $none );
+	}
+	assert_true( false !== strpos( $empty, 'psz-home-no-courses' ) && false === strpos( $empty, 'psz-training-card' ), 'bez kursów: znacznik zamiast listy: ' . $empty );
+	// Zwykła lista (nie kompaktowa) nadal pokazuje komunikat o braku wyników, bez znacznika.
+	add_action( 'pre_get_posts', $none );
+	try {
+		$plain = do_blocks( '<!-- wp:pracownia/training-list {"limit":3,"model":"self_paced"} /-->' );
+	} finally {
+		remove_action( 'pre_get_posts', $none );
+	}
+	assert_true( false === strpos( $plain, 'psz-home-no-courses' ), 'lista niekompaktowa bez znacznika' );
+} );

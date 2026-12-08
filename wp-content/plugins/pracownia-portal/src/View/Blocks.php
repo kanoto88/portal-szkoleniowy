@@ -252,6 +252,10 @@ final class Blocks {
 					if ( $paged ) {
 						return self::catalog( $q, $model, $filters, $options, $cities, $page, $limit, $res['total'], $items );
 					}
+					if ( array() === $items && 'self_paced' === $model && ! empty( $attrs['compact'] ) ) {
+						// Strona główna: bez kursów kolumna „Kursy online” znika (CSS :has), a terminy zajmują całą szerokość.
+						return '<div class="psz-home-no-courses" hidden></div>';
+					}
 					return '<div class="psz-training-list-wrap">' . TrainingViews::cards( $items, ! empty( $attrs['compact'] ), self::show_price( $attrs ) ) . '</div>';
 				},
 			)
