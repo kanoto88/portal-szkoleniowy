@@ -251,10 +251,11 @@ test( 'strona główna: bloki z showPrice=false nie pokazują cen, domyślnie ce
 	list( $event ) = vw_event( array( 'price' => '100' ) );
 	$with    = EventViews::cards( array( EventData::load( $event ) ) );
 	$without = EventViews::cards( array( EventData::load( $event ) ), false );
-	assert_true( false !== strpos( strip_tags( $with ), 'zł' ), 'domyślnie karta terminu ma cenę' );
-	assert_true( false === strpos( strip_tags( $without ), 'zł' ), 'bez ceny: ' . strip_tags( $without ) );
+	$text = static fn( string $h ): string => html_entity_decode( wp_strip_all_tags( $h ), ENT_QUOTES, 'UTF-8' );
+	assert_true( false !== strpos( $text( $with ), 'zł' ), 'domyślnie karta terminu ma cenę: ' . $text( $with ) );
+	assert_true( false === strpos( $text( $without ), 'zł' ), 'bez ceny: ' . $text( $without ) );
 	$block = do_blocks( '<!-- wp:pracownia/event-list {"limit":50,"showPrice":false} /-->' );
-	assert_true( false === strpos( strip_tags( $block ), 'zł' ), 'blok listy terminów bez cen' );
+	assert_true( false === strpos( $text( $block ), 'zł' ), 'blok listy terminów bez cen: ' . $text( $block ) );
 	$hero = HeroViews::slider( array( TrainingData::load( ct_training( 'Hero bez ceny' ) ) ), false );
 	assert_true( false === strpos( $hero, 'psz-hero-slide__price' ), 'hero bez ceny' );
 } );
@@ -275,14 +276,14 @@ test( 'panel: kursy mają osobną listę, a lista szkoleń ich nie pokazuje', st
 		$GLOBALS['wp_the_query'] = $q;
 		$q->set( 'post_type', PostTypes::TRAINING );
 		\Pracownia\Portal\Admin\CoursesMenu::filter_list( $q );
-		$ids = $q->query( array_merge( $q->query_vars, array( 'post_status' => 'publish', 'fields' => 'ids', 'posts_per_page' => 100 ) ) );
+		$ids = get_posts( array( 'post_type' => PostTypes::TRAINING, 'post_status' => 'publish', 'fields' => 'ids', 'numberposts' => 100, 'suppress_filters' => true, 'meta_query' => $q->get( 'meta_query' ) ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 		return array_map( 'intval', $ids );
 	};
 	$courseList = $run( true );
 	$liveList   = $run( false );
 	unset( $_GET[ \Pracownia\Portal\Admin\CoursesMenu::PARAM ] );
-	assert_true( in_array( $course, $courseList, true ) && ! in_array( $live, $courseList, true ) && ! in_array( $none, $courseList, true ), 'lista Kursy: tylko kursy' );
-	assert_true( ! in_array( $course, $liveList, true ) && in_array( $live, $liveList, true ) && in_array( $none, $liveList, true ), 'lista Szkolenia: bez kursów' );
+	assert_true( in_array( $course, $courseList, true ) && ! in_array( $live, $courseList, true ) && ! in_array( $none, $courseList, true ), 'lista Kursy: tylko kursy ' . json_encode( array( $course, $live, $none, $courseList ) ) );
+	assert_true( ! in_array( $course, $liveList, true ) && in_array( $live, $liveList, true ) && in_array( $none, $liveList, true ), 'lista Szkolenia: bez kursów ' . json_encode( array( $course, $live, $none, $liveList ) ) );
 	$views = \Pracownia\Portal\Admin\CoursesMenu::views( array( 'all' => '<a href="edit.php?post_type=psz_training">Wszystkie <span class="count">(3)</span></a>' ) );
 	assert_true( false === strpos( $views['all'], 'count' ), 'liczniki ukryte' );
 	$_GET[ \Pracownia\Portal\Admin\CoursesMenu::PARAM ] = 'self_paced';

@@ -61,7 +61,8 @@ final class CoursesMenu {
 		}
 		$key  = Fields::PREFIX . 'delivery_model';
 		$only = self::VALUE === ( isset( $_GET[ self::PARAM ] ) && is_scalar( $_GET[ self::PARAM ] ) ? (string) $_GET[ self::PARAM ] : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$meta = (array) $query->get( 'meta_query' );
+		$meta = $query->get( 'meta_query' );
+		$meta = is_array( $meta ) ? $meta : array();
 		$meta[] = $only
 			? array( 'key' => $key, 'value' => self::VALUE ) // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 			: array(
