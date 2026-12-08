@@ -317,6 +317,7 @@ test( 'strona główna: ceny są ukryte w kodzie, nawet gdy blok nie ma atrybutu
 		$GLOBALS['wp_query'] = $old; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 	}
 	assert_true( ! $cena( $home ), 'lista terminów na stronie głównej bez cen: ' . wp_strip_all_tags( $home ) );
+	assert_true( false !== strpos( $home, 'psz-event-card__photo' ) && false === strpos( $home, 'psz-event-card__day' ), 'terminy na stronie głównej: zdjęcia zamiast dat' );
 	assert_true( false === strpos( $hero, 'psz-hero-slide__price' ), 'hero na stronie głównej bez cen' );
 	assert_true( false === strpos( $list, 'psz-event-card__price' ), 'lista szkoleń na stronie głównej bez cen' );
 } );

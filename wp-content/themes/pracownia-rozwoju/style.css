@@ -816,3 +816,12 @@ header.wp-block-template-part { position: relative; }
 /* Odstęp między górną krawędzią okna a nagłówkiem. */
 .psz-site-header { padding-top: 16px; }
 @media (max-width: 720px) { .psz-site-header { padding-top: 8px; } }
+
+/* Najbliższe terminy na stronie głównej: zdjęcie szkolenia zamiast daty (jak w kolumnie kursów). */
+.psz-event-card__photo { display: block; width: 120px; height: 96px; object-fit: cover; }
+.psz-event-card__photo--empty { background: #3b3a36; }
+.psz-event-card__link:has(.psz-event-card__photo) { grid-template-columns: 120px 1fr; }
+@media (max-width: 720px) {
+	.psz-event-card__photo { width: 96px; height: 80px; }
+	.psz-event-card__link:has(.psz-event-card__photo) { grid-template-columns: 96px 1fr; }
+}

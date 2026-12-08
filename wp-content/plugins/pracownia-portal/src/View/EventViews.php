@@ -378,7 +378,7 @@ final class EventViews {
 	 *
 	 * @param list<array<string,mixed>> $events
 	 */
-	public static function cards( array $events, bool $prices = true ): string {
+	public static function cards( array $events, bool $prices = true, bool $photos = false ): string {
 		if ( array() === $events ) {
 			return '<p class="psz-empty">Brak zaplanowanych terminów.</p>';
 		}
@@ -394,7 +394,14 @@ final class EventViews {
 			$month = is_array( $e['plaque'] ) ? mb_strtoupper( mb_substr( (string) strtok( (string) $e['plaque']['month_year'], ' ' ), 0, 3 ) ) : '';
 			$meta  = ( $e['is_online'] ? 'Online' : (string) $e['location']['city'] ) . ( $prices && '' !== $e['price_html'] ? ' · ' . wp_strip_all_tags( (string) $e['price_html'] ) : '' );
 			$h    .= '<li class="psz-event-card"><a class="psz-event-card__link" href="' . esc_url( (string) $e['url'] ) . '">';
-			$h    .= '<span class="psz-event-card__date"><span class="psz-event-card__day">' . esc_html( $day ) . '</span><span class="psz-event-card__mon">' . esc_html( $month ) . '</span></span>';
+			$photo = $photos ? (string) get_the_post_thumbnail_url( (int) ( $e['training_id'] ?? 0 ), 'large' ) : '';
+			if ( $photos ) {
+				$h .= '' !== $photo
+					? '<img class="psz-event-card__photo" src="' . esc_url( $photo ) . '" alt="" loading="lazy">'
+					: '<span class="psz-event-card__photo psz-event-card__photo--empty" aria-hidden="true"></span>';
+			} else {
+				$h .= '<span class="psz-event-card__date"><span class="psz-event-card__day">' . esc_html( $day ) . '</span><span class="psz-event-card__mon">' . esc_html( $month ) . '</span></span>';
+			}
 			$h    .= '<span class="psz-event-card__body"><span class="psz-tag">' . esc_html( $e['is_online'] ? 'Online' : 'Na żywo' ) . '</span>';
 			$h    .= '<span class="psz-event-card__title">' . esc_html( (string) $e['title'] ) . '</span>';
 			$h    .= '<span class="psz-event-card__meta">' . esc_html( (string) $e['range'] ) . ' · ' . esc_html( $meta ) . '</span>'
