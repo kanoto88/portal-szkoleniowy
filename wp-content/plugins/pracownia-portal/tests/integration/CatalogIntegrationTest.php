@@ -294,3 +294,29 @@ test( 'panel: kursy mają osobną listę, a lista szkoleń ich nie pokazuje', st
 	unset( $GLOBALS['pagenow'] );
 	assert_true( false !== strpos( $views['all'], 'psz_model=self_paced' ), 'odnośniki widoków zachowują filtr kursów: ' . $views['all'] );
 } );
+
+test( 'strona główna: ceny są ukryte w kodzie, nawet gdy blok nie ma atrybutu showPrice', static function (): void {
+	vw_event( array( 'price' => '100' ) );
+	$cena = static fn( string $h ): bool => 1 === preg_match( '/\d+[.,]\d{2}/', html_entity_decode( wp_strip_all_tags( $h ), ENT_QUOTES, 'UTF-8' ) );
+	$block = '<!-- wp:pracownia/event-list {"limit":50} /-->';
+	assert_true( $cena( do_blocks( $block ) ), 'poza stroną główną lista pokazuje ceny' );
+
+	$posts = static fn() => 'posts';
+	add_filter( 'pre_option_show_on_front', $posts );
+	$old = $GLOBALS['wp_query'] ?? null;
+	$q   = new WP_Query();
+	$q->is_home = true; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+	$GLOBALS['wp_query'] = $q; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+	try {
+		assert_true( is_front_page(), 'warunek testu: strona główna' );
+		$home = do_blocks( $block );
+		$hero = do_blocks( '<!-- wp:pracownia/hero-slider /-->' );
+		$list = do_blocks( '<!-- wp:pracownia/training-list {"limit":5,"compact":true} /-->' );
+	} finally {
+		remove_filter( 'pre_option_show_on_front', $posts );
+		$GLOBALS['wp_query'] = $old; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+	}
+	assert_true( ! $cena( $home ), 'lista terminów na stronie głównej bez cen: ' . wp_strip_all_tags( $home ) );
+	assert_true( false === strpos( $hero, 'psz-hero-slide__price' ), 'hero na stronie głównej bez cen' );
+	assert_true( false === strpos( $list, 'psz-event-card__price' ), 'lista szkoleń na stronie głównej bez cen' );
+} );

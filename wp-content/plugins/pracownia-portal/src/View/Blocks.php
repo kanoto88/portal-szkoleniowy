@@ -38,6 +38,11 @@ final class Blocks {
 		}
 	}
 
+	/** Ceny na liście/hero: atrybut showPrice, a na stronie głównej zawsze ukryte (także gdy szablon w bazie go nie ma). @param array<string,mixed> $attrs */
+	private static function show_price( array $attrs ): bool {
+		return (bool) ( $attrs['showPrice'] ?? true ) && ! is_front_page();
+	}
+
 	public static function register_blocks(): void {
 		$single = array(
 			'event-summary'  => 'summary',
@@ -87,7 +92,7 @@ final class Blocks {
 						}
 					}
 					$nav = ! empty( $attrs['paged'] ) ? self::pagination( $page, $more, 'Strony listy terminów', 'Wcześniejsze terminy', 'Późniejsze terminy' ) : '';
-					return '<div class="psz-event-list-wrap">' . EventViews::cards( $events, (bool) ( $attrs['showPrice'] ?? true ) ) . $nav . '</div>';
+					return '<div class="psz-event-list-wrap">' . EventViews::cards( $events, self::show_price( $attrs ) ) . $nav . '</div>';
 				},
 			)
 		);
@@ -177,7 +182,7 @@ final class Blocks {
 					if ( count( $items ) > 1 ) {
 						wp_enqueue_script( 'pracownia-hero', plugins_url( 'assets/hero.js', PRACOWNIA_PORTAL_FILE ), array(), (string) ( filemtime( dirname( PRACOWNIA_PORTAL_FILE ) . '/assets/hero.js' ) ?: PRACOWNIA_PORTAL_VERSION ), true );
 					}
-					return HeroViews::slider( $items, (bool) ( $attrs['showPrice'] ?? true ) );
+					return HeroViews::slider( $items, self::show_price( $attrs ) );
 				},
 			)
 		);
@@ -246,7 +251,7 @@ final class Blocks {
 					if ( $paged ) {
 						return self::catalog( $q, $model, $filters, $options, $cities, $page, $limit, $res['total'], $items );
 					}
-					return '<div class="psz-training-list-wrap">' . TrainingViews::cards( $items, ! empty( $attrs['compact'] ), (bool) ( $attrs['showPrice'] ?? true ) ) . '</div>';
+					return '<div class="psz-training-list-wrap">' . TrainingViews::cards( $items, ! empty( $attrs['compact'] ), self::show_price( $attrs ) ) . '</div>';
 				},
 			)
 		);
