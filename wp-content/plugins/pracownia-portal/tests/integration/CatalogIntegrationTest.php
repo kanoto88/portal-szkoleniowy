@@ -451,3 +451,22 @@ test( 'panel: admin_head ustawia globalne $parent_file/$submenu_file dla kursów
 		$_GET                    = $old[3];
 	}
 } );
+
+test( 'panel: skrypt korekty menu kursów drukuje się tylko na stronach kursów', static function (): void {
+	$old = array( $GLOBALS['pagenow'] ?? null, $_GET );
+	try {
+		$GLOBALS['pagenow'] = 'edit.php';
+		$_GET               = array( 'post_type' => 'psz_training', 'psz_model' => 'self_paced' );
+		ob_start();
+		\Pracownia\Portal\Admin\CoursesMenu::highlight_script();
+		$out = (string) ob_get_clean();
+		assert_true( false !== strpos( $out, 'toplevel_page_psz-courses' ) && false !== strpos( $out, 'menu-posts-psz_training' ), 'skrypt dla kursów' );
+		$_GET = array( 'post_type' => 'psz_training' );
+		ob_start();
+		\Pracownia\Portal\Admin\CoursesMenu::highlight_script();
+		assert_same( '', (string) ob_get_clean(), 'brak skryptu na liście szkoleń' );
+	} finally {
+		$GLOBALS['pagenow'] = $old[0];
+		$_GET               = $old[1];
+	}
+} );
