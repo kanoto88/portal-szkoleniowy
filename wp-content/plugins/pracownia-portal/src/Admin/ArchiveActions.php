@@ -24,17 +24,26 @@ final class ArchiveActions {
 		add_filter( 'post_row_actions', array( self::class, 'row_actions' ), 10, 2 );
 		add_action( 'load-edit.php', array( self::class, 'intercept_trash' ) );
 		add_action( 'admin_action_psz_archive', array( self::class, 'archive_one' ) );
+		add_action( 'admin_action_psz_restore', array( self::class, 'restore_one' ) );
 		add_action( 'admin_notices', array( self::class, 'notices' ) );
 	}
 
 	/** @param array<string,string> $actions @return array<string,string> */
 	public static function bulk_actions( array $actions ): array {
 		$actions['psz_archive'] = 'Archiwizuj';
+		$actions['psz_restore'] = 'Przywróć (jako szkic)';
 		return $actions;
 	}
 
 	/** @param list<int|string> $ids */
 	public static function handle_bulk( string $redirect, string $action, array $ids ): string {
+		if ( 'psz_restore' === $action ) {
+			$n = 0;
+			foreach ( $ids as $id ) {
+				$n += self::restore( (int) $id ) ? 1 : 0;
+			}
+			return add_query_arg( 'psz_restored', $n, $redirect );
+		}
 		if ( 'psz_archive' !== $action ) {
 			return $redirect;
 		}
@@ -53,8 +62,30 @@ final class ArchiveActions {
 		return 0 !== (int) wp_update_post( array( 'ID' => $id, 'post_status' => LifecycleGuard::ARCHIVED ) );
 	}
 
+	/** Przywrócony wpis wraca jako szkic — do sprawdzenia i ponownej publikacji przez redaktora. */
+	private static function restore( int $id ): bool {
+		$post = get_post( $id );
+		if ( ! $post instanceof \WP_Post || ! in_array( $post->post_type, self::TYPES, true ) || ! current_user_can( 'edit_post', $id ) || LifecycleGuard::ARCHIVED !== $post->post_status ) {
+			return false;
+		}
+		return 0 !== (int) wp_update_post( array( 'ID' => $id, 'post_status' => 'draft' ) );
+	}
+
+	public static function restore_one(): void {
+		$id = isset( $_GET['post'] ) ? (int) $_GET['post'] : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		check_admin_referer( 'psz_restore_' . $id );
+		$ok   = self::restore( $id );
+		$back = wp_get_referer() ?: admin_url( 'edit.php' );
+		wp_safe_redirect( add_query_arg( 'psz_restored', $ok ? 1 : 0, remove_query_arg( array( 'psz_archived', 'psz_protected', 'psz_restored' ), $back ) ) );
+		exit;
+	}
+
 	/** @param array<string,string> $actions @return array<string,string> */
 	public static function row_actions( array $actions, \WP_Post $post ): array {
+		if ( in_array( $post->post_type, self::TYPES, true ) && LifecycleGuard::ARCHIVED === $post->post_status && current_user_can( 'edit_post', $post->ID ) ) {
+			$url                    = wp_nonce_url( admin_url( 'post.php?action=psz_restore&post=' . $post->ID ), 'psz_restore_' . $post->ID );
+			$actions['psz_restore'] = '<a href="' . esc_url( $url ) . '">Przywróć</a>';
+		}
 		if ( ! in_array( $post->post_type, self::TYPES, true ) || ! LifecycleGuard::isProtected( $post ) ) {
 			return $actions;
 		}
@@ -115,6 +146,9 @@ final class ArchiveActions {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended
 		if ( isset( $_GET['psz_archived'] ) && (int) $_GET['psz_archived'] > 0 ) {
 			echo '<div class="notice notice-success is-dismissible"><p>Zarchiwizowano: ' . (int) $_GET['psz_archived'] . '. Archiwalne wpisy znikają z witryny, a historia zostaje.</p></div>';
+		}
+		if ( isset( $_GET['psz_restored'] ) && (int) $_GET['psz_restored'] > 0 ) {
+			echo '<div class="notice notice-success is-dismissible"><p>Przywrócono jako szkic: ' . (int) $_GET['psz_restored'] . '. Sprawdź wpis i opublikuj go ponownie.</p></div>';
 		}
 		if ( isset( $_GET['psz_protected'] ) && (int) $_GET['psz_protected'] > 0 ) {
 			echo '<div class="notice notice-warning is-dismissible"><p>Nie przeniesiono do kosza: ' . (int) $_GET['psz_protected'] . ' zaznaczonych wpisów ma powiązania (produkt, zapisy lub terminy). Wybierz akcję „Archiwizuj” — ukryje je na stronie i zachowa historię.</p></div>';
