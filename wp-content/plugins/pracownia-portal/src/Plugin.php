@@ -37,6 +37,7 @@ final class Plugin {
 		if ( is_admin() ) {
 			Metaboxes::register();
 			\Pracownia\Portal\Admin\CoursesMenu::register();
+			\Pracownia\Portal\Admin\ArchiveActions::register();
 			HeroBox::register();
 			InstallmentSettings::register();
 			\Pracownia\Portal\Admin\InstallmentPayments::register();

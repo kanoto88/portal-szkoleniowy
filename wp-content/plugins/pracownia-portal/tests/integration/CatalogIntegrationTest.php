@@ -343,3 +343,22 @@ test( 'strona główna: kolumna kursów znika (znacznik), gdy nie ma kursów', s
 	}
 	assert_true( false === strpos( $plain, 'psz-home-no-courses' ), 'lista niekompaktowa bez znacznika' );
 } );
+
+test( 'panel: wpis z powiązaniami nie ma „Kosz”, da się go zarchiwizować, a archiwalny znika z witryny', static function (): void {
+	$id   = it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'self_paced', 'course_product_id' => 999999 ), 'Kurs z historią do archiwum' );
+	$post = get_post( $id );
+	$rows = \Pracownia\Portal\Admin\ArchiveActions::row_actions( array( 'trash' => '<a>Kosz</a>', 'edit' => '<a>Edytuj</a>' ), $post );
+	assert_true( ! isset( $rows['trash'] ) && isset( $rows['edit'] ), 'chroniony wpis bez akcji Kosz' );
+	assert_true( false === wp_trash_post( $id ) || 'trash' !== get_post_status( $id ), 'LifecycleGuard nadal blokuje kosz' );
+
+	wp_set_current_user( 1 );
+	try {
+		$url = \Pracownia\Portal\Admin\ArchiveActions::handle_bulk( 'edit.php?post_type=psz_training', 'psz_archive', array( $id ) );
+		assert_true( false !== strpos( $url, 'psz_archived=1' ), 'bulk zwraca licznik: ' . $url );
+		assert_same( 'psz_archived', get_post_status( $id ), 'wpis zarchiwizowany' );
+		assert_same( 'edit.php?x=1', \Pracownia\Portal\Admin\ArchiveActions::handle_bulk( 'edit.php?x=1', 'trash', array( $id ) ), 'inne akcje bez zmian' );
+	} finally {
+		wp_set_current_user( 0 );
+	}
+	assert_true( ! in_array( $id, TrainingQuery::search( '', 'self_paced', 1, 50 )['ids'], true ), 'zarchiwizowany kurs nie jest na liście publicznej' );
+} );
