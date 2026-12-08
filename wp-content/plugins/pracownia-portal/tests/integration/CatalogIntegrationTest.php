@@ -470,3 +470,17 @@ test( 'panel: skrypt korekty menu kursów drukuje się tylko na stronach kursów
 		$_GET               = $old[1];
 	}
 } );
+
+test( 'panel: metabox szkolenia oznacza pola modelami realizacji i ma przełącznik', static function (): void {
+	$id = it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'self_paced' ), 'Kurs do metaboksu' );
+	ob_start();
+	\Pracownia\Portal\Admin\Metaboxes::render_training( get_post( $id ) );
+	$html = (string) ob_get_clean();
+	assert_true( false !== strpos( $html, 'id="psz-training-fields"' ) && false !== strpos( $html, 'psz[delivery_model]' ), 'kontener i wybór modelu' );
+	assert_true( 1 === preg_match( '#data-psz-model="self_paced"[^>]*>.*?Cena kursu#s', $html ), 'cena kursu tylko dla kursów' );
+	assert_true( 1 === preg_match( '#<tr data-psz-model="scheduled"><th scope="row">Rodzaj harmonogramu#', $html ), 'harmonogram tylko dla terminowych' );
+	assert_true( 1 === preg_match( '#<tr data-psz-model="scheduled"><th scope="row">Minimalna liczba sesji#', $html ), 'minimalna liczba sesji tylko dla terminowych' );
+	assert_true( 1 === preg_match( '#<tr><th scope="row">O szkoleniu#', $html ), 'treść wspólna bez ograniczenia' );
+	assert_true( false !== strpos( $html, 'data-psz-model="self_paced"><h4>Dostęp do kursu' ), 'dostęp do kursu tylko dla kursów' );
+	assert_true( false !== strpos( $html, 'c.disabled=off' ), 'ukryte pola są wyłączone, by nie trafiały do formularza' );
+} );
