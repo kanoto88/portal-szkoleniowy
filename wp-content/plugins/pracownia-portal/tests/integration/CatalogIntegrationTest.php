@@ -286,7 +286,7 @@ test( 'panel: kursy mają osobną listę, a lista szkoleń ich nie pokazuje', st
 	assert_true( in_array( $course, $courseList, true ) && ! in_array( $live, $courseList, true ) && ! in_array( $none, $courseList, true ), 'lista Kursy: tylko kursy ' . json_encode( array( $course, $live, $none, $courseList ) ) );
 	assert_true( ! in_array( $course, $liveList, true ) && in_array( $live, $liveList, true ) && in_array( $none, $liveList, true ), 'lista Szkolenia: bez kursów ' . json_encode( array( $course, $live, $none, $liveList ) ) );
 	$views = \Pracownia\Portal\Admin\CoursesMenu::views( array( 'all' => '<a href="edit.php?post_type=psz_training">Wszystkie <span class="count">(3)</span></a>' ) );
-	assert_true( false === strpos( $views['all'], 'count' ), 'liczniki ukryte' );
+	assert_true( 1 === preg_match( '#<span class="count">\\(\\d+\\)</span>#', $views['all'] ) , 'licznik przeliczony zamiast kopii z WordPressa: ' . $views['all'] );
 	$_GET[ \Pracownia\Portal\Admin\CoursesMenu::PARAM ] = 'self_paced';
 	$views = \Pracownia\Portal\Admin\CoursesMenu::views( array( 'all' => '<a href="edit.php?post_type=psz_training&#038;post_status=publish">Opublikowane</a>' ) );
 	unset( $_GET[ \Pracownia\Portal\Admin\CoursesMenu::PARAM ] );
@@ -382,7 +382,7 @@ test( 'panel: archiwizacja zbiorcza kilku kursów naraz i odnośniki widoków z 
 	$views             = \Pracownia\Portal\Admin\CoursesMenu::views( array( 'psz_archived' => "<a href='edit.php?post_status=psz_archived'>Zarchiwizowane <span class=\"count\">(3)</span></a>", 'all' => "<a href='edit.php'>Wszystkie</a>" ) );
 	unset( $_GET['psz_model'] );
 	foreach ( $views as $html ) {
-		assert_true( false !== strpos( $html, 'post_type=psz_training' ) && false !== strpos( $html, 'psz_model=self_paced' ) && false === strpos( $html, 'count' ), 'odnośnik widoku: ' . $html );
+		assert_true( false !== strpos( $html, 'post_type=psz_training' ) && false !== strpos( $html, 'psz_model=self_paced' ) && 1 === preg_match( '#<span class="count">\\(\\d+\\)</span>#', $html ), 'odnośnik widoku: ' . $html );
 	}
 	assert_true( false !== strpos( $views['psz_archived'], 'post_status=psz_archived' ), 'status zachowany' );
 } );
