@@ -38,6 +38,7 @@ final class Plugin {
 			Metaboxes::register();
 			\Pracownia\Portal\Admin\CoursesMenu::register();
 			\Pracownia\Portal\Admin\ArchiveActions::register();
+			\Pracownia\Portal\Admin\EventColumns::register();
 			HeroBox::register();
 			InstallmentSettings::register();
 			\Pracownia\Portal\Admin\InstallmentPayments::register();
