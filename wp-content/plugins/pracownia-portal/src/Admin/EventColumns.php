@@ -55,7 +55,9 @@ final class EventColumns {
 		if ( '' !== $orderby && self::COL !== $orderby ) {
 			return $clauses;
 		}
-		return self::with_date_order( $clauses, 'DESC' === strtoupper( (string) $query->get( 'order' ) ) ? 'DESC' : 'ASC' );
+		// Bez jawnego sortowania WordPress podstawia order=DESC; domyślnie chcemy najbliższy termin na górze.
+		$order = self::COL === $orderby && 'DESC' === strtoupper( (string) $query->get( 'order' ) ) ? 'DESC' : 'ASC';
+		return self::with_date_order( $clauses, $order );
 	}
 
 	/** @param array<string,string> $clauses @return array<string,string> */

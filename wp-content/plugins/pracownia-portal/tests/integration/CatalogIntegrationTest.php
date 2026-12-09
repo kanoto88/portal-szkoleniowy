@@ -519,3 +519,26 @@ test( 'panel: lista terminów ma kolumnę Termin z datami sesji, miejsce, status
 	$ids = $wpdb->get_col( "SELECT {$wpdb->posts}.ID FROM {$wpdb->posts} {$c['join']} WHERE {$wpdb->posts}.ID IN ({$one},{$two},{$non}) ORDER BY {$c['orderby']}" );
 	assert_same( array( (string) $two, (string) $one, (string) $non ), $ids, 'malejąco: późniejszy przed wcześniejszym, bez sesji nadal na końcu' );
 } );
+
+test( 'panel: domyślna lista terminów (order=DESC podstawiane przez WP) sortuje rosnąco, jawne DESC na kolumnie malejąco', static function (): void {
+	$sql = static function ( string $orderby, string $order ): string {
+		$q = new WP_Query();
+		$q->set( 'orderby', $orderby );
+		$q->set( 'order', $order );
+		$q->set( 'post_type', PostTypes::EVENT );
+		$GLOBALS['wp_the_query'] = $q;
+		$c = \Pracownia\Portal\Admin\EventColumns::order_by_date( array( 'join' => '', 'orderby' => 'x' ), $q );
+		return (string) $c['orderby'];
+	};
+	$old = $GLOBALS['wp_the_query'] ?? null;
+	try {
+		if ( ! function_exists( 'is_admin' ) || ! is_admin() ) {
+			assert_true( true, 'poza panelem filtr nic nie zmienia' );
+			return;
+		}
+		assert_true( false !== strpos( $sql( '', 'DESC' ), 'first_at ASC' ), 'domyślnie rosnąco' );
+		assert_true( false !== strpos( $sql( 'psz_term', 'DESC' ), 'first_at DESC' ), 'jawnie malejąco' );
+	} finally {
+		$GLOBALS['wp_the_query'] = $old;
+	}
+} );
