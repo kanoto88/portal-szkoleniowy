@@ -110,7 +110,7 @@ final class EventColumns {
 			$text = $fmt( 'j M Y', $a ) . ' – ' . $fmt( 'j M Y', $b );
 		}
 		$meta = $n > 1 ? '<br><span class="psz-term__meta">' . esc_html( (string) $n ) . ' ' . ( $n < 5 ? 'sesje' : 'sesji' ) . '</span>' : '';
-		$past = $b < time() ? ' psz-term--past' : '';
+		$past = $b < $ts( wp_date( 'Y-m-d H:i:s' ) ) ? ' psz-term--past' : '';
 		return '<strong class="psz-term' . $past . '">' . esc_html( $text ) . '</strong>' . $meta;
 	}
 
