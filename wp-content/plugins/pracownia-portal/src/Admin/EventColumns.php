@@ -63,7 +63,7 @@ final class EventColumns {
 		global $wpdb;
 		$order              = 'DESC' === $order ? 'DESC' : 'ASC';
 		$clauses['join']    = ( $clauses['join'] ?? '' ) . " LEFT JOIN (SELECT event_id, MIN(starts_at_utc) AS first_at FROM {$wpdb->prefix}psz_sessions GROUP BY event_id) psz_s ON psz_s.event_id = {$wpdb->posts}.ID";
-		$clauses['orderby'] = "(psz_s.first_at IS NULL) DESC, psz_s.first_at {$order}, {$wpdb->posts}.ID {$order}";
+		$clauses['orderby'] = "(psz_s.first_at IS NULL) ASC, psz_s.first_at {$order}, {$wpdb->posts}.ID {$order}";
 		return $clauses;
 	}
 
@@ -96,9 +96,9 @@ final class EventColumns {
 		}
 		$ts   = static fn( string $v ): int => (int) strtotime( $v . ' UTC' );
 		$fmt  = static fn( string $f, int $t ): string => wp_date( $f, $t, new \DateTimeZone( 'UTC' ) );
-		$a    = $ts( (string) $rows[0]['starts_local'] );
-		$last = $rows[ count( $rows ) - 1 ];
-		$b    = $ts( (string) $last['ends_local'] );
+		// Sesje nie muszą być wpisane chronologicznie: zakres to najwcześniejszy początek i najpóźniejszy koniec.
+		$a = min( array_map( static fn( array $r ): int => $ts( (string) $r['starts_local'] ), $rows ) );
+		$b = max( array_map( static fn( array $r ): int => $ts( (string) $r['ends_local'] ), $rows ) );
 		$n    = count( $rows );
 		if ( 1 === $n && $fmt( 'Y-m-d', $a ) === $fmt( 'Y-m-d', $b ) ) {
 			$text = $fmt( 'j M Y', $a ) . ', ' . $fmt( 'H:i', $a ) . '–' . $fmt( 'H:i', $b );

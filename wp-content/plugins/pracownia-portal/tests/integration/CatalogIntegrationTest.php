@@ -497,6 +497,9 @@ test( 'panel: lista terminów ma kolumnę Termin z datami sesji, miejsce, status
 	$one = $mk( array( array( '2031-05-09 10:00:00', '2031-05-09 17:00:00' ) ) );
 	$two = $mk( array( array( '2031-05-12 10:00:00', '2031-05-12 17:00:00' ), array( '2031-05-13 10:00:00', '2031-05-13 17:00:00' ) ) );
 	$non = it_post( PostTypes::EVENT, 'draft', array(), 'Bez sesji' );
+	$rev = $mk( array( array( '2031-07-20 10:00:00', '2031-07-20 17:00:00' ), array( '2031-07-02 10:00:00', '2031-07-02 17:00:00' ) ) );
+	$dr  = strip_tags( \Pracownia\Portal\Admin\EventColumns::dates( $rev ) );
+	assert_true( false !== strpos( $dr, '2' ) && 1 === preg_match( '#^2–20 #u', $dr ), 'zakres z chronologicznych granic, nie z pierwszego i ostatniego wiersza: ' . $dr );
 
 	$d1 = strip_tags( \Pracownia\Portal\Admin\EventColumns::dates( $one ) );
 	assert_true( false !== strpos( $d1, '9' ) && false !== strpos( $d1, '2031' ) && false !== strpos( $d1, '10:00–17:00' ), 'jeden dzień z godzinami: ' . $d1 );
@@ -514,5 +517,5 @@ test( 'panel: lista terminów ma kolumnę Termin z datami sesji, miejsce, status
 	assert_same( array( (string) $one, (string) $two, (string) $non ), $ids, 'rosnąco: najbliższy termin, potem późniejszy, na końcu bez sesji' );
 	$c   = \Pracownia\Portal\Admin\EventColumns::with_date_order( array( 'join' => '' ), 'DESC' );
 	$ids = $wpdb->get_col( "SELECT {$wpdb->posts}.ID FROM {$wpdb->posts} {$c['join']} WHERE {$wpdb->posts}.ID IN ({$one},{$two},{$non}) ORDER BY {$c['orderby']}" );
-	assert_same( array( (string) $two, (string) $one ), array_slice( $ids, 1 ), 'malejąco: późniejszy przed wcześniejszym' );
+	assert_same( array( (string) $two, (string) $one, (string) $non ), $ids, 'malejąco: późniejszy przed wcześniejszym, bez sesji nadal na końcu' );
 } );
