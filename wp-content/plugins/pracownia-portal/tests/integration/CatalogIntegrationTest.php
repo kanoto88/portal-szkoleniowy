@@ -286,7 +286,7 @@ test( 'panel: kursy mają osobną listę, a lista szkoleń ich nie pokazuje', st
 	assert_true( in_array( $course, $courseList, true ) && ! in_array( $live, $courseList, true ) && ! in_array( $none, $courseList, true ), 'lista Kursy: tylko kursy ' . json_encode( array( $course, $live, $none, $courseList ) ) );
 	assert_true( ! in_array( $course, $liveList, true ) && in_array( $live, $liveList, true ) && in_array( $none, $liveList, true ), 'lista Szkolenia: bez kursów ' . json_encode( array( $course, $live, $none, $liveList ) ) );
 	$views = \Pracownia\Portal\Admin\CoursesMenu::views( array( 'all' => '<a href="edit.php?post_type=psz_training">Wszystkie <span class="count">(3)</span></a>' ) );
-	assert_true( false === strpos( $views['all'], 'count' ), 'liczniki ukryte' );
+	assert_true( 1 === preg_match( '#<span class="count">\\(\\d+\\)</span>#', $views['all'] ) , 'licznik przeliczony zamiast kopii z WordPressa: ' . $views['all'] );
 	$_GET[ \Pracownia\Portal\Admin\CoursesMenu::PARAM ] = 'self_paced';
 	$views = \Pracownia\Portal\Admin\CoursesMenu::views( array( 'all' => '<a href="edit.php?post_type=psz_training&#038;post_status=publish">Opublikowane</a>' ) );
 	unset( $_GET[ \Pracownia\Portal\Admin\CoursesMenu::PARAM ] );
@@ -382,7 +382,7 @@ test( 'panel: archiwizacja zbiorcza kilku kursów naraz i odnośniki widoków z 
 	$views             = \Pracownia\Portal\Admin\CoursesMenu::views( array( 'psz_archived' => "<a href='edit.php?post_status=psz_archived'>Zarchiwizowane <span class=\"count\">(3)</span></a>", 'all' => "<a href='edit.php'>Wszystkie</a>" ) );
 	unset( $_GET['psz_model'] );
 	foreach ( $views as $html ) {
-		assert_true( false !== strpos( $html, 'post_type=psz_training' ) && false !== strpos( $html, 'psz_model=self_paced' ) && false === strpos( $html, 'count' ), 'odnośnik widoku: ' . $html );
+		assert_true( false !== strpos( $html, 'post_type=psz_training' ) && false !== strpos( $html, 'psz_model=self_paced' ) && 1 === preg_match( '#<span class="count">\\(\\d+\\)</span>#', $html ), 'odnośnik widoku: ' . $html );
 	}
 	assert_true( false !== strpos( $views['psz_archived'], 'post_status=psz_archived' ), 'status zachowany' );
 } );
@@ -541,4 +541,24 @@ test( 'panel: domyślna lista terminów (order=DESC podstawiane przez WP) sortuj
 	} finally {
 		$GLOBALS['wp_the_query'] = $old;
 	}
+} );
+
+test( 'panel: liczniki widoków osobno dla kursów i szkoleń oraz etykiety „Dodaj szkolenie”', static function (): void {
+	$c0 = \Pracownia\Portal\Admin\CoursesMenu::count_for( 'all', true );
+	$s0 = \Pracownia\Portal\Admin\CoursesMenu::count_for( 'all', false );
+	$p0 = \Pracownia\Portal\Admin\CoursesMenu::count_for( 'publish', true );
+	it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'self_paced' ), 'Licznik kurs' );
+	it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'self_paced' ), 'Licznik kurs 2' );
+	it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'scheduled' ), 'Licznik szkolenie' );
+	it_post( PostTypes::TRAINING, 'draft', array(), 'Licznik bez modelu' );
+	assert_same( $c0 + 2, \Pracownia\Portal\Admin\CoursesMenu::count_for( 'all', true ), 'kursy: +2' );
+	assert_same( $s0 + 2, \Pracownia\Portal\Admin\CoursesMenu::count_for( 'all', false ), 'szkolenia (z brakiem modelu): +2' );
+	assert_same( $p0, \Pracownia\Portal\Admin\CoursesMenu::count_for( 'publish', true ), 'szkice nie liczą się jako opublikowane' );
+	$_GET['psz_model'] = 'self_paced';
+	$v = \Pracownia\Portal\Admin\CoursesMenu::views( array( 'all' => "<a href='edit.php?post_type=psz_training'>Wszystkie <span class=\"count\">(999)</span></a>" ) );
+	unset( $_GET['psz_model'] );
+	assert_true( false !== strpos( $v['all'], '(' . ( $c0 + 2 ) . ')' ) && false === strpos( $v['all'], '999' ), 'licznik kursów w widoku: ' . $v['all'] );
+	$labels = get_post_type_object( PostTypes::TRAINING )->labels;
+	assert_same( 'Dodaj szkolenie', $labels->add_new, 'przycisk w Szkoleniach' );
+	assert_same( 'Dodaj termin', get_post_type_object( PostTypes::EVENT )->labels->add_new, 'przycisk w Terminach' );
 } );

@@ -105,23 +105,50 @@ final class CoursesMenu {
 		return false;
 	}
 
-	/** Lista „Kursy” pokazuje tylko kursy samodzielne, lista „Szkolenia” — wszystko poza nimi. */
-	public static function filter_list( \WP_Query $query ): void {
-		global $pagenow;
-		if ( ! is_admin() || ! $query->is_main_query() || 'edit.php' !== $pagenow || PostTypes::TRAINING !== $query->get( 'post_type' ) ) {
-			return;
-		}
-		$key  = Fields::PREFIX . 'delivery_model';
-		$only = self::VALUE === ( isset( $_GET[ self::PARAM ] ) && is_scalar( $_GET[ self::PARAM ] ) ? (string) $_GET[ self::PARAM ] : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$meta = $query->get( 'meta_query' );
-		$meta = is_array( $meta ) ? $meta : array();
-		$meta[] = $only
+	/** @return array<string|int,mixed> Warunek meta: tylko kursy samodzielne albo wszystko poza nimi. */
+	private static function model_clause( bool $courses ): array {
+		$key = Fields::PREFIX . 'delivery_model';
+		return $courses
 			? array( 'key' => $key, 'value' => self::VALUE ) // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 			: array(
 				'relation' => 'OR',
 				array( 'key' => $key, 'compare' => 'NOT EXISTS' ),
 				array( 'key' => $key, 'value' => self::VALUE, 'compare' => '!=' ),
 			);
+	}
+
+	/** Liczba wpisów danej zakładki (kursy albo szkolenia) w widoku `$view` listy. */
+	public static function count_for( string $view, bool $courses ): int {
+		$args = array(
+			'post_type'              => PostTypes::TRAINING,
+			'posts_per_page'         => 1,
+			'fields'                 => 'ids',
+			'no_found_rows'          => false,
+			'update_post_meta_cache' => false,
+			'update_post_term_cache' => false,
+			'meta_query'             => array( self::model_clause( $courses ) ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+		);
+		if ( 'mine' === $view ) {
+			$args['post_status'] = array_values( get_post_stati( array( 'show_in_admin_all_list' => true ) ) );
+			$args['author']      = get_current_user_id();
+		} elseif ( 'all' === $view ) {
+			$args['post_status'] = array_values( get_post_stati( array( 'show_in_admin_all_list' => true ) ) );
+		} else {
+			$args['post_status'] = $view;
+		}
+		return (int) ( new \WP_Query( $args ) )->found_posts;
+	}
+
+	/** Lista „Kursy” pokazuje tylko kursy samodzielne, lista „Szkolenia” — wszystko poza nimi. */
+	public static function filter_list( \WP_Query $query ): void {
+		global $pagenow;
+		if ( ! is_admin() || ! $query->is_main_query() || 'edit.php' !== $pagenow || PostTypes::TRAINING !== $query->get( 'post_type' ) ) {
+			return;
+		}
+		$only = self::VALUE === ( isset( $_GET[ self::PARAM ] ) && is_scalar( $_GET[ self::PARAM ] ) ? (string) $_GET[ self::PARAM ] : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$meta = $query->get( 'meta_query' );
+		$meta = is_array( $meta ) ? $meta : array();
+		$meta[] = self::model_clause( $only );
 		$query->set( 'meta_query', $meta ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 	}
 
@@ -143,7 +170,7 @@ final class CoursesMenu {
 	}
 
 	/**
-	 * Liczniki w widokach (Wszystkie/Opublikowane…) liczą oba rodzaje wpisów, więc je ukrywamy;
+	 * Liczniki w widokach (Wszystkie/Opublikowane…) liczymy osobno dla kursów i szkoleń;
 	 * na liście kursów odnośniki zachowują filtr kursów.
 	 *
 	 * @param array<string,string> $views
@@ -152,7 +179,11 @@ final class CoursesMenu {
 	public static function views( array $views ): array {
 		$courses = self::VALUE === ( isset( $_GET[ self::PARAM ] ) && is_scalar( $_GET[ self::PARAM ] ) ? (string) $_GET[ self::PARAM ] : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		foreach ( $views as $k => $html ) {
+			// Własne liczniki: WordPress liczy kursy i szkolenia razem, a zakładki są rozdzielone.
 			$html = (string) preg_replace( '#\s*<span class="count">.*?</span>#', '', $html );
+			if ( 'trash' !== (string) $k ) {
+				$html = (string) preg_replace( '#</a>#', ' <span class="count">(' . self::count_for( (string) $k, $courses ) . ')</span></a>', $html, 1 );
+			}
 			// Każdy odnośnik dostaje jawnie typ wpisu (i filtr kursów), by „Zarchiwizowane” nie wracało do zwykłych wpisów.
 			$html        = (string) preg_replace_callback(
 				'#href=(["\'])([^"\']*)\1#',
