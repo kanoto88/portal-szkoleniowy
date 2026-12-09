@@ -542,3 +542,23 @@ test( 'panel: domyślna lista terminów (order=DESC podstawiane przez WP) sortuj
 		$GLOBALS['wp_the_query'] = $old;
 	}
 } );
+
+test( 'panel: liczniki widoków osobno dla kursów i szkoleń oraz etykiety „Dodaj szkolenie”', static function (): void {
+	$c0 = \Pracownia\Portal\Admin\CoursesMenu::count_for( 'all', true );
+	$s0 = \Pracownia\Portal\Admin\CoursesMenu::count_for( 'all', false );
+	$p0 = \Pracownia\Portal\Admin\CoursesMenu::count_for( 'publish', true );
+	it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'self_paced' ), 'Licznik kurs' );
+	it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'self_paced' ), 'Licznik kurs 2' );
+	it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'scheduled' ), 'Licznik szkolenie' );
+	it_post( PostTypes::TRAINING, 'draft', array(), 'Licznik bez modelu' );
+	assert_same( $c0 + 2, \Pracownia\Portal\Admin\CoursesMenu::count_for( 'all', true ), 'kursy: +2' );
+	assert_same( $s0 + 2, \Pracownia\Portal\Admin\CoursesMenu::count_for( 'all', false ), 'szkolenia (z brakiem modelu): +2' );
+	assert_same( $p0, \Pracownia\Portal\Admin\CoursesMenu::count_for( 'publish', true ), 'szkice nie liczą się jako opublikowane' );
+	$_GET['psz_model'] = 'self_paced';
+	$v = \Pracownia\Portal\Admin\CoursesMenu::views( array( 'all' => "<a href='edit.php?post_type=psz_training'>Wszystkie <span class=\"count\">(999)</span></a>" ) );
+	unset( $_GET['psz_model'] );
+	assert_true( false !== strpos( $v['all'], '(' . ( $c0 + 2 ) . ')' ) && false === strpos( $v['all'], '999' ), 'licznik kursów w widoku: ' . $v['all'] );
+	$labels = get_post_type_object( PostTypes::TRAINING )->labels;
+	assert_same( 'Dodaj szkolenie', $labels->add_new, 'przycisk w Szkoleniach' );
+	assert_same( 'Dodaj termin', get_post_type_object( PostTypes::EVENT )->labels->add_new, 'przycisk w Terminach' );
+} );

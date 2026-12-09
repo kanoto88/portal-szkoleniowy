@@ -67,12 +67,17 @@ final class PostTypes {
 
 	/** @param list<string> $supports */
 	private static function type( string $type, string $plural, string $singular, bool $public, string $slug, array $supports, string $icon ): void {
+		// Dopełniacz/biernik do przycisków: „Dodaj szkolenie”, a nie „Dodaj wpis”.
+		$acc = array( 'Szkolenie' => 'szkolenie', 'Termin' => 'termin', 'Prowadzący' => 'prowadzącego', 'Lokalizacja' => 'lokalizację' )[ $singular ] ?? strtolower( $singular );
 		register_post_type(
 			$type,
 			array(
 				'labels'       => array(
 					'name'          => $plural,
 					'singular_name' => $singular,
+					'add_new'       => 'Dodaj ' . $acc,
+					'add_new_item'  => 'Dodaj ' . $acc,
+					'edit_item'     => 'Edytuj ' . $acc,
 				),
 				'public'       => $public,
 				'show_ui'      => true,
