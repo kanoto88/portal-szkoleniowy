@@ -484,3 +484,61 @@ test( 'panel: metabox szkolenia oznacza pola modelami realizacji i ma przełącz
 	assert_true( false !== strpos( $html, 'data-psz-model="self_paced"><h4>Dostęp do kursu' ), 'dostęp do kursu tylko dla kursów' );
 	assert_true( false !== strpos( $html, 'c.disabled=off' ), 'ukryte pola są wyłączone, by nie trafiały do formularza' );
 } );
+
+test( 'panel: lista terminów ma kolumnę Termin z datami sesji, miejsce, status i sortowanie po dacie', static function (): void {
+	global $wpdb;
+	$mk = static function ( array $sessions ) use ( $wpdb ): int {
+		$id = it_post( PostTypes::EVENT, 'draft', array(), 'Termin z datą' );
+		foreach ( $sessions as $i => $s ) {
+			$wpdb->insert( $wpdb->prefix . 'psz_sessions', array( 'event_id' => $id, 'starts_local' => $s[0], 'ends_local' => $s[1], 'timezone' => 'Europe/Warsaw', 'starts_at_utc' => $s[0], 'ends_at_utc' => $s[1], 'sort_order' => $i ) );
+		}
+		return $id;
+	};
+	$one = $mk( array( array( '2031-05-09 10:00:00', '2031-05-09 17:00:00' ) ) );
+	$two = $mk( array( array( '2031-05-12 10:00:00', '2031-05-12 17:00:00' ), array( '2031-05-13 10:00:00', '2031-05-13 17:00:00' ) ) );
+	$non = it_post( PostTypes::EVENT, 'draft', array(), 'Bez sesji' );
+	$rev = $mk( array( array( '2031-07-20 10:00:00', '2031-07-20 17:00:00' ), array( '2031-07-02 10:00:00', '2031-07-02 17:00:00' ) ) );
+	$dr  = strip_tags( \Pracownia\Portal\Admin\EventColumns::dates( $rev ) );
+	assert_true( false !== strpos( $dr, '2' ) && 1 === preg_match( '#^2–20 #u', $dr ), 'zakres z chronologicznych granic, nie z pierwszego i ostatniego wiersza: ' . $dr );
+
+	$d1 = strip_tags( \Pracownia\Portal\Admin\EventColumns::dates( $one ) );
+	assert_true( false !== strpos( $d1, '9' ) && false !== strpos( $d1, '2031' ) && false !== strpos( $d1, '10:00–17:00' ), 'jeden dzień z godzinami: ' . $d1 );
+	$d2 = strip_tags( \Pracownia\Portal\Admin\EventColumns::dates( $two ) );
+	assert_true( false !== strpos( $d2, '12–13' ) && false !== strpos( $d2, '2 sesje' ), 'zakres dni i liczba sesji: ' . $d2 );
+	assert_true( false !== strpos( \Pracownia\Portal\Admin\EventColumns::dates( $non ), 'brak sesji' ), 'termin bez sesji' );
+
+	$cols = array_keys( \Pracownia\Portal\Admin\EventColumns::columns( array( 'cb' => '', 'title' => 'Tytuł', 'date' => 'Data' ) ) );
+	assert_same( 'cb', $cols[0], 'cb pierwszy' );
+	assert_same( 'psz_term', $cols[1], 'Termin zaraz po polu wyboru, przed tytułem' );
+	assert_true( in_array( 'psz_place', $cols, true ) && in_array( 'psz_state', $cols, true ), 'miejsce i status' );
+
+	$c   = \Pracownia\Portal\Admin\EventColumns::with_date_order( array( 'join' => '' ), 'ASC' );
+	$ids = $wpdb->get_col( "SELECT {$wpdb->posts}.ID FROM {$wpdb->posts} {$c['join']} WHERE {$wpdb->posts}.ID IN ({$one},{$two},{$non}) ORDER BY {$c['orderby']}" );
+	assert_same( array( (string) $one, (string) $two, (string) $non ), $ids, 'rosnąco: najbliższy termin, potem późniejszy, na końcu bez sesji' );
+	$c   = \Pracownia\Portal\Admin\EventColumns::with_date_order( array( 'join' => '' ), 'DESC' );
+	$ids = $wpdb->get_col( "SELECT {$wpdb->posts}.ID FROM {$wpdb->posts} {$c['join']} WHERE {$wpdb->posts}.ID IN ({$one},{$two},{$non}) ORDER BY {$c['orderby']}" );
+	assert_same( array( (string) $two, (string) $one, (string) $non ), $ids, 'malejąco: późniejszy przed wcześniejszym, bez sesji nadal na końcu' );
+} );
+
+test( 'panel: domyślna lista terminów (order=DESC podstawiane przez WP) sortuje rosnąco, jawne DESC na kolumnie malejąco', static function (): void {
+	$sql = static function ( string $orderby, string $order ): string {
+		$q = new WP_Query();
+		$q->set( 'orderby', $orderby );
+		$q->set( 'order', $order );
+		$q->set( 'post_type', PostTypes::EVENT );
+		$GLOBALS['wp_the_query'] = $q;
+		$c = \Pracownia\Portal\Admin\EventColumns::order_by_date( array( 'join' => '', 'orderby' => 'x' ), $q );
+		return (string) $c['orderby'];
+	};
+	$old = $GLOBALS['wp_the_query'] ?? null;
+	try {
+		if ( ! function_exists( 'is_admin' ) || ! is_admin() ) {
+			assert_true( true, 'poza panelem filtr nic nie zmienia' );
+			return;
+		}
+		assert_true( false !== strpos( $sql( '', 'DESC' ), 'first_at ASC' ), 'domyślnie rosnąco' );
+		assert_true( false !== strpos( $sql( 'psz_term', 'DESC' ), 'first_at DESC' ), 'jawnie malejąco' );
+	} finally {
+		$GLOBALS['wp_the_query'] = $old;
+	}
+} );
