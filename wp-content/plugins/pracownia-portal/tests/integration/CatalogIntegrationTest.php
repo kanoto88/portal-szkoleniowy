@@ -588,3 +588,8 @@ test( 'menu główne: edytowalny post wp_navigation z domyślnymi pozycjami, pow
 	$header = (string) file_get_contents( dirname( __DIR__, 4 ) . '/themes/pracownia-rozwoju/parts/header.html' );
 	assert_true( false !== strpos( $header, 'wp:navigation ' ) && false === strpos( $header, 'wp:navigation-link' ), 'nagłówek w motywie nie ma linków na sztywno' );
 } );
+
+test( 'motyw: panel zakupu w kolumnie ofert nie jest sticky osobno (nie nachodzi na Kolejne terminy)', static function (): void {
+	$css = (string) file_get_contents( dirname( __DIR__, 4 ) . '/themes/pracownia-rozwoju/style.css' );
+	assert_true( 1 === preg_match( '#\.psz-offer-col \.psz-buy-panel\s*\{[^}]*position:\s*static#', $css ), 'reguła .psz-offer-col .psz-buy-panel { position: static }' );
+} );
