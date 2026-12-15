@@ -832,3 +832,6 @@ header.wp-block-template-part { position: relative; }
 .psz-home-cols:has(.psz-home-no-courses) .psz-event-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; }
 .psz-home-cols:has(.psz-home-no-courses) .psz-event-card:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
 @media (max-width: 720px) { .psz-home-cols:has(.psz-home-no-courses) .psz-event-list { grid-template-columns: 1fr; } .psz-home-cols:has(.psz-home-no-courses) .psz-event-card:nth-last-child(2):nth-child(odd) { border-bottom: 1px solid var(--psz-line); } }
+
+/* Strona szkolenia: panel zakupu w kolumnie „Najbliższy termin” nie jest przyklejony osobno (zasłaniał „Kolejne terminy” przy przewijaniu). */
+.psz-offer-col .psz-buy-panel { position: static; top: auto; }
