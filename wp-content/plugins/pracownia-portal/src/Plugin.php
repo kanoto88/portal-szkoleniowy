@@ -34,6 +34,7 @@ final class Plugin {
 		LifecycleGuard::register();
 		ModelChangeGuard::register();
 		PurchaseGuard::register();
+		\Pracownia\Portal\Admin\MainMenu::register();
 		if ( is_admin() ) {
 			Metaboxes::register();
 			\Pracownia\Portal\Admin\CoursesMenu::register();
