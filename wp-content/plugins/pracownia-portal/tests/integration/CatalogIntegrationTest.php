@@ -593,3 +593,36 @@ test( 'motyw: panel zakupu w kolumnie ofert nie jest sticky osobno (nie nachodzi
 	$css = (string) file_get_contents( dirname( __DIR__, 4 ) . '/themes/pracownia-rozwoju/style.css' );
 	assert_true( 1 === preg_match( '#\.psz-offer-col \.psz-buy-panel\s*\{[^}]*position:\s*static#', $css ), 'reguła .psz-offer-col .psz-buy-panel { position: static }' );
 } );
+
+test( 'terminy: da się zarchiwizować termin z produktem; zarchiwizowany termin zostaje widoczny informacyjnie (noindex)', static function (): void {
+	global $wp_post_statuses;
+	[ $event ] = vw_event();
+	assert_true( \Pracownia\Portal\Content\LifecycleGuard::isProtected( get_post( $event ) ), 'termin z produktem jest chroniony przed koszem' );
+	wp_set_current_user( 1 );
+	try {
+		$row = \Pracownia\Portal\Admin\ArchiveActions::row_actions( array( 'trash' => '<a>Kosz</a>' ), get_post( $event ) );
+		assert_true( isset( $row['psz_archive'] ) && ! isset( $row['trash'] ), 'wiersz terminu: Archiwizuj zamiast Kosz' );
+		$url = \Pracownia\Portal\Admin\ArchiveActions::handle_bulk( 'edit.php', 'psz_archive', array( $event ) );
+		assert_true( false !== strpos( $url, 'psz_archived=1' ), 'zarchiwizowano termin: ' . $url );
+	} finally {
+		wp_set_current_user( 0 );
+	}
+	assert_same( 'psz_archived', get_post_status( $event ), 'status terminu' );
+
+	$before = $wp_post_statuses['psz_archived']->public;
+	$q      = new WP_Query();
+	$GLOBALS['wp_the_query'] = $q;
+	$q->query( array( 'p' => $event, 'post_type' => PostTypes::EVENT, 'post_status' => 'any' ) );
+	$posts = \Pracownia\Portal\Content\LifecycleGuard::show_archived_event( $q->posts, $q );
+	assert_true( 1 === count( $posts ), 'termin w wynikach' );
+	assert_true( true === $wp_post_statuses['psz_archived']->public, 'dla pojedynczego terminu status jest w tym żądaniu publiczny' );
+	$wp_post_statuses['psz_archived']->public = $before;
+
+	$other = it_post( PostTypes::TRAINING, 'draft', array(), 'Archiwalne szkolenie' );
+	wp_update_post( array( 'ID' => $other, 'post_status' => 'psz_archived' ) );
+	$q2 = new WP_Query();
+	$GLOBALS['wp_the_query'] = $q2;
+	$q2->query( array( 'p' => $other, 'post_type' => PostTypes::TRAINING, 'post_status' => 'any' ) );
+	\Pracownia\Portal\Content\LifecycleGuard::show_archived_event( $q2->posts, $q2 );
+	assert_same( $before, $wp_post_statuses['psz_archived']->public, 'zarchiwizowane szkolenie pozostaje niepubliczne' );
+} );
