@@ -64,6 +64,15 @@ foreach ( $stare as $tp ) {
 		echo "Usunięto zapisaną kopię nagłówka (zastąpi ją nagłówek z motywu).\n";
 	}
 }
+// Zapisany nagłówek z linkami wpisanymi na sztywno przesłania nowy (menu edytowalne z panelu) — usuń go.
+$stare = get_posts( array( 'post_type' => 'wp_template_part', 'post_status' => 'any', 'name' => 'header', 'numberposts' => -1 ) );
+foreach ( $stare as $tp ) {
+	if ( false !== strpos( $tp->post_content, 'wp:navigation-link' ) && false === strpos( $tp->post_content, '"ref"' ) ) {
+		wp_delete_post( $tp->ID, true );
+		echo "Usunięto zapisaną kopię nagłówka z linkami na sztywno (menu główne edytuje się w Wygląd → Menu strony).\n";
+	}
+}
+echo 'Menu główne: #' . \Pracownia\Portal\Admin\MainMenu::ensure() . ".\n";
 $blogname = trim( (string) get_option( 'blogname' ) );
 if ( '' === $blogname || 'PP' === $blogname ) {
 	update_option( 'blogname', 'Pracownia Rozwoju' );

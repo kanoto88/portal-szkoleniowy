@@ -562,3 +562,29 @@ test( 'panel: liczniki widoków osobno dla kursów i szkoleń oraz etykiety „D
 	assert_same( 'Dodaj szkolenie', $labels->add_new, 'przycisk w Szkoleniach' );
 	assert_same( 'Dodaj termin', get_post_type_object( PostTypes::EVENT )->labels->add_new, 'przycisk w Terminach' );
 } );
+
+test( 'menu główne: edytowalny post wp_navigation z domyślnymi pozycjami, powiązany z blokiem nawigacji w nagłówku', static function (): void {
+	delete_option( \Pracownia\Portal\Admin\MainMenu::OPTION );
+	$id   = \Pracownia\Portal\Admin\MainMenu::ensure();
+	$post = get_post( $id );
+	assert_true( $id > 0 && $post instanceof WP_Post && 'wp_navigation' === $post->post_type && 'publish' === $post->post_status, 'menu utworzone' );
+	foreach ( array( '/szkolenia/', '/prowadzacy/', '/terminy/', '/faq/', '/kontakt/', '/konto/', 'psz-nav__mega', 'psz-nav__account' ) as $needle ) {
+		assert_true( false !== strpos( $post->post_content, $needle ), 'pozycja/klasa w menu: ' . $needle );
+	}
+	assert_same( $id, \Pracownia\Portal\Admin\MainMenu::ensure(), 'ensure jest idempotentne' );
+
+	$nav = array( 'blockName' => 'core/navigation', 'attrs' => array( 'className' => 'psz-nav' ), 'innerBlocks' => array() );
+	assert_same( $id, \Pracownia\Portal\Admin\MainMenu::bind_header_nav( $nav )['attrs']['ref'], 'blok nagłówka dostaje ref menu głównego' );
+	$own = $nav;
+	$own['attrs']['ref'] = 123456;
+	assert_same( 123456, \Pracownia\Portal\Admin\MainMenu::bind_header_nav( $own )['attrs']['ref'], 'jawny ref z edytora ma pierwszeństwo' );
+	$other = array( 'blockName' => 'core/navigation', 'attrs' => array( 'className' => 'inna' ), 'innerBlocks' => array() );
+	assert_true( ! isset( \Pracownia\Portal\Admin\MainMenu::bind_header_nav( $other )['attrs']['ref'] ), 'inne menu bez zmian' );
+
+	wp_trash_post( $id );
+	$again = \Pracownia\Portal\Admin\MainMenu::ensure();
+	assert_true( $again > 0 && $again !== $id, 'po wyrzuceniu do kosza menu jest tworzone na nowo' );
+
+	$header = (string) file_get_contents( dirname( __DIR__, 4 ) . '/themes/pracownia-rozwoju/parts/header.html' );
+	assert_true( false !== strpos( $header, 'wp:navigation ' ) && false === strpos( $header, 'wp:navigation-link' ), 'nagłówek w motywie nie ma linków na sztywno' );
+} );

@@ -307,9 +307,12 @@ test( 'widoki: nagłówek i stopka motywu mają logo, nawigację, panel uczestni
 	$footer = (string) file_get_contents( $dir . '/footer.html' );
 	// Logo: grupa .psz-logo z blokami Logo witryny i Tytuł witryny (edytowalne, bez Custom HTML).
 	assert_true( false !== strpos( $header, 'psz-logo' ) && false !== strpos( $header, 'wp:site-logo' ) && false !== strpos( $header, 'wp:site-title' ), 'logo jako bloki witryny' );
+	// Menu główne jest edytowalne z panelu (wp_navigation), więc linki są w jego domyślnej treści, a nie w pliku nagłówka.
+	$menu = \Pracownia\Portal\Admin\MainMenu::default_content();
 	foreach ( array( '/szkolenia/', '/prowadzacy/', '/terminy/', '/konto/' ) as $path ) {
-		assert_true( false !== strpos( $header, 'href="' . $path . '"' ) || false !== strpos( $header, '"url":"' . $path . '"' ), 'nagłówek: brak ' . $path );
+		assert_true( false !== strpos( $menu, '"url":"' . $path . '"' ), 'menu główne: brak ' . $path );
 	}
+	assert_true( false !== strpos( $header, 'href="/konto/"' ), 'nagłówek: przycisk Panel uczestnika' );
 	foreach ( array( '/polityka-prywatnosci/', '/regulamin/', '/pliki-cookies/', '/dostepnosc/' ) as $path ) {
 		assert_true( false !== strpos( $footer, 'href="' . $path . '"' ), 'stopka: brak ' . $path );
 	}
