@@ -60,7 +60,7 @@ final class Blocks {
 					'uses_context'    => array( 'postId' ),
 					'render_callback' => static function ( array $attrs, string $content, \WP_Block $block ) use ( $method ): string {
 						$id = (int) ( $block->context['postId'] ?? get_the_ID() );
-						$e  = $id > 0 && PostTypes::EVENT === get_post_type( $id ) && 'publish' === get_post_status( $id ) ? EventData::load( $id ) : null;
+						$e  = $id > 0 && PostTypes::EVENT === get_post_type( $id ) && in_array( get_post_status( $id ), array( 'publish', \Pracownia\Portal\Content\LifecycleGuard::ARCHIVED ), true ) ? EventData::load( $id ) : null; // archiwalny termin pozostaje widoczny informacyjnie (sprzedaż blokuje SaleState)
 						return null === $e ? '' : EventViews::$method( $e );
 					},
 				)

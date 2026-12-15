@@ -612,9 +612,13 @@ test( 'terminy: da się zarchiwizować termin z produktem; zarchiwizowany termin
 	$before = $wp_post_statuses['psz_archived']->public;
 	$q      = new WP_Query();
 	$GLOBALS['wp_the_query'] = $q;
-	$q->query( array( 'p' => $event, 'post_type' => PostTypes::EVENT, 'post_status' => 'any' ) );
+	$q->query( array( 'p' => $event, 'post_type' => PostTypes::EVENT, 'post_status' => 'psz_archived' ) );
 	$posts = \Pracownia\Portal\Content\LifecycleGuard::show_archived_event( $q->posts, $q );
 	assert_true( 1 === count( $posts ), 'termin w wynikach' );
+	$GLOBALS['post'] = get_post( $event );
+	$html            = do_blocks( '<!-- wp:pracownia/event-summary /-->' );
+	assert_true( '' !== trim( (string) $html ), 'zarchiwizowany termin renderuje blok informacyjny' );
+	assert_true( false === (bool) ( EventData::load( $event )['can_buy'] ?? true ), 'zarchiwizowany termin nie jest do kupienia' );
 	assert_true( true === $wp_post_statuses['psz_archived']->public, 'dla pojedynczego terminu status jest w tym żądaniu publiczny' );
 	$wp_post_statuses['psz_archived']->public = $before;
 
@@ -622,7 +626,7 @@ test( 'terminy: da się zarchiwizować termin z produktem; zarchiwizowany termin
 	wp_update_post( array( 'ID' => $other, 'post_status' => 'psz_archived' ) );
 	$q2 = new WP_Query();
 	$GLOBALS['wp_the_query'] = $q2;
-	$q2->query( array( 'p' => $other, 'post_type' => PostTypes::TRAINING, 'post_status' => 'any' ) );
+	$q2->query( array( 'p' => $other, 'post_type' => PostTypes::TRAINING, 'post_status' => 'psz_archived' ) );
 	\Pracownia\Portal\Content\LifecycleGuard::show_archived_event( $q2->posts, $q2 );
 	assert_same( $before, $wp_post_statuses['psz_archived']->public, 'zarchiwizowane szkolenie pozostaje niepubliczne' );
 } );
