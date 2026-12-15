@@ -19,6 +19,40 @@ final class LifecycleGuard {
 		add_action( 'init', array( self::class, 'register_status' ) );
 		add_filter( 'pre_trash_post', array( self::class, 'block_trash' ), 10, 2 );
 		add_filter( 'pre_delete_post', array( self::class, 'block_delete' ), 10, 2 );
+		add_filter( 'posts_results', array( self::class, 'show_archived_event' ), 10, 2 );
+		add_filter( 'wp_robots', array( self::class, 'noindex_archived_event' ) );
+	}
+
+	/**
+	 * Zarchiwizowany termin pozostaje dostępny informacyjnie pod swoim adresem (spec. §17), choć sam status
+	 * jest niepubliczny (nie trafia do list, REST ani wyszukiwarki). Dla głównego zapytania pojedynczego terminu
+	 * rdzeń zaczyna traktować status jako publiczny dopiero w tym żądaniu.
+	 *
+	 * @param array<int,\WP_Post> $posts
+	 * @return array<int,\WP_Post>
+	 */
+	public static function show_archived_event( array $posts, \WP_Query $query ): array {
+		if ( ! $query->is_main_query() || ! $query->is_singular() || 1 !== count( $posts ) ) {
+			return $posts;
+		}
+		$post = $posts[0];
+		if ( PostTypes::EVENT === $post->post_type && self::ARCHIVED === $post->post_status ) {
+			global $wp_post_statuses;
+			if ( isset( $wp_post_statuses[ self::ARCHIVED ] ) ) {
+				$wp_post_statuses[ self::ARCHIVED ]->public = true; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			}
+		}
+		return $posts;
+	}
+
+	/** @param array<string,mixed> $robots @return array<string,mixed> */
+	public static function noindex_archived_event( array $robots ): array {
+		if ( is_singular( PostTypes::EVENT ) && self::ARCHIVED === get_post_status() ) {
+			$robots['noindex']  = true;
+			$robots['nofollow'] = true;
+			unset( $robots['index'], $robots['follow'] );
+		}
+		return $robots;
 	}
 
 	public static function register_status(): void {
