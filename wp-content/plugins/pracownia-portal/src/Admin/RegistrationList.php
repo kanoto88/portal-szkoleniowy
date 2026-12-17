@@ -15,7 +15,8 @@ use Pracownia\Portal\Domain\RegistrationStatus;
 final class RegistrationList {
 
 	public const EXPORT_ACTION = 'psz_export_registrations';
-	private const LIMIT        = 1000;
+	private const SHOW_LIMIT   = 200;
+	private const BATCH        = 500;
 
 	/** Statusy zajmujące miejsce (zapis jest „żywy”). */
 	private const ACTIVE = array( 'confirmed', 'pending_payment', 'installment_requested', 'payment_review' );
@@ -48,20 +49,34 @@ final class RegistrationList {
 		add_meta_box( 'psz_registrations_box', 'Zapisani', array( self::class, 'render' ), array( PostTypes::EVENT, PostTypes::TRAINING ), 'normal', 'default' );
 	}
 
+	/** Warunek WHERE (r.*) dla terminu albo kursu bez terminu. */
+	private static function scope( int $eventId, int $trainingId ): string {
+		global $wpdb;
+		return $eventId > 0 ? $wpdb->prepare( 'r.event_id = %d', $eventId ) : $wpdb->prepare( 'r.training_id = %d AND r.event_id IS NULL', $trainingId );
+	}
+
 	/**
-	 * Zapisy terminu (`$eventId`) albo kursu samodzielnego (`$trainingId`, zapisy bez terminu).
+	 * Zapisy terminu (`$eventId`) albo kursu samodzielnego (`$trainingId`, zapisy bez terminu), stronicowane po id.
 	 *
 	 * @return list<array<string,mixed>>
 	 */
-	public static function rows( int $eventId, int $trainingId = 0 ): array {
+	public static function rows( int $eventId, int $trainingId = 0, int $limit = self::SHOW_LIMIT, int $afterId = 0 ): array {
 		global $wpdb;
 		$r     = $wpdb->prefix . 'psz_registrations';
 		$p     = $wpdb->prefix . 'psz_payment_plans';
-		$where = $eventId > 0 ? $wpdb->prepare( 'r.event_id = %d', $eventId ) : $wpdb->prepare( 'r.training_id = %d AND r.event_id IS NULL', $trainingId );
+		$where = self::scope( $eventId, $trainingId ) . $wpdb->prepare( ' AND r.id > %d', $afterId );
 		$sql   = "SELECT r.id, r.event_id, r.order_id, r.participant_first_name AS first_name, r.participant_last_name AS last_name, r.participant_email AS email, r.participant_phone AS phone, r.status, r.created_at, r.price_snapshot, r.currency_snapshot AS currency, p.status AS plan_status
-			FROM {$r} r LEFT JOIN {$p} p ON p.registration_id = r.id WHERE {$where} ORDER BY r.created_at ASC, r.id ASC LIMIT " . self::LIMIT; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			FROM {$r} r LEFT JOIN {$p} p ON p.registration_id = r.id WHERE {$where} ORDER BY r.id ASC LIMIT " . max( 1, $limit ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		$rows  = $wpdb->get_results( $sql, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		return is_array( $rows ) ? $rows : array();
+	}
+
+	/** Sumy liczone osobno od wyświetlanych wierszy (nie zależą od limitu). @return array{total:int,active:int} */
+	public static function totals( int $eventId, int $trainingId = 0 ): array {
+		global $wpdb;
+		$act = "'" . implode( "','", self::ACTIVE ) . "'";
+		$row = $wpdb->get_row( "SELECT COUNT(*) AS total, SUM(r.status IN ({$act})) AS active FROM {$wpdb->prefix}psz_registrations r WHERE " . self::scope( $eventId, $trainingId ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		return array( 'total' => (int) ( $row['total'] ?? 0 ), 'active' => (int) ( $row['active'] ?? 0 ) );
 	}
 
 	/**
@@ -145,14 +160,15 @@ final class RegistrationList {
 
 	/** @param list<array<string,mixed>> $rows */
 	private static function table( array $rows, int $eventId, int $trainingId, int $capacity ): void {
-		$active = 0;
-		foreach ( $rows as $r ) {
-			$active += in_array( (string) $r['status'], self::ACTIVE, true ) ? 1 : 0;
-		}
+		$t      = self::totals( $eventId, $trainingId );
+		$active = $t['active'];
 		echo '<p class="psz-reg__sum"><strong>' . esc_html( (string) $active ) . ( $capacity > 0 ? ' / ' . esc_html( (string) $capacity ) : '' ) . '</strong> ' . ( $capacity > 0 ? 'zajętych miejsc' : 'aktywnych zapisów' ) . '</p>';
 		if ( array() === $rows ) {
 			echo '<p class="description">Brak zapisów.</p>';
 			return;
+		}
+		if ( $t['total'] > count( $rows ) ) {
+			echo '<p class="description">Pokazano ' . esc_html( (string) count( $rows ) ) . ' z ' . esc_html( (string) $t['total'] ) . ' zapisów. Pełną listę zawiera plik CSV.</p>';
 		}
 		echo '<table class="widefat striped psz-reg"><thead><tr><th>Uczestnik</th><th>E-mail</th><th>Telefon</th><th>Status zapisu</th><th>Płatność</th><th>Zamówienie</th><th>Zapisany</th></tr></thead><tbody>';
 		foreach ( $rows as $r ) {
@@ -189,9 +205,14 @@ final class RegistrationList {
 		$out = fopen( 'php://output', 'w' );
 		fwrite( $out, "\xEF\xBB\xBF" );
 		fputcsv( $out, array( 'Imię', 'Nazwisko', 'E-mail', 'Telefon', 'Status zapisu', 'Płatność', 'Zamówienie', 'Zapisany' ), ';' );
-		foreach ( self::rows( $event, $training ) as $r ) {
-			fputcsv( $out, array_map( array( self::class, 'csv_cell' ), array( (string) $r['first_name'], (string) $r['last_name'], (string) $r['email'], (string) $r['phone'], self::status_label( (string) $r['status'] ), self::payment_label( $r ), (string) ( $r['order_id'] ?? '' ), (string) $r['created_at'] ) ), ';' );
-		}
+		$after = 0;
+		do {
+			$batch = self::rows( $event, $training, self::BATCH, $after );
+			foreach ( $batch as $r ) {
+				fputcsv( $out, array_map( array( self::class, 'csv_cell' ), array( (string) $r['first_name'], (string) $r['last_name'], (string) $r['email'], (string) $r['phone'], self::status_label( (string) $r['status'] ), self::payment_label( $r ), (string) ( $r['order_id'] ?? '' ), (string) $r['created_at'] ) ), ';' );
+				$after = (int) $r['id'];
+			}
+		} while ( count( $batch ) === self::BATCH );
 		fclose( $out );
 		exit;
 	}

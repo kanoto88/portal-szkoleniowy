@@ -674,6 +674,13 @@ test( 'panel: lista zapisanych przy terminie i kursie (odczyt), licznik na liśc
 	$html2 = (string) ob_get_clean();
 	assert_true( false !== strpos( $html2, 'kasia@example.com' ) && false === strpos( $html2, 'anna@example.com' ), 'kurs samodzielny: tylko zapisy bez terminu' );
 
+	$tot = \Pracownia\Portal\Admin\RegistrationList::totals( $ev );
+	assert_same( array( 'total' => 4, 'active' => 3 ), $tot, 'sumy niezależne od limitu wierszy' );
+	$page1 = \Pracownia\Portal\Admin\RegistrationList::rows( $ev, 0, 2 );
+	$page2 = \Pracownia\Portal\Admin\RegistrationList::rows( $ev, 0, 2, (int) $page1[1]['id'] );
+	assert_same( 2, count( $page1 ), 'pierwsza strona po 2' );
+	assert_same( 2, count( $page2 ), 'druga strona po 2 (stronicowanie po id)' );
+	assert_true( (int) $page2[0]['id'] > (int) $page1[1]['id'], 'strony bez powtórzeń' );
 	assert_same( "'=Bad", \Pracownia\Portal\Admin\RegistrationList::csv_cell( '=Bad' ), 'CSV: formuła zneutralizowana' );
 	assert_same( 'Anna', \Pracownia\Portal\Admin\RegistrationList::csv_cell( 'Anna' ), 'CSV: zwykły tekst bez zmian' );
 	unset( $r1, $r2, $r4, $c1 );
