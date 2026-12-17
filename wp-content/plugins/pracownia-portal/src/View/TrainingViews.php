@@ -47,8 +47,8 @@ final class TrainingViews {
 	/** Grupa docelowa i wymagania, cele, program. @param array<string,mixed> $t */
 	public static function body( array $t ): string {
 		$h = '';
-		foreach ( array( 'goals' => 'Czego się nauczysz', 'requirements' => 'Wymagania', 'program' => 'Program' ) as $key => $heading ) {
-			if ( '' !== $t[ $key ] ) {
+		foreach ( array( 'about' => 'O szkoleniu', 'goals' => 'Czego się nauczysz', 'requirements' => 'Wymagania', 'program' => 'Program' ) as $key => $heading ) {
+			if ( '' !== trim( (string) ( $t[ $key ] ?? '' ) ) ) {
 				$h .= '<section class="psz-section"><h2>' . esc_html( $heading ) . '</h2>' . wp_kses_post( wpautop( (string) $t[ $key ] ) ) . '</section>';
 			}
 		}

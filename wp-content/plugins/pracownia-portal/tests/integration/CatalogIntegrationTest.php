@@ -764,3 +764,12 @@ test( 'zapisani: zamówienia sklepu na produkt terminu są widoczne na liście, 
 	assert_true( \Pracownia\Portal\Admin\RegistrationList::totals( $event )['active'] >= 2, 'sumy zajętych miejsc widoczne bez manage_woocommerce' );
 	unset( $canc, $fail );
 } );
+
+test( 'strona szkolenia: opis „O szkoleniu” jest wyświetlany przed celami, wymaganiami i programem', static function (): void {
+	$id = it_post( PostTypes::TRAINING, 'publish', array( 'about' => 'Opis ogólny szkolenia do strony.', 'goals' => 'Cele szkolenia.', 'program' => 'Program szkolenia.' ), 'Szkolenie z opisem' );
+	$t  = TrainingData::load( $id );
+	assert_true( null !== $t && 'Opis ogólny szkolenia do strony.' === $t['about'], 'TrainingData niesie opis' );
+	$html = \Pracownia\Portal\View\TrainingViews::body( $t );
+	assert_true( false !== strpos( $html, '<h2>O szkoleniu</h2>' ) && false !== strpos( $html, 'Opis ogólny szkolenia do strony.' ), 'sekcja O szkoleniu w treści strony szkolenia' );
+	assert_true( strpos( $html, 'O szkoleniu' ) < strpos( $html, 'Czego się nauczysz' ) && strpos( $html, 'Czego się nauczysz' ) < strpos( $html, 'Program' ), 'kolejność sekcji' );
+} );

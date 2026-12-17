@@ -48,6 +48,7 @@ final class TrainingData {
 			'summary'      => (string) $post->post_excerpt,
 			'is_course'    => $isCourse,
 			'kind_label'   => $isCourse ? 'Kurs do samodzielnej pracy' : (string) ( self::KINDS[ (string) ( $f['schedule_kind'] ?? '' ) ] ?? '' ),
+			'about'        => (string) ( $f['about'] ?? '' ),
 			'program'      => (string) ( $f['program'] ?? '' ),
 			'goals'        => (string) ( $f['goals'] ?? '' ),
 			'requirements' => (string) ( $f['requirements'] ?? '' ),
