@@ -72,12 +72,74 @@ final class RegistrationList {
 		return is_array( $rows ) ? $rows : array();
 	}
 
+	/** Produkt WooCommerce powiązany z terminem albo kursem. */
+	private static function product_id( int $eventId, int $trainingId ): int {
+		return $eventId > 0
+			? (int) get_post_meta( $eventId, Fields::PREFIX . 'product_id', true )
+			: (int) get_post_meta( $trainingId, Fields::PREFIX . 'course_product_id', true );
+	}
+
+	/** Status zamówienia WooCommerce → status zapisu (tylko do wyświetlania). */
+	private static function order_status( string $wc ): string {
+		if ( in_array( $wc, array( 'processing', 'completed' ), true ) ) {
+			return 'confirmed';
+		}
+		if ( in_array( $wc, array( 'on-hold', 'pending' ), true ) ) {
+			return 'pending_payment';
+		}
+		return 'cancelled';
+	}
+
+	/**
+	 * Zamówienia sklepu na produkt terminu/kursu, które nie mają jeszcze rekordu zapisu (zwykła kasa nie tworzy
+	 * wpisów w psz_registrations). Dane uczestnika pochodzą z danych rozliczeniowych zamówienia. Tylko odczyt.
+	 *
+	 * @return list<array<string,mixed>> te same klucze co rows(), `from_order` = true
+	 */
+	public static function order_rows( int $eventId, int $trainingId = 0 ): array {
+		global $wpdb;
+		$product = self::product_id( $eventId, $trainingId );
+		if ( $product <= 0 || ! function_exists( 'wc_get_order' ) ) {
+			return array();
+		}
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT oi.order_id FROM {$wpdb->prefix}woocommerce_order_items oi INNER JOIN {$wpdb->prefix}woocommerce_order_itemmeta m ON m.order_item_id = oi.order_item_id AND m.meta_key = '_product_id' AND m.meta_value = %d WHERE oi.order_item_type = 'line_item' ORDER BY oi.order_id ASC LIMIT %d", $product, self::BATCH ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$linked = array_map( 'intval', (array) $wpdb->get_col( "SELECT order_id FROM {$wpdb->prefix}psz_registrations WHERE order_id IS NOT NULL AND " . ( $eventId > 0 ? $wpdb->prepare( 'event_id = %d', $eventId ) : $wpdb->prepare( 'training_id = %d', $trainingId ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$out    = array();
+		foreach ( (array) $ids as $oid ) {
+			$oid = (int) $oid;
+			$o   = in_array( $oid, $linked, true ) ? null : wc_get_order( $oid );
+			if ( ! $o instanceof \WC_Order || $o instanceof \WC_Order_Refund || in_array( $o->get_status(), array( 'trash', 'checkout-draft', 'auto-draft' ), true ) ) {
+				continue;
+			}
+			$out[] = array(
+				'id'          => 0,
+				'event_id'    => $eventId,
+				'order_id'    => $oid,
+				'first_name'  => (string) $o->get_billing_first_name(),
+				'last_name'   => (string) $o->get_billing_last_name(),
+				'email'       => (string) $o->get_billing_email(),
+				'phone'       => (string) $o->get_billing_phone(),
+				'status'      => self::order_status( (string) $o->get_status() ),
+				'created_at'  => $o->get_date_created() ? $o->get_date_created()->date( 'Y-m-d H:i:s' ) : '',
+				'plan_status' => '',
+				'from_order'  => true,
+			);
+		}
+		return $out;
+	}
+
 	/** Sumy liczone osobno od wyświetlanych wierszy (nie zależą od limitu). @return array{total:int,active:int} */
 	public static function totals( int $eventId, int $trainingId = 0 ): array {
 		global $wpdb;
 		$act = "'" . implode( "','", self::ACTIVE ) . "'";
 		$row = $wpdb->get_row( "SELECT COUNT(*) AS total, SUM(r.status IN ({$act})) AS active FROM {$wpdb->prefix}psz_registrations r WHERE " . self::scope( $eventId, $trainingId ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		return array( 'total' => (int) ( $row['total'] ?? 0 ), 'active' => (int) ( $row['active'] ?? 0 ) );
+		$total  = (int) ( $row['total'] ?? 0 );
+		$active = (int) ( $row['active'] ?? 0 );
+		foreach ( self::order_rows( $eventId, $trainingId ) as $o ) {
+			++$total;
+			$active += in_array( (string) $o['status'], self::ACTIVE, true ) ? 1 : 0;
+		}
+		return array( 'total' => $total, 'active' => $active );
 	}
 
 	/**
@@ -100,6 +162,18 @@ final class RegistrationList {
 		$out = array();
 		foreach ( (array) $wpdb->get_results( $sql, ARRAY_A ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 			$out[ (int) $row['event_id'] ] = array( 'active' => (int) $row['active'], 'confirmed' => (int) $row['confirmed'], 'overdue' => (int) $row['overdue'] );
+		}
+		foreach ( $eventIds as $id ) {
+			foreach ( self::order_rows( $id ) as $o ) {
+				$c = $out[ $id ] ?? array( 'active' => 0, 'confirmed' => 0, 'overdue' => 0 );
+				if ( in_array( (string) $o['status'], self::ACTIVE, true ) ) {
+					++$c['active'];
+				}
+				if ( 'confirmed' === (string) $o['status'] ) {
+					++$c['confirmed'];
+				}
+				$out[ $id ] = $c;
+			}
 		}
 		return $out;
 	}
@@ -175,6 +249,7 @@ final class RegistrationList {
 	private static function table( array $rows, int $eventId, int $trainingId, int $capacity ): void {
 		$t      = self::totals( $eventId, $trainingId );
 		$active = $t['active'];
+		$rows   = array_merge( $rows, self::order_rows( $eventId, $trainingId ) );
 		echo '<p class="psz-reg__sum"><strong>' . esc_html( (string) $active ) . ( $capacity > 0 ? ' / ' . esc_html( (string) $capacity ) : '' ) . '</strong> ' . ( $capacity > 0 ? 'zajętych miejsc' : 'aktywnych zapisów' ) . '</p>';
 		if ( array() === $rows ) {
 			echo '<p class="description">Brak zapisów.</p>';
@@ -226,6 +301,9 @@ final class RegistrationList {
 				$after = (int) $r['id'];
 			}
 		} while ( count( $batch ) === self::BATCH );
+		foreach ( self::order_rows( $event, $training ) as $r ) {
+			fputcsv( $out, array_map( array( self::class, 'csv_cell' ), array( (string) $r['first_name'], (string) $r['last_name'], (string) $r['email'], (string) $r['phone'], self::status_label( (string) $r['status'] ), self::payment_label( $r ), (string) $r['order_id'], (string) $r['created_at'] ) ), ';' );
+		}
 		fclose( $out );
 		exit;
 	}
