@@ -685,3 +685,25 @@ test( 'panel: lista zapisanych przy terminie i kursie (odczyt), licznik na liśc
 	assert_same( 'Anna', \Pracownia\Portal\Admin\RegistrationList::csv_cell( 'Anna' ), 'CSV: zwykły tekst bez zmian' );
 	unset( $r1, $r2, $r4, $c1 );
 } );
+
+test( 'zapisani: metabox szkolenia nie pokazuje uczestników terminów bez uprawnień do ich edycji', static function (): void {
+	global $wpdb;
+	$tr  = it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'scheduled' ), 'Szkolenie z terminem' );
+	$ev  = it_post( PostTypes::EVENT, 'draft', array( 'training_id' => $tr ), 'Termin szkolenia' );
+	$now = current_time( 'mysql' );
+	$wpdb->insert( $wpdb->prefix . 'psz_registrations', array( 'event_id' => $ev, 'training_id' => $tr, 'participant_first_name' => 'Tajna', 'participant_last_name' => 'Osoba', 'participant_email' => 'tajna@example.com', 'status' => 'confirmed', 'source' => 'checkout', 'price_snapshot' => '1.00', 'currency_snapshot' => 'PLN', 'created_at' => $now, 'updated_at' => $now ) );
+	wp_set_current_user( 0 );
+	ob_start();
+	\Pracownia\Portal\Admin\RegistrationList::render( get_post( $tr ) );
+	$anon = (string) ob_get_clean();
+	assert_true( false === strpos( $anon, 'tajna@example.com' ), 'bez uprawnień brak danych uczestników' );
+	wp_set_current_user( 1 );
+	try {
+		ob_start();
+		\Pracownia\Portal\Admin\RegistrationList::render( get_post( $tr ) );
+		$admin = (string) ob_get_clean();
+	} finally {
+		wp_set_current_user( 0 );
+	}
+	assert_true( false !== strpos( $admin, 'tajna@example.com' ), 'administrator widzi uczestników terminu szkolenia' );
+} );

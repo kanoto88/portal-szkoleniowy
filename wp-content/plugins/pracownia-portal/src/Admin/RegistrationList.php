@@ -17,6 +17,7 @@ final class RegistrationList {
 	public const EXPORT_ACTION = 'psz_export_registrations';
 	private const SHOW_LIMIT   = 200;
 	private const BATCH        = 500;
+	private const EVENT_LIMIT  = 25;
 
 	/** Statusy zajmujące miejsce (zapis jest „żywy”). */
 	private const ACTIVE = array( 'confirmed', 'pending_payment', 'installment_requested', 'payment_review' );
@@ -147,14 +148,26 @@ final class RegistrationList {
 			self::table( self::rows( 0, $post->ID ), 0, $post->ID, 0 );
 			return;
 		}
-		$events = get_posts( array( 'post_type' => PostTypes::EVENT, 'post_status' => array( 'publish', 'draft', 'private', 'future', 'pending', 'psz_archived' ), 'numberposts' => 100, 'meta_key' => Fields::PREFIX . 'training_id', 'meta_value' => $post->ID, 'orderby' => 'ID', 'order' => 'ASC' ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
-		if ( array() === $events ) {
+		$q = new \WP_Query( array( 'post_type' => PostTypes::EVENT, 'post_status' => array( 'publish', 'draft', 'private', 'future', 'pending', 'psz_archived' ), 'posts_per_page' => self::EVENT_LIMIT, 'meta_key' => Fields::PREFIX . 'training_id', 'meta_value' => $post->ID, 'orderby' => 'ID', 'order' => 'DESC', 'no_found_rows' => false ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
+		if ( array() === $q->posts ) {
 			echo '<p class="description">Brak terminów tego szkolenia.</p>';
 			return;
 		}
-		foreach ( $events as $e ) {
+		if ( $q->found_posts > self::EVENT_LIMIT ) {
+			echo '<p class="description">Pokazano najnowsze ' . esc_html( (string) self::EVENT_LIMIT ) . ' z ' . esc_html( (string) $q->found_posts ) . ' terminów. Zapisy starszych znajdziesz przy ich terminach (lista Terminów).</p>';
+		}
+		$hidden = 0;
+		foreach ( $q->posts as $e ) {
+			// Dane uczestników pokazujemy tylko tym, którzy mogą edytować dany termin (tak samo jak w eksporcie).
+			if ( ! current_user_can( 'edit_post', $e->ID ) ) {
+				++$hidden;
+				continue;
+			}
 			echo '<h4 class="psz-reg__event">' . wp_kses_post( EventColumns::dates( $e->ID ) ) . ' <a href="' . esc_url( (string) get_edit_post_link( $e->ID ) ) . '">Edytuj termin</a></h4>';
 			self::table( self::rows( $e->ID ), $e->ID, 0, (int) get_post_meta( $e->ID, Fields::PREFIX . 'capacity_total', true ) );
+		}
+		if ( $hidden > 0 ) {
+			echo '<p class="description">Pominięto ' . esc_html( (string) $hidden ) . ' terminów, do których nie masz uprawnień.</p>';
 		}
 	}
 
