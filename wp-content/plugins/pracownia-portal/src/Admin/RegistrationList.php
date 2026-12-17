@@ -103,7 +103,8 @@ final class RegistrationList {
 	public static function order_rows( int $eventId, int $trainingId = 0 ): array {
 		global $wpdb;
 		$product = self::product_id( $eventId, $trainingId );
-		if ( $product <= 0 || ! function_exists( 'wc_get_order' ) ) {
+		// Dane rozliczeniowe (płatnik) są danymi finansowymi: tylko dla osób z dostępem do zamówień sklepu.
+		if ( $product <= 0 || ! function_exists( 'wc_get_order' ) || ! current_user_can( 'manage_woocommerce' ) ) {
 			return array();
 		}
 		$key = $product . ':' . $eventId . ':' . $trainingId;
@@ -149,6 +150,11 @@ final class RegistrationList {
 		}
 		self::$order_cache[ $key ] = $out;
 		return $out;
+	}
+
+	/** Czyści pamięć podręczną zamówień (np. po zmianie danych w tym samym żądaniu). */
+	public static function reset_cache(): void {
+		self::$order_cache = array();
 	}
 
 	/** Sumy liczone osobno od wyświetlanych wierszy (nie zależą od limitu). @return array{total:int,active:int} */

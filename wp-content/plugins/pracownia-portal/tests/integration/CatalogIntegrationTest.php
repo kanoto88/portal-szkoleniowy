@@ -725,6 +725,8 @@ test( 'zapisani: zamówienia sklepu na produkt terminu są widoczne na liście, 
 		$o->set_status( $status );
 		return (int) $o->save();
 	};
+	wp_set_current_user( 1 );
+	\Pracownia\Portal\Admin\RegistrationList::reset_cache();
 	$paid = $mk( 'completed', 'Paweł', 'pawel@example.com' );
 	$hold = $mk( 'on-hold', 'Ola', 'ola@example.com' );
 	$canc = $mk( 'cancelled', 'Nina', 'nina@example.com' );
@@ -752,7 +754,11 @@ test( 'zapisani: zamówienia sklepu na produkt terminu są widoczne na liście, 
 	global $wpdb;
 	$now = current_time( 'mysql' );
 	$wpdb->insert( $wpdb->prefix . 'psz_registrations', array( 'event_id' => $event, 'training_id' => (int) get_post_meta( $event, \Pracownia\Portal\Content\Fields::PREFIX . 'training_id', true ), 'order_id' => $paid, 'participant_first_name' => 'Paweł', 'participant_last_name' => 'Kupujący', 'participant_email' => 'pawel@example.com', 'status' => 'confirmed', 'source' => 'checkout', 'price_snapshot' => '350.00', 'currency_snapshot' => 'PLN', 'created_at' => $now, 'updated_at' => $now ) );
+	\Pracownia\Portal\Admin\RegistrationList::reset_cache();
 	$ids = array_map( static fn( array $r ): int => (int) $r['order_id'], \Pracownia\Portal\Admin\RegistrationList::order_rows( $event ) );
 	assert_true( ! in_array( $paid, $ids, true ) && in_array( $hold, $ids, true ), 'zamówienie z zapisem nie dubluje się' );
+	wp_set_current_user( 0 );
+	\Pracownia\Portal\Admin\RegistrationList::reset_cache();
+	assert_same( array(), \Pracownia\Portal\Admin\RegistrationList::order_rows( $event ), 'bez dostępu do zamówień sklepu brak danych płatników' );
 	unset( $canc, $fail );
 } );
