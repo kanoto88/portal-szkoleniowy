@@ -707,3 +707,60 @@ test( 'zapisani: metabox szkolenia nie pokazuje uczestników terminów bez upraw
 	}
 	assert_true( false !== strpos( $admin, 'tajna@example.com' ), 'administrator widzi uczestników terminu szkolenia' );
 } );
+
+test( 'zapisani: zamówienia sklepu na produkt terminu są widoczne na liście, bez dublowania zapisów', static function (): void {
+	if ( ! function_exists( 'wc_create_order' ) ) {
+		return;
+	}
+	[ $event ] = vw_event();
+	$product   = (int) get_post_meta( $event, \Pracownia\Portal\Content\Fields::PREFIX . 'product_id', true );
+	assert_true( $product > 0, 'termin ma produkt' );
+	$mk = static function ( string $status, string $first, string $email ) use ( $product ): int {
+		$o = wc_create_order();
+		$o->add_product( wc_get_product( $product ), 1 );
+		$o->set_billing_first_name( $first );
+		$o->set_billing_last_name( 'Kupujący' );
+		$o->set_billing_email( $email );
+		$o->set_billing_phone( '600200300' );
+		$o->set_status( $status );
+		return (int) $o->save();
+	};
+	wp_set_current_user( 1 );
+	\Pracownia\Portal\Admin\RegistrationList::reset_cache();
+	$paid = $mk( 'completed', 'Paweł', 'pawel@example.com' );
+	$hold = $mk( 'on-hold', 'Ola', 'ola@example.com' );
+	$canc = $mk( 'cancelled', 'Nina', 'nina@example.com' );
+	$fail = $mk( 'failed', 'Filip', 'filip@example.com' );
+
+	$rows = \Pracownia\Portal\Admin\RegistrationList::order_rows( $event );
+	$by   = array();
+	foreach ( $rows as $r ) {
+		$by[ $r['first_name'] ] = $r['status'];
+	}
+	assert_same( 'confirmed', $by['Paweł'] ?? '', 'zrealizowane = potwierdzone' );
+	assert_same( 'pending_payment', $by['Ola'] ?? '', 'wstrzymane = oczekuje na płatność' );
+	assert_same( 'cancelled', $by['Nina'] ?? '', 'anulowane = anulowany' );
+	assert_same( 'pending_payment', $by['Filip'] ?? '', 'nieudana płatność nie jest zakończeniem zapisu (§18)' );
+	ob_start();
+	\Pracownia\Portal\Admin\RegistrationList::render( get_post( $event ) );
+	$html = (string) ob_get_clean();
+	assert_true( false !== strpos( $html, '(płatnik)' ) && false !== strpos( $html, 'Uczestnik może być inną osobą' ), 'wiersze z zamówień oznaczone jako płatnik' );
+	$t = \Pracownia\Portal\Admin\RegistrationList::totals( $event );
+	assert_true( $t['active'] >= 2 && $t['total'] >= 3, 'sumy uwzględniają zamówienia: ' . wp_json_encode( $t ) );
+	$c = \Pracownia\Portal\Admin\RegistrationList::counts( array( $event ) );
+	assert_true( ( $c[ $event ]['active'] ?? 0 ) >= 2, 'licznik na liście terminów uwzględnia zamówienia' );
+
+	// Zamówienie z rekordem zapisu nie jest pokazywane drugi raz.
+	global $wpdb;
+	$now = current_time( 'mysql' );
+	$wpdb->insert( $wpdb->prefix . 'psz_registrations', array( 'event_id' => $event, 'training_id' => (int) get_post_meta( $event, \Pracownia\Portal\Content\Fields::PREFIX . 'training_id', true ), 'order_id' => $paid, 'participant_first_name' => 'Paweł', 'participant_last_name' => 'Kupujący', 'participant_email' => 'pawel@example.com', 'status' => 'confirmed', 'source' => 'checkout', 'price_snapshot' => '350.00', 'currency_snapshot' => 'PLN', 'created_at' => $now, 'updated_at' => $now ) );
+	\Pracownia\Portal\Admin\RegistrationList::reset_cache();
+	$ids = array_map( static fn( array $r ): int => (int) $r['order_id'], \Pracownia\Portal\Admin\RegistrationList::order_rows( $event ) );
+	assert_true( ! in_array( $paid, $ids, true ) && in_array( $hold, $ids, true ), 'zamówienie z zapisem nie dubluje się' );
+	wp_set_current_user( 0 );
+	\Pracownia\Portal\Admin\RegistrationList::reset_cache();
+	assert_same( array(), \Pracownia\Portal\Admin\RegistrationList::order_rows( $event ), 'bez dostępu do zamówień sklepu brak danych płatników' );
+	assert_true( count( \Pracownia\Portal\Admin\RegistrationList::order_statuses( $event ) ) >= 3, 'liczniki nie zależą od uprawnienia do danych płatników' );
+	assert_true( \Pracownia\Portal\Admin\RegistrationList::totals( $event )['active'] >= 2, 'sumy zajętych miejsc widoczne bez manage_woocommerce' );
+	unset( $canc, $fail );
+} );
