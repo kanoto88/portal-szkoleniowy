@@ -18,6 +18,10 @@ final class RegistrationList {
 	private const SHOW_LIMIT   = 200;
 	private const BATCH        = 500;
 	private const EVENT_LIMIT  = 25;
+	private const ORDER_PAGES  = 40;
+
+	/** @var array<string,list<array<string,mixed>>> pamięć podręczna na czas żądania */
+	private static array $order_cache = array();
 
 	/** Statusy zajmujące miejsce (zapis jest „żywy”). */
 	private const ACTIVE = array( 'confirmed', 'pending_payment', 'installment_requested', 'payment_review' );
@@ -84,7 +88,7 @@ final class RegistrationList {
 		if ( in_array( $wc, array( 'processing', 'completed' ), true ) ) {
 			return 'confirmed';
 		}
-		if ( in_array( $wc, array( 'on-hold', 'pending' ), true ) ) {
+		if ( in_array( $wc, array( 'on-hold', 'pending', 'failed' ), true ) ) { // nieudana płatność nie kończy zapisu (spec. §18): można ponowić
 			return 'pending_payment';
 		}
 		return 'cancelled';
@@ -102,12 +106,30 @@ final class RegistrationList {
 		if ( $product <= 0 || ! function_exists( 'wc_get_order' ) ) {
 			return array();
 		}
-		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT oi.order_id FROM {$wpdb->prefix}woocommerce_order_items oi INNER JOIN {$wpdb->prefix}woocommerce_order_itemmeta m ON m.order_item_id = oi.order_item_id AND m.meta_key = '_product_id' AND m.meta_value = %d WHERE oi.order_item_type = 'line_item' ORDER BY oi.order_id ASC LIMIT %d", $product, self::BATCH ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		$linked = array_map( 'intval', (array) $wpdb->get_col( "SELECT order_id FROM {$wpdb->prefix}psz_registrations WHERE order_id IS NOT NULL AND " . ( $eventId > 0 ? $wpdb->prepare( 'event_id = %d', $eventId ) : $wpdb->prepare( 'training_id = %d', $trainingId ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$key = $product . ':' . $eventId . ':' . $trainingId;
+		if ( isset( self::$order_cache[ $key ] ) ) {
+			return self::$order_cache[ $key ];
+		}
+		$linked = array_flip( array_map( 'intval', (array) $wpdb->get_col( "SELECT order_id FROM {$wpdb->prefix}psz_registrations WHERE order_id IS NOT NULL AND " . ( $eventId > 0 ? $wpdb->prepare( 'event_id = %d', $eventId ) : $wpdb->prepare( 'training_id = %d', $trainingId ) ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		// Identyfikatory zamówień pobieramy stronami po id aż do wyczerpania (limit dotyczy strony, nie wyniku).
+		$ids   = array();
+		$after = 0;
+		for ( $page = 0; $page < self::ORDER_PAGES; $page++ ) {
+			$chunk = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT oi.order_id FROM {$wpdb->prefix}woocommerce_order_items oi INNER JOIN {$wpdb->prefix}woocommerce_order_itemmeta m ON m.order_item_id = oi.order_item_id AND m.meta_key = '_product_id' AND m.meta_value = %d WHERE oi.order_item_type = 'line_item' AND oi.order_id > %d ORDER BY oi.order_id ASC LIMIT %d", $product, $after, self::BATCH ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			foreach ( $chunk as $cid ) {
+				if ( ! isset( $linked[ $cid ] ) ) {
+					$ids[] = $cid;
+				}
+			}
+			if ( count( $chunk ) < self::BATCH ) {
+				break;
+			}
+			$after = (int) end( $chunk );
+		}
 		$out    = array();
 		foreach ( (array) $ids as $oid ) {
 			$oid = (int) $oid;
-			$o   = in_array( $oid, $linked, true ) ? null : wc_get_order( $oid );
+			$o   = wc_get_order( $oid );
 			if ( ! $o instanceof \WC_Order || $o instanceof \WC_Order_Refund || in_array( $o->get_status(), array( 'trash', 'checkout-draft', 'auto-draft' ), true ) ) {
 				continue;
 			}
@@ -125,6 +147,7 @@ final class RegistrationList {
 				'from_order'  => true,
 			);
 		}
+		self::$order_cache[ $key ] = $out;
 		return $out;
 	}
 
@@ -258,10 +281,14 @@ final class RegistrationList {
 		if ( $t['total'] > count( $rows ) ) {
 			echo '<p class="description">Pokazano ' . esc_html( (string) count( $rows ) ) . ' z ' . esc_html( (string) $t['total'] ) . ' zapisów. Pełną listę zawiera plik CSV.</p>';
 		}
+		$has_order_rows = (bool) array_filter( $rows, static fn( array $r ): bool => ! empty( $r['from_order'] ) );
+		if ( $has_order_rows ) {
+			echo '<p class="description">Wiersze oznaczone „płatnik” pochodzą z zamówień sklepu i pokazują dane z zamówienia. Uczestnik może być inną osobą niż płatnik.</p>';
+		}
 		echo '<table class="widefat striped psz-reg"><thead><tr><th>Uczestnik</th><th>E-mail</th><th>Telefon</th><th>Status zapisu</th><th>Płatność</th><th>Zamówienie</th><th>Zapisany</th></tr></thead><tbody>';
 		foreach ( $rows as $r ) {
 			$muted = in_array( (string) $r['status'], self::ACTIVE, true ) ? '' : ' class="psz-reg--off"';
-			echo '<tr' . $muted . '><td>' . esc_html( trim( $r['first_name'] . ' ' . $r['last_name'] ) ) . '</td>'
+			echo '<tr' . $muted . '><td>' . esc_html( trim( $r['first_name'] . ' ' . $r['last_name'] ) ) . ( ! empty( $r['from_order'] ) ? ' <span class="psz-term__meta">(płatnik)</span>' : '' ) . '</td>'
 				. '<td><a href="mailto:' . esc_attr( (string) $r['email'] ) . '">' . esc_html( (string) $r['email'] ) . '</a></td>'
 				. '<td>' . ( '' !== (string) $r['phone'] ? '<a href="tel:' . esc_attr( preg_replace( '/[^\d+]/', '', (string) $r['phone'] ) ) . '">' . esc_html( (string) $r['phone'] ) . '</a>' : '—' ) . '</td>'
 				. '<td>' . esc_html( self::status_label( (string) $r['status'] ) ) . '</td>'
@@ -292,17 +319,17 @@ final class RegistrationList {
 		header( 'Content-Disposition: attachment; filename="zapisani-' . $post_id . '.csv"' );
 		$out = fopen( 'php://output', 'w' );
 		fwrite( $out, "\xEF\xBB\xBF" );
-		fputcsv( $out, array( 'Imię', 'Nazwisko', 'E-mail', 'Telefon', 'Status zapisu', 'Płatność', 'Zamówienie', 'Zapisany' ), ';' );
+		fputcsv( $out, array( 'Imię', 'Nazwisko', 'E-mail', 'Telefon', 'Status zapisu', 'Płatność', 'Zamówienie', 'Zapisany', 'Dane z' ), ';' );
 		$after = 0;
 		do {
 			$batch = self::rows( $event, $training, self::BATCH, $after );
 			foreach ( $batch as $r ) {
-				fputcsv( $out, array_map( array( self::class, 'csv_cell' ), array( (string) $r['first_name'], (string) $r['last_name'], (string) $r['email'], (string) $r['phone'], self::status_label( (string) $r['status'] ), self::payment_label( $r ), (string) ( $r['order_id'] ?? '' ), (string) $r['created_at'] ) ), ';' );
+				fputcsv( $out, array_map( array( self::class, 'csv_cell' ), array( (string) $r['first_name'], (string) $r['last_name'], (string) $r['email'], (string) $r['phone'], self::status_label( (string) $r['status'] ), self::payment_label( $r ), (string) ( $r['order_id'] ?? '' ), (string) $r['created_at'], 'uczestnik' ) ), ';' );
 				$after = (int) $r['id'];
 			}
 		} while ( count( $batch ) === self::BATCH );
 		foreach ( self::order_rows( $event, $training ) as $r ) {
-			fputcsv( $out, array_map( array( self::class, 'csv_cell' ), array( (string) $r['first_name'], (string) $r['last_name'], (string) $r['email'], (string) $r['phone'], self::status_label( (string) $r['status'] ), self::payment_label( $r ), (string) $r['order_id'], (string) $r['created_at'] ) ), ';' );
+			fputcsv( $out, array_map( array( self::class, 'csv_cell' ), array( (string) $r['first_name'], (string) $r['last_name'], (string) $r['email'], (string) $r['phone'], self::status_label( (string) $r['status'] ), self::payment_label( $r ), (string) $r['order_id'], (string) $r['created_at'], 'płatnik (zamówienie)' ) ), ';' );
 		}
 		fclose( $out );
 		exit;
