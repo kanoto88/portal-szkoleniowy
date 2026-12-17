@@ -630,3 +630,80 @@ test( 'terminy: da się zarchiwizować termin z produktem; zarchiwizowany termin
 	\Pracownia\Portal\Content\LifecycleGuard::show_archived_event( $q2->posts, $q2 );
 	assert_same( $before, $wp_post_statuses['psz_archived']->public, 'zarchiwizowane szkolenie pozostaje niepubliczne' );
 } );
+
+test( 'panel: lista zapisanych przy terminie i kursie (odczyt), licznik na liście terminów, eksport CSV bez formuł', static function (): void {
+	global $wpdb;
+	$ev    = it_post( PostTypes::EVENT, 'draft', array( 'capacity_total' => 3 ), 'Termin z zapisami' );
+	$kurs  = it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'self_paced' ), 'Kurs z zapisami' );
+	$now   = current_time( 'mysql' );
+	$reg   = static function ( int $event, int $training, string $first, string $status, string $email = 'a@example.com' ) use ( $wpdb, $now ): int {
+		$wpdb->insert( $wpdb->prefix . 'psz_registrations', array( 'event_id' => $event > 0 ? $event : null, 'training_id' => $training, 'participant_first_name' => $first, 'participant_last_name' => 'Test', 'participant_email' => $email, 'participant_phone' => '+48 600 100 200', 'status' => $status, 'source' => 'checkout', 'price_snapshot' => '350.00', 'currency_snapshot' => 'PLN', 'created_at' => $now, 'updated_at' => $now ) );
+		return (int) $wpdb->insert_id;
+	};
+	$r1 = $reg( $ev, $kurs, 'Anna', 'confirmed', 'anna@example.com' );
+	$r2 = $reg( $ev, $kurs, '=Bad', 'pending_payment', 'bad@example.com' );
+	$r3 = $reg( $ev, $kurs, 'Cezary', 'confirmed', 'cezary@example.com' );
+	$r4 = $reg( $ev, $kurs, 'Dorota', 'cancelled', 'dorota@example.com' );
+	$wpdb->insert( $wpdb->prefix . 'psz_payment_plans', array( 'registration_id' => $r3, 'event_id' => $ev, 'total_minor' => 35000, 'currency' => 'PLN', 'status' => 'overdue', 'first_payment_due_at' => $now, 'accepted_at' => $now, 'schedule_snapshot' => '[]', 'bank_account_snapshot' => 'x', 'terms_version' => '1', 'created_at' => $now, 'updated_at' => $now ) );
+	$c1 = $reg( 0, $kurs, 'Kasia', 'confirmed', 'kasia@example.com' );
+
+	$rows = \Pracownia\Portal\Admin\RegistrationList::rows( $ev );
+	assert_same( 4, count( $rows ), 'cztery zapisy terminu (z anulowanym)' );
+	$counts = \Pracownia\Portal\Admin\RegistrationList::counts( array( $ev ) );
+	assert_same( 3, $counts[ $ev ]['active'], 'aktywne: 2 potwierdzone + 1 oczekujący' );
+	assert_same( 1, $counts[ $ev ]['overdue'], 'jedna zaległość' );
+	$by = array();
+	foreach ( $rows as $r ) {
+		$by[ $r['first_name'] ] = \Pracownia\Portal\Admin\RegistrationList::payment_label( $r );
+	}
+	assert_same( 'Opłacone', $by['Anna'], 'potwierdzony bez planu = opłacone' );
+	assert_same( 'Oczekuje', $by['=Bad'], 'oczekujący' );
+	assert_same( 'Zaległość', $by['Cezary'], 'plan zaległy' );
+
+	$col = \Pracownia\Portal\Admin\EventColumns::registrations( $ev );
+	assert_true( false !== strpos( $col, '3 / 3' ) && false !== strpos( $col, 'komplet' ) && false !== strpos( $col, 'z zaległością' ), 'kolumna Zapisani: ' . strip_tags( $col ) );
+	$cols = array_keys( \Pracownia\Portal\Admin\EventColumns::columns( array( 'cb' => '', 'title' => 'T' ) ) );
+	assert_true( in_array( 'psz_regs', $cols, true ), 'kolumna zarejestrowana' );
+
+	ob_start();
+	\Pracownia\Portal\Admin\RegistrationList::render( get_post( $ev ) );
+	$html = (string) ob_get_clean();
+	assert_true( false !== strpos( $html, 'anna@example.com' ) && false !== strpos( $html, 'Anna Test' ) && false !== strpos( $html, 'Pobierz CSV' ), 'metabox terminu pokazuje uczestników' );
+	ob_start();
+	\Pracownia\Portal\Admin\RegistrationList::render( get_post( $kurs ) );
+	$html2 = (string) ob_get_clean();
+	assert_true( false !== strpos( $html2, 'kasia@example.com' ) && false === strpos( $html2, 'anna@example.com' ), 'kurs samodzielny: tylko zapisy bez terminu' );
+
+	$tot = \Pracownia\Portal\Admin\RegistrationList::totals( $ev );
+	assert_same( array( 'total' => 4, 'active' => 3 ), $tot, 'sumy niezależne od limitu wierszy' );
+	$page1 = \Pracownia\Portal\Admin\RegistrationList::rows( $ev, 0, 2 );
+	$page2 = \Pracownia\Portal\Admin\RegistrationList::rows( $ev, 0, 2, (int) $page1[1]['id'] );
+	assert_same( 2, count( $page1 ), 'pierwsza strona po 2' );
+	assert_same( 2, count( $page2 ), 'druga strona po 2 (stronicowanie po id)' );
+	assert_true( (int) $page2[0]['id'] > (int) $page1[1]['id'], 'strony bez powtórzeń' );
+	assert_same( "'=Bad", \Pracownia\Portal\Admin\RegistrationList::csv_cell( '=Bad' ), 'CSV: formuła zneutralizowana' );
+	assert_same( 'Anna', \Pracownia\Portal\Admin\RegistrationList::csv_cell( 'Anna' ), 'CSV: zwykły tekst bez zmian' );
+	unset( $r1, $r2, $r4, $c1 );
+} );
+
+test( 'zapisani: metabox szkolenia nie pokazuje uczestników terminów bez uprawnień do ich edycji', static function (): void {
+	global $wpdb;
+	$tr  = it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'scheduled' ), 'Szkolenie z terminem' );
+	$ev  = it_post( PostTypes::EVENT, 'draft', array( 'training_id' => $tr ), 'Termin szkolenia' );
+	$now = current_time( 'mysql' );
+	$wpdb->insert( $wpdb->prefix . 'psz_registrations', array( 'event_id' => $ev, 'training_id' => $tr, 'participant_first_name' => 'Tajna', 'participant_last_name' => 'Osoba', 'participant_email' => 'tajna@example.com', 'status' => 'confirmed', 'source' => 'checkout', 'price_snapshot' => '1.00', 'currency_snapshot' => 'PLN', 'created_at' => $now, 'updated_at' => $now ) );
+	wp_set_current_user( 0 );
+	ob_start();
+	\Pracownia\Portal\Admin\RegistrationList::render( get_post( $tr ) );
+	$anon = (string) ob_get_clean();
+	assert_true( false === strpos( $anon, 'tajna@example.com' ), 'bez uprawnień brak danych uczestników' );
+	wp_set_current_user( 1 );
+	try {
+		ob_start();
+		\Pracownia\Portal\Admin\RegistrationList::render( get_post( $tr ) );
+		$admin = (string) ob_get_clean();
+	} finally {
+		wp_set_current_user( 0 );
+	}
+	assert_true( false !== strpos( $admin, 'tajna@example.com' ), 'administrator widzi uczestników terminu szkolenia' );
+} );
