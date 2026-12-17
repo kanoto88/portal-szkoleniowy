@@ -766,7 +766,7 @@ test( 'zapisani: zamówienia sklepu na produkt terminu są widoczne na liście, 
 } );
 
 test( 'strona szkolenia: opis „O szkoleniu” jest wyświetlany przed celami, wymaganiami i programem', static function (): void {
-	$id = it_post( PostTypes::TRAINING, 'publish', array( 'about' => 'Opis ogólny szkolenia do strony.', 'goals' => 'Cele szkolenia.', 'program' => 'Program szkolenia.' ), 'Szkolenie z opisem' );
+	$id = ct_training( 'Szkolenie z opisem', array( 'about' => 'Opis ogólny szkolenia do strony.', 'goals' => 'Cele szkolenia.', 'program' => 'Program szkolenia.' ) );
 	$t  = TrainingData::load( $id );
 	assert_true( null !== $t && 'Opis ogólny szkolenia do strony.' === $t['about'], 'TrainingData niesie opis' );
 	$html = \Pracownia\Portal\View\TrainingViews::body( $t );
