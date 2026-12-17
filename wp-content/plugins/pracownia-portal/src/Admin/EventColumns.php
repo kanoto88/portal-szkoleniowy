@@ -35,7 +35,7 @@ final class EventColumns {
 		}
 		$title_at = array_search( 'title', array_keys( $out ), true );
 		$out      = array_slice( $out, 0, (int) $title_at + 1, true )
-			+ array( 'psz_place' => 'Miejsce', 'psz_state' => 'Status' )
+			+ array( 'psz_regs' => 'Zapisani', 'psz_place' => 'Miejsce', 'psz_state' => 'Status' )
 			+ array_slice( $out, (int) $title_at + 1, null, true );
 		return $out;
 	}
@@ -72,12 +72,40 @@ final class EventColumns {
 	public static function render( string $column, int $postId ): void {
 		if ( self::COL === $column ) {
 			echo self::dates( $postId ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- dates() zwraca zabezpieczony HTML
+		} elseif ( 'psz_regs' === $column ) {
+			echo self::registrations( $postId ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- registrations() zwraca zabezpieczony HTML
 		} elseif ( 'psz_place' === $column ) {
 			$loc = (int) get_post_meta( $postId, Fields::PREFIX . 'location_id', true );
 			echo esc_html( $loc > 0 ? ( get_the_title( $loc ) ?: '—' ) : 'Online' );
 		} elseif ( 'psz_state' === $column ) {
 			echo esc_html( self::state( $postId ) );
 		}
+	}
+
+	/** @var array<int,array{active:int,confirmed:int,overdue:int}>|null */
+	private static ?array $counts = null;
+
+	/** „8 / 12” zajętych miejsc (z licznikiem oczekujących i zaległości); liczone jednym zapytaniem dla całej strony listy. */
+	public static function registrations( int $postId ): string {
+		if ( null === self::$counts ) {
+			global $wp_query;
+			$ids          = $wp_query instanceof \WP_Query ? array_map( static fn( $p ): int => (int) ( is_object( $p ) ? $p->ID : $p ), (array) $wp_query->posts ) : array( $postId );
+			self::$counts = RegistrationList::counts( array() === $ids ? array( $postId ) : $ids );
+		}
+		$c   = self::$counts[ $postId ] ?? array( 'active' => 0, 'confirmed' => 0, 'overdue' => 0 );
+		$cap = (int) get_post_meta( $postId, Fields::PREFIX . 'capacity_total', true );
+		$out = '<strong>' . esc_html( (string) $c['active'] ) . ( $cap > 0 ? ' / ' . esc_html( (string) $cap ) : '' ) . '</strong>';
+		if ( $cap > 0 && $c['active'] >= $cap ) {
+			$out .= ' <span class="psz-term__meta" style="color:#b32d2e">komplet</span>';
+		}
+		$pending = $c['active'] - $c['confirmed'];
+		if ( $pending > 0 ) {
+			$out .= '<br><span class="psz-term__meta">w tym ' . esc_html( (string) $pending ) . ' niepotwierdzonych</span>';
+		}
+		if ( $c['overdue'] > 0 ) {
+			$out .= '<br><span class="psz-term__meta" style="color:#b32d2e">' . esc_html( (string) $c['overdue'] ) . ' z zaległością</span>';
+		}
+		return $out;
 	}
 
 	private static function state( int $postId ): string {
