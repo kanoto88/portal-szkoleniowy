@@ -760,5 +760,7 @@ test( 'zapisani: zamówienia sklepu na produkt terminu są widoczne na liście, 
 	wp_set_current_user( 0 );
 	\Pracownia\Portal\Admin\RegistrationList::reset_cache();
 	assert_same( array(), \Pracownia\Portal\Admin\RegistrationList::order_rows( $event ), 'bez dostępu do zamówień sklepu brak danych płatników' );
+	assert_true( count( \Pracownia\Portal\Admin\RegistrationList::order_statuses( $event ) ) >= 3, 'liczniki nie zależą od uprawnienia do danych płatników' );
+	assert_true( \Pracownia\Portal\Admin\RegistrationList::totals( $event )['active'] >= 2, 'sumy zajętych miejsc widoczne bez manage_woocommerce' );
 	unset( $canc, $fail );
 } );

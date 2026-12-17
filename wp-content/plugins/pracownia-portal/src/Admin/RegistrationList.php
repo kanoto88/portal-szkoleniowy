@@ -95,16 +95,30 @@ final class RegistrationList {
 	}
 
 	/**
+	 * Wiersze z zamówień z danymi płatników. Dane rozliczeniowe są finansowe: tylko dla osób z dostępem do zamówień
+	 * sklepu (liczniki zajętych miejsc nie zależą od tego uprawnienia — patrz order_statuses()).
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	public static function order_rows( int $eventId, int $trainingId = 0 ): array {
+		return current_user_can( 'manage_woocommerce' ) ? self::load_orders( $eventId, $trainingId ) : array();
+	}
+
+	/** Statusy zamówień bez danych osobowych — do liczników zajętych miejsc. @return list<string> */
+	public static function order_statuses( int $eventId, int $trainingId = 0 ): array {
+		return array_map( static fn( array $r ): string => (string) $r['status'], self::load_orders( $eventId, $trainingId ) );
+	}
+
+	/**
 	 * Zamówienia sklepu na produkt terminu/kursu, które nie mają jeszcze rekordu zapisu (zwykła kasa nie tworzy
 	 * wpisów w psz_registrations). Dane uczestnika pochodzą z danych rozliczeniowych zamówienia. Tylko odczyt.
 	 *
 	 * @return list<array<string,mixed>> te same klucze co rows(), `from_order` = true
 	 */
-	public static function order_rows( int $eventId, int $trainingId = 0 ): array {
+	private static function load_orders( int $eventId, int $trainingId = 0 ): array {
 		global $wpdb;
 		$product = self::product_id( $eventId, $trainingId );
-		// Dane rozliczeniowe (płatnik) są danymi finansowymi: tylko dla osób z dostępem do zamówień sklepu.
-		if ( $product <= 0 || ! function_exists( 'wc_get_order' ) || ! current_user_can( 'manage_woocommerce' ) ) {
+		if ( $product <= 0 || ! function_exists( 'wc_get_order' ) ) {
 			return array();
 		}
 		$key = $product . ':' . $eventId . ':' . $trainingId;
@@ -164,9 +178,9 @@ final class RegistrationList {
 		$row = $wpdb->get_row( "SELECT COUNT(*) AS total, SUM(r.status IN ({$act})) AS active FROM {$wpdb->prefix}psz_registrations r WHERE " . self::scope( $eventId, $trainingId ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		$total  = (int) ( $row['total'] ?? 0 );
 		$active = (int) ( $row['active'] ?? 0 );
-		foreach ( self::order_rows( $eventId, $trainingId ) as $o ) {
+		foreach ( self::order_statuses( $eventId, $trainingId ) as $st ) {
 			++$total;
-			$active += in_array( (string) $o['status'], self::ACTIVE, true ) ? 1 : 0;
+			$active += in_array( $st, self::ACTIVE, true ) ? 1 : 0;
 		}
 		return array( 'total' => $total, 'active' => $active );
 	}
@@ -193,12 +207,12 @@ final class RegistrationList {
 			$out[ (int) $row['event_id'] ] = array( 'active' => (int) $row['active'], 'confirmed' => (int) $row['confirmed'], 'overdue' => (int) $row['overdue'] );
 		}
 		foreach ( $eventIds as $id ) {
-			foreach ( self::order_rows( $id ) as $o ) {
+			foreach ( self::order_statuses( $id ) as $st ) {
 				$c = $out[ $id ] ?? array( 'active' => 0, 'confirmed' => 0, 'overdue' => 0 );
-				if ( in_array( (string) $o['status'], self::ACTIVE, true ) ) {
+				if ( in_array( $st, self::ACTIVE, true ) ) {
 					++$c['active'];
 				}
-				if ( 'confirmed' === (string) $o['status'] ) {
+				if ( 'confirmed' === $st ) {
 					++$c['confirmed'];
 				}
 				$out[ $id ] = $c;
