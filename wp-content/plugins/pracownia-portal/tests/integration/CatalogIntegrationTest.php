@@ -802,3 +802,12 @@ test( 'usuń trwale: tylko zarchiwizowane wpisy bez historii', static function (
 	assert_same( 0, (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}psz_sessions WHERE event_id = %d", $free ) ) );
 	assert_true( ! $lg::deletePermanently( $used ) && null !== get_post( $used ), 'termin z zapisem nie znika' );
 } );
+
+test( 'strona terminu: inne terminy tego szkolenia w prawej kolumnie', static function (): void {
+	$training = ct_training( 'Szkolenie z dwoma terminami' );
+	list( $a ) = vw_event( array( 'sessions' => array( array( 'starts_local' => '2038-05-10T09:00', 'ends_local' => '2038-05-10T16:00' ) ) ), $training );
+	list( $b ) = vw_event( array( 'sessions' => array( array( 'starts_local' => '2038-06-10T09:00', 'ends_local' => '2038-06-10T16:00' ) ) ), $training );
+	$html = vw_html( $a, 'summary' );
+	assert_true( false !== strpos( $html, 'Inne terminy tego szkolenia' ) && false !== strpos( $html, (string) get_permalink( $b ) ), 'drugi termin na liście' );
+	assert_true( false === strpos( $html, 'href="' . esc_url( (string) get_permalink( $a ) ) . '"><span class="psz-more-events__date"' ), 'bez bieżącego terminu' );
+} );
