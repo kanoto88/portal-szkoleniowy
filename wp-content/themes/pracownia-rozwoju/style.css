@@ -835,3 +835,12 @@ header.wp-block-template-part { position: relative; }
 
 /* Strona szkolenia: panel zakupu w kolumnie „Najbliższy termin” nie jest przyklejony osobno (zasłaniał „Kolejne terminy” przy przewijaniu). */
 .psz-offer-col .psz-buy-panel { position: static; top: auto; }
+
+/* „Sprawdź przed szkoleniem”: beżowa ramka, czerwona etykieta, pozycje w kolumnach (makieta). */
+.psz-section.psz-check { background: var(--psz-beige); border: 1px solid var(--psz-black); padding: 32px 34px; margin-top: 40px; margin-bottom: 40px; }
+.psz-check__label { margin: 0 0 14px; font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--psz-red); }
+.psz-check__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 20px 40px; }
+.psz-check__item h3 { margin: 0 0 12px; font-size: 22px; font-weight: 700; line-height: 1.25; color: var(--psz-black); }
+.psz-check__item p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--psz-grey-2); }
+.psz-check__text > :last-child { margin-bottom: 0; }
+@media (max-width: 599px) { .psz-section.psz-check { padding: 24px 20px; } }

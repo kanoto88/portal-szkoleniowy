@@ -254,21 +254,22 @@ final class EventViews {
 		return $h . self::checkBefore( $e );
 	}
 
-	/** „Sprawdź przed szkoleniem”: pozycje „Tytuł: opis” w wierszach jak program. @param array<string,mixed> $e */
+	/** „Sprawdź przed szkoleniem”: ramka z etykietą i kolumnami „Tytuł: opis” (makieta). @param array<string,mixed> $e */
 	private static function checkBefore( array $e ): string {
 		$text = self::trainingText( $e, 'check_before' );
 		if ( '' === $text ) {
 			return '';
 		}
+		$open = '<section class="psz-section psz-section--main psz-check" aria-label="Sprawdź przed szkoleniem"><p class="psz-check__label">Sprawdź przed szkoleniem</p>';
 		if ( self::hasBlockHtml( $text ) ) {
-			return '<section class="psz-section psz-section--main psz-check"><h2>Sprawdź przed szkoleniem</h2>' . wp_kses_post( wpautop( $text ) ) . '</section>';
+			return $open . '<div class="psz-check__text">' . wp_kses_post( wpautop( $text ) ) . '</div></section>';
 		}
-		$h = '<section class="psz-section psz-section--main psz-check"><h2>Sprawdź przed szkoleniem</h2><div class="psz-rows">';
+		$h = $open . '<div class="psz-check__grid">';
 		foreach ( self::lines( $text ) as $line ) {
 			if ( 1 === preg_match( '/^([^:<>]{1,40}):\s+(.+)$/u', $line, $m ) ) {
-				$h .= '<div class="psz-rows__row"><strong>' . esc_html( $m[1] ) . '</strong><div>' . wp_kses_post( $m[2] ) . '</div></div>';
+				$h .= '<div class="psz-check__item"><h3>' . esc_html( $m[1] ) . '</h3><p>' . wp_kses_post( $m[2] ) . '</p></div>';
 			} else {
-				$h .= '<div class="psz-rows__row psz-rows__row--plain"><div>' . wp_kses_post( $line ) . '</div></div>';
+				$h .= '<div class="psz-check__item"><p>' . wp_kses_post( $line ) . '</p></div>';
 			}
 		}
 		return $h . '</div></section>';
