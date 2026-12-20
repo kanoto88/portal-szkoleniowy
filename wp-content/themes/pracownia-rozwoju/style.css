@@ -917,8 +917,8 @@ a.psz-inst__option:hover { border-color: var(--psz-black); }
 
 /* Wniosek ratalny, wersja B: czarny pas z osią rat, kroki i formularz w jednej kolumnie. */
 .psz-inst--b { max-width: none; padding: 0 0 72px; }
-.psz-inst__hero { background: var(--psz-black); color: #fff; width: 100vw; margin-left: calc(50% - 50vw); margin-top: -8px; }
-.psz-inst__hero-in { max-width: 1168px; margin: 0 auto; padding: 56px 24px 48px; box-sizing: border-box; }
+.psz-inst__hero { background: var(--psz-black); color: #fff; box-shadow: 0 0 0 100vmax var(--psz-black); clip-path: inset(0 -100vmax); }
+.psz-inst__hero-in { max-width: 1168px; margin: 0 auto; padding: 56px 0 48px; box-sizing: border-box; }
 .psz-inst__hero-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 32px; padding-bottom: 32px; border-bottom: 1px solid #3a3733; }
 .psz-inst--b .psz-inst__eyebrow { color: #f2b3b8; }
 .psz-inst--b .psz-inst__title { margin: 0 0 12px; color: #fff; }
