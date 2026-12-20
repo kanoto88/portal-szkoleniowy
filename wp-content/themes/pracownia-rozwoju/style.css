@@ -852,7 +852,7 @@ header.wp-block-template-part { position: relative; }
 .psz-buy-panel--ended .psz-price__note { margin: 0; }
 
 /* Wniosek ratalny (makieta Raty C): wybór płatności, kalendarz rat, formularz w beżowym polu. */
-main:has(.psz-inst) > h1.wp-block-heading, main:has(.psz-inst) > h1.wp-block-heading + p { display: none; }
+main:has(.psz-installments) > h1.wp-block-heading, main:has(.psz-installments) > h1.wp-block-heading + p { display: none; }
 .psz-inst { max-width: 1168px; margin: 0 auto; padding: 8px 0 72px; }
 .psz-inst__eyebrow { margin: 0 0 12px; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--psz-red); }
 .psz-inst__title { margin: 0 0 32px; font-size: clamp(34px, 5vw, 48px); line-height: 1.08; }
@@ -901,6 +901,7 @@ a.psz-inst__option:hover { border-color: var(--psz-black); }
 .psz-inst__accept input { accent-color: var(--psz-red); width: 18px; height: 18px; vertical-align: -3px; margin-right: 8px; }
 .psz-inst__form .psz-btn { min-height: 56px; padding: 0 32px; font-size: 16px; }
 .psz-inst__next { border-top: 3px solid var(--psz-black); padding-top: 18px; }
+@media (min-width: 900px) { .psz-cal { grid-template-columns: repeat(5, 1fr); gap: 26px 20px; } }
 @media (min-width: 900px) { .psz-inst__next { order: 2; } }
 .psz-inst__next h3 { margin: 0 0 12px; font-size: 22px; }
 .psz-inst__next ul { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 12px; }
