@@ -1020,7 +1020,7 @@ a.psz-inst__option:hover { border-color: var(--psz-black); }
 }
 
 /* Stan miejsc wszędzie jak plakietki „Żywsza D”: kolorowe tło, kropka, bez ramki. */
-.psz-status { display: inline-flex; align-items: center; gap: 8px; width: auto; padding: 6px 12px 6px 10px; border: 0; background: #eeeae4; color: #5a5651; font-size: 13px; font-weight: 600; line-height: 1.25; white-space: nowrap; }
+.psz-status { display: inline-flex; align-items: center; gap: 8px; width: auto; padding: 6px 12px 6px 10px; border: 0; background: #eeeae4; color: #5a5651; font-size: 13px; font-weight: 600; line-height: 1.25; }
 .psz-status::before, .psz-status--available::before, .psz-status--last_seats::before, .psz-status--reserved::before, .psz-status--sold_out::before, .psz-status--ended::before, .psz-status--cancelled::before { content: ''; width: 8px; height: 8px; margin: 0; border-radius: 50%; background: currentColor; flex: none; }
 .psz-status--available, .psz-status--reserved { background: #e7f3ea; color: #14532d; }
 .psz-status--last_seats { background: #fdecec; color: #9b1520; }
