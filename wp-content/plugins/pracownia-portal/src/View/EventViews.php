@@ -444,8 +444,8 @@ final class EventViews {
 			$photo = $photos ? (string) get_the_post_thumbnail_url( (int) ( $e['training_id'] ?? 0 ), 'large' ) : '';
 			if ( $photos ) {
 				$h .= '' !== $photo
-					? '<img class="psz-event-card__photo" src="' . esc_url( $photo ) . '" alt="" loading="lazy">'
-					: '<span class="psz-event-card__photo psz-event-card__photo--empty" aria-hidden="true"></span>';
+					? '<span class="psz-event-card__frame"><img class="psz-event-card__photo" src="' . esc_url( $photo ) . '" alt="" loading="lazy"></span>'
+					: '<span class="psz-event-card__frame"><span class="psz-event-card__photo psz-event-card__photo--empty" aria-hidden="true"></span></span>';
 			} else {
 				$h .= '<span class="psz-event-card__date"><span class="psz-event-card__day">' . esc_html( $day ) . '</span><span class="psz-event-card__mon">' . esc_html( $month ) . '</span></span>';
 			}
@@ -453,10 +453,31 @@ final class EventViews {
 			$h    .= '<span class="psz-event-card__title">' . esc_html( (string) $e['title'] ) . '</span>';
 			$h    .= '<span class="psz-event-card__meta">' . esc_html( (string) $e['range'] ) . ' · ' . esc_html( $meta ) . '</span>'
 				. ( array() !== $e['trainers'] ? '<span class="psz-event-card__trainers">Prowadzi: ' . esc_html( implode( ', ', array_column( $e['trainers'], 'name' ) ) ) . '</span>' : '' )
-				. '<span class="psz-status psz-status--' . esc_attr( (string) ( $e['state'] ?? 'unknown' ) ) . '">' . esc_html( null === $e['state'] ? 'Stan niedostępny' : (string) $e['state_label'] ) . '</span></span>';
+				. ( $photos ? self::seats( $e ) : '<span class="psz-status psz-status--' . esc_attr( (string) ( $e['state'] ?? 'unknown' ) ) . '">' . esc_html( null === $e['state'] ? 'Stan niedostępny' : (string) $e['state_label'] ) . '</span>' ) . '</span>';
 			$h    .= '</a></li>';
 		}
 		return $h . '</ul>';
+	}
+
+	/**
+	 * Wyraźny stan miejsc (makieta „Żywsza D”): kolorowa plakietka, pasek miejsc i liczba wolnych.
+	 *
+	 * @param array<string,mixed> $e
+	 */
+	public static function seats( array $e ): string {
+		$state = $e['state'] ?? null;
+		if ( null === $state ) {
+			return '<span class="psz-seats-badge psz-seats-badge--full"><i aria-hidden="true"></i>Stan niedostępny</span>';
+		}
+		$tone = SaleState::LAST_SEATS === $state ? 'last' : ( in_array( $state, array( SaleState::AVAILABLE, SaleState::RESERVED ), true ) ? 'ok' : 'full' );
+		$h    = '<span class="psz-seats"><span class="psz-seats-badge psz-seats-badge--' . $tone . '"><i aria-hidden="true"></i>' . esc_html( (string) $e['state_label'] ) . '</span>';
+		$cap  = (int) ( $e['capacity'] ?? 0 );
+		$left = max( 0, min( $cap, (int) ( $e['seats_left'] ?? 0 ) ) );
+		if ( $cap > 0 && $cap <= 60 && 'full' !== $tone ) {
+			$h .= '<span class="psz-seats-bar" aria-hidden="true">' . str_repeat( '<span class="is-taken"></span>', $cap - $left ) . str_repeat( '<span></span>', $left ) . '</span>';
+			$h .= '<span class="psz-seats-left">Zostało ' . $left . ' z ' . $cap . ' miejsc</span>';
+		}
+		return $h . '</span>';
 	}
 
 	/** Lista terminów w układzie tabeli, pogrupowana w miesiące (strona /terminy/). */
