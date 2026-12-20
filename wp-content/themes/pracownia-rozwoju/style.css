@@ -1007,8 +1007,8 @@ a.psz-inst__option:hover { border-color: var(--psz-black); }
 .psz-trainer-hero__text .psz-btn { justify-self: start; }
 .psz-trainer-hero__text p:has(.psz-btn) { margin: 0; }
 .psz-trainer-about--books { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 64px; align-items: start; }
-.psz-trainer-bio p { font-size: 17px; line-height: 1.7; }
-.psz-trainer-bio p:first-of-type::first-letter { float: left; font-family: var(--psz-serif); font-size: 64px; line-height: .85; margin: 6px 10px 0 0; color: var(--psz-red); }
+.psz-section.psz-trainer-bio p { font-size: 17px; line-height: 1.7; }
+.psz-section.psz-trainer-bio p:first-of-type::first-letter { float: left; font-family: var(--psz-serif); font-size: 64px; line-height: .85; margin: 6px 10px 0 0; color: var(--psz-red); }
 .psz-trainer-books ol { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--psz-line); }
 .psz-trainer-books li { display: grid; grid-template-columns: 64px 1fr; gap: 16px; padding: 14px 0; border-top: 1px solid var(--psz-line); }
 .psz-trainer-books__year { font-family: var(--psz-serif); font-size: 22px; color: var(--psz-red); }
