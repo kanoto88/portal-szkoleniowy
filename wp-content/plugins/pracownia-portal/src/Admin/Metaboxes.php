@@ -209,7 +209,7 @@ final class Metaboxes {
 		for ( $i = 0; $i < self::EXTRA_ROWS; $i++ ) {
 			$sessions[] = array();
 		}
-		echo '<table class="widefat"><thead><tr><th>Początek</th><th>Koniec</th><th>Status</th><th>Wymagana</th><th>Lokalizacja (wyjątek)</th><th>Usuń</th></tr></thead><tbody>';
+		echo '<table class="widefat" id="psz-sessions"><thead><tr><th>Początek</th><th>Koniec</th><th>Status</th><th>Wymagana</th><th>Lokalizacja (wyjątek)</th><th>Kopiuj do następnego wiersza</th><th>Usuń</th></tr></thead><tbody>';
 		foreach ( $sessions as $i => $s ) {
 			$n = 'sessions][' . $i . '][';
 			echo '<tr>';
@@ -218,10 +218,30 @@ final class Metaboxes {
 			echo '<td>' . self::rawSelect( 'psz[' . $n . 'session_status]', array( 'scheduled' => 'Zaplanowana', 'cancelled' => 'Odwołana' ), (string) ( $s['session_status'] ?? 'scheduled' ) ) . '</td>';
 			echo '<td>' . self::rawSelect( 'psz[' . $n . 'is_required]', array( '1' => 'tak', '0' => 'nie' ), isset( $s['is_required'] ) ? (string) (int) $s['is_required'] : '1' ) . '</td>';
 			echo '<td>' . self::rawSelect( 'psz[' . $n . 'location_id]', $locations, (string) ( $s['location_id'] ?? '' ) ) . '</td>';
+			echo '<td class="psz-copy"><button type="button" class="button button-small" data-psz-shift="7">+7 dni</button> <button type="button" class="button button-small" data-psz-shift="m">+1 mies.</button></td>';
 			echo '<td>' . ( isset( $s['id'] ) ? '<input type="checkbox" name="psz[' . esc_attr( $n ) . 'delete]" value="1">' : '' ) . '</td>';
 			echo '</tr>';
 		}
-		echo '</tbody></table>';
+		echo '</tbody></table><p class="description">Koniec uzupełnia się sam po wpisaniu początku (ta sama data). „+7 dni” i „+1 mies.” kopiują sesję do następnego pustego wiersza; gdy brak pustego, dodają nowy.</p>';
+		echo '<script>(function(){var t=document.getElementById("psz-sessions");if(!t){return;}
+function p2(n){return(n<10?"0":"")+n;}
+function parse(v){var m=/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})/.exec(v||"");return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]):null;}
+function fmt(d){return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())+"T"+p2(d.getHours())+":"+p2(d.getMinutes());}
+function shift(d,how){var x=new Date(d.getTime());if(how==="m"){var day=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+1);var last=new Date(x.getFullYear(),x.getMonth()+1,0).getDate();x.setDate(Math.min(day,last));}else{x.setDate(x.getDate()+(+how));}return x;}
+function f(row,key){return row.querySelector("[name$=\\"["+key+"]\\"]");}
+function rows(){return Array.prototype.slice.call(t.tBodies[0].rows);}
+function duration(row){var i=rows().indexOf(row);for(var k=i-1;k>=0;k--){var a=parse(f(rows()[k],"starts_local").value),b=parse(f(rows()[k],"ends_local").value);if(a&&b&&b>a){return b-a;}}return 0;}
+t.addEventListener("change",function(e){var el=e.target;if(!/\\[starts_local\\]$/.test(el.name||"")){return;}var row=el.closest("tr"),s=parse(el.value),endEl=f(row,"ends_local"),en=parse(endEl.value);if(!s){return;}
+if(!en){endEl.value=fmt(new Date(s.getTime()+duration(row)));}else if(en<s||fmt(en).slice(0,10)!==fmt(s).slice(0,10)&&!endEl.dataset.touched){endEl.value=fmt(s).slice(0,10)+fmt(en).slice(10);if(parse(endEl.value)<s){endEl.value=fmt(new Date(s.getTime()+duration(row)));}}});
+t.addEventListener("input",function(e){if(/\\[ends_local\\]$/.test(e.target.name||"")){e.target.dataset.touched="1";}});
+function target(row){var all=rows();for(var i=all.indexOf(row)+1;i<all.length;i++){if(!f(all[i],"starts_local").value){return all[i];}}
+var last=all[all.length-1],idx=all.length,c=last.cloneNode(true);c.querySelectorAll("[name]").forEach(function(n){n.name=n.name.replace(/\\[sessions\\]\\[\\d+\\]/,"[sessions]["+idx+"]");});
+c.querySelectorAll("input[type=hidden],input[type=checkbox]").forEach(function(n){n.parentNode.removeChild(n);});c.querySelectorAll("input[type=datetime-local]").forEach(function(n){n.value="";delete n.dataset.touched;});t.tBodies[0].appendChild(c);return c;}
+t.addEventListener("click",function(e){var b=e.target.closest("[data-psz-shift]");if(!b){return;}e.preventDefault();var row=b.closest("tr"),s=parse(f(row,"starts_local").value),en=parse(f(row,"ends_local").value);if(!s){alertless(b);return;}
+var to=target(row);f(to,"starts_local").value=fmt(shift(s,b.dataset.pszShift));if(en){f(to,"ends_local").value=fmt(shift(en,b.dataset.pszShift));}
+["session_status","is_required","location_id"].forEach(function(k){if(f(row,k)&&f(to,k)){f(to,k).value=f(row,k).value;}});f(to,"starts_local").focus();});
+function alertless(b){b.title="Najpierw wpisz początek sesji";b.style.outline="2px solid #d63638";setTimeout(function(){b.style.outline="";},1200);}
+})();</script>';
 		foreach ( $sessions as $s ) {
 			if ( isset( $s['timezone'] ) && $s['timezone'] !== $tz ) {
 				echo '<p><label><input type="checkbox" name="psz[confirm_timezone]" value="1"> Przelicz istniejące sesje na strefę sklepu (' . esc_html( $tz ) . ') — zmieni to ich czas UTC. Bez zaznaczenia sesje zachowują swoją strefę.</label></p>';
