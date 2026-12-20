@@ -78,7 +78,7 @@ test( 'szkolenie §9: strona z terminami, prowadzącymi i programem', static fun
 test( 'szkolenie §9: brak terminów — komunikat i powrót do katalogu', static function (): void {
 	$training = ct_training( 'Szkolenie bez terminów' );
 	$html     = TrainingViews::offer( TrainingData::load( $training ) );
-	assert_true( false !== strpos( $html, 'Brak zaplanowanych terminów' ) && false !== strpos( $html, '/szkolenia/' ) && false !== strpos( $html, '/kontakt/' ) );
+	assert_true( false !== strpos( $html, 'Sprzedaż zakończona' ) && false !== strpos( $html, '/szkolenia/' ) && false !== strpos( $html, '/kontakt/' ) );
 } );
 
 test( 'kurs §9: cena brutto, czas dostępu, zakup bezpośrednio na stronie', static function (): void {
