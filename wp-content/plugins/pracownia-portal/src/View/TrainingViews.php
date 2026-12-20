@@ -52,7 +52,8 @@ final class TrainingViews {
 		}
 		$h .= EventViews::arrowsSection( 'Dla kogo', (string) ( $t['goals'] ?? '' ) )
 			. EventViews::arrowsSection( 'Wymagania', (string) ( $t['requirements'] ?? '' ) )
-			. EventViews::rowsSection( 'Zajęcia', (string) ( $t['program'] ?? '' ) );
+			. EventViews::textSection( 'Zajęcia', (string) ( $t['classes'] ?? '' ) )
+			. EventViews::rowsSection( 'Program', (string) ( $t['program'] ?? '' ) );
 		return $h;
 	}
 

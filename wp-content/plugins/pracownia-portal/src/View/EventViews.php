@@ -229,7 +229,7 @@ final class EventViews {
 		if ( '' !== $about ) {
 			$h .= '<section class="psz-section psz-section--main psz-about"><h2>O szkoleniu</h2>' . wp_kses_post( wpautop( $about ) ) . '</section>';
 		}
-		$h .= self::arrowsSection( 'Dla kogo', $goals, 'psz-section--main' ) . self::rowsSection( 'Zajęcia', $program, 'psz-section--main' );
+		$h .= self::arrowsSection( 'Dla kogo', $goals, 'psz-section--main' ) . self::textSection( 'Zajęcia', self::trainingText( $e, 'classes' ), 'psz-section--main' ) . self::rowsSection( 'Program', $program, 'psz-section--main' );
 		return $h . self::checkBefore( $e );
 	}
 
@@ -270,6 +270,14 @@ final class EventViews {
 			$h       .= '<details class="psz-faq__item"><summary>' . esc_html( wp_strip_all_tags( $question ) ) . '</summary>' . wp_kses_post( wpautop( implode( "\n", $rows ) ) ) . '</details>';
 		}
 		return '' === $h ? '' : '<section class="psz-section psz-section--main psz-faq"><h2>Najczęstsze pytania</h2>' . $h . '</section>';
+	}
+
+	/** Sekcja z akapitami (wpautop). */
+	public static function textSection( string $heading, string $text, string $mod = '' ): string {
+		if ( '' === trim( $text ) ) {
+			return '';
+		}
+		return '<section class="psz-section' . ( '' !== $mod ? ' ' . esc_attr( $mod ) : '' ) . '"><h2>' . esc_html( $heading ) . '</h2>' . wp_kses_post( wpautop( $text ) ) . '</section>';
 	}
 
 	/** Sekcja z listą ze strzałkami (jeden punkt w wierszu); blokowy HTML zostaje bez zmian. */

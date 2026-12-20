@@ -34,6 +34,7 @@ final class Fields {
 		'goals'                 => 'string',
 		'requirements'          => 'string',
 		'about'                 => 'string',
+		'classes'               => 'string',
 		'for_whom'              => 'string',
 		'materials'             => 'string',
 		'method'                => 'string',

@@ -134,7 +134,8 @@ final class Metaboxes {
 		$long = array(
 			'about'        => array( 'O szkoleniu', 'Kilka akapitów wprowadzenia, pokazywanych nad sekcją „Dla kogo”.' ),
 			'goals'        => array( 'Dla kogo', 'Jedna pozycja w wierszu; na stronie lista ze strzałkami.' ),
-			'program'      => array( 'Zajęcia', 'Jeden punkt w wierszu, np. „9:30 Blok 1: …” albo „Dzień 1: …”.' ),
+			'classes'      => array( 'Zajęcia', 'Jak i kiedy odbywają się zajęcia, kilka akapitów (np. częstotliwość, godziny, forma, wielkość grupy).' ),
+			'program'      => array( 'Program', 'Jeden punkt w wierszu, np. „9:30 Blok 1: …” albo „Dzień 1: …”.' ),
 			'check_before' => array( 'Sprawdź przed szkoleniem', 'Jedna pozycja w wierszu: „Tytuł: opis”, np. „Kamera i mikrofon: prosimy o włączoną kamerę”.' ),
 			'for_whom'     => array( 'Dla kogo – skrót', 'Krótko, do karty „Dla kogo” w Praktycznych informacjach na stronie terminu.' ),
 			'requirements' => array( 'Wymagania', 'Wymagania wstępne.' ),
