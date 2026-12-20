@@ -169,13 +169,22 @@ final class Metaboxes {
 
 		$trainings = array( '' => '—' );
 		foreach ( self::posts( PostTypes::TRAINING ) as $t ) {
+			$archived = \Pracownia\Portal\Content\LifecycleGuard::ARCHIVED === $t->post_status;
+			// Zarchiwizowane szkolenie znika z listy; zostaje tylko, gdy ten termin już je wskazuje.
+			if ( $archived && (int) $f['training_id'] !== (int) $t->ID ) {
+				continue;
+			}
 			if ( 'scheduled' === get_post_meta( $t->ID, Fields::PREFIX . 'delivery_model', true ) ) {
-				$trainings[ (string) $t->ID ] = $t->post_title;
+				$trainings[ (string) $t->ID ] = $t->post_title . ( $archived ? ' (zarchiwizowane)' : '' );
 			}
 		}
 		$locations = array( '' => '—' );
 		foreach ( self::posts( PostTypes::LOCATION ) as $l ) {
-			$locations[ (string) $l->ID ] = $l->post_title;
+			$archived = \Pracownia\Portal\Content\LifecycleGuard::ARCHIVED === $l->post_status;
+			if ( $archived && (int) $f['location_id'] !== (int) $l->ID ) {
+				continue;
+			}
+			$locations[ (string) $l->ID ] = $l->post_title . ( $archived ? ' (zarchiwizowana)' : '' );
 		}
 		$locked = (int) $f['product_id'] > 0;
 
