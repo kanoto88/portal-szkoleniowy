@@ -950,3 +950,29 @@ a.psz-inst__option:hover { border-color: var(--psz-black); }
 	.psz-inst__steps { grid-template-columns: 1fr; }
 	.psz-inst__amount { text-align: left; }
 }
+
+/* Strona główna „Żywsza D”: zdjęcia z czerwonym narożnikiem i przesuniętą linią, wyraźny stan miejsc. */
+.psz-hero-slide { background: transparent; isolation: isolate; }
+.psz-hero-slide__text { background: var(--psz-beige); }
+.psz-hero-slide__photo { margin: 0 0 10px 10px; }
+.psz-hero-slide__photo::before { content: ''; position: absolute; left: -10px; bottom: -10px; width: 56%; height: 56%; border-left: 1px solid var(--psz-black); border-bottom: 1px solid var(--psz-black); z-index: -1; }
+.psz-hero-slide__photo::after { content: ''; position: absolute; right: 0; top: 0; width: 18px; height: 18px; background: var(--psz-red); z-index: 1; }
+.psz-event-card__frame { position: relative; display: block; margin: 8px 0 0 8px; isolation: isolate; align-self: start; }
+.psz-event-card__frame::before { content: ''; position: absolute; left: -8px; bottom: -8px; width: 56%; height: 56%; border-left: 1px solid var(--psz-black); border-bottom: 1px solid var(--psz-black); z-index: -1; }
+.psz-event-card__frame::after { content: ''; position: absolute; right: 0; top: 0; width: 12px; height: 12px; background: var(--psz-red); }
+.psz-event-card__frame .psz-event-card__photo { width: 112px; height: 90px; }
+.psz-home-col .psz-event-card__link { padding-top: 22px; padding-bottom: 26px; }
+.psz-seats { display: grid; gap: 6px; justify-items: start; margin-top: 8px; }
+.psz-seats-badge { display: inline-flex; align-items: center; gap: 9px; padding: 7px 13px 7px 11px; font-size: 14px; font-weight: 600; line-height: 1.2; }
+.psz-seats-badge i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex: none; }
+.psz-seats-badge--ok { background: #e7f3ea; color: #14532d; }
+.psz-seats-badge--last { background: #fdecec; color: #9b1520; }
+.psz-seats-badge--full { background: #eeeae4; color: #5a5651; }
+.psz-seats-bar { display: flex; gap: 3px; width: 100%; max-width: 240px; margin-top: 4px; }
+.psz-seats-bar span { flex: 1; height: 6px; background: #1f7a3d; }
+.psz-seats-bar span.is-taken { background: var(--psz-line); }
+.psz-seats-left { font-size: 13px; color: var(--psz-grey-1); }
+@media (max-width: 720px) {
+	.psz-event-card__frame .psz-event-card__photo { width: 88px; height: 72px; }
+	.psz-hero-slide__photo { margin: 0 0 10px 10px; }
+}
