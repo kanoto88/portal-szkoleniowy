@@ -811,3 +811,9 @@ test( 'strona terminu: inne terminy tego szkolenia w prawej kolumnie', static fu
 	assert_true( false !== strpos( $html, 'Inne terminy tego szkolenia' ) && false !== strpos( $html, (string) get_permalink( $b ) ), 'drugi termin na liście' );
 	assert_true( false === strpos( $html, 'href="' . esc_url( (string) get_permalink( $a ) ) . '"><span class="psz-more-events__date"' ), 'bez bieżącego terminu' );
 } );
+
+test( 'zamówienie: link „Wróć” bez koszyka prowadzi do szkoleń, a kopia szablonu jest podmieniana', static function (): void {
+	$html = \Pracownia\Portal\View\ShopBackLink::filter( '<p class="psz-shop-back"><a href="/koszyk/">← Wróć do koszyka</a></p>', array( 'blockName' => 'core/paragraph' ) );
+	assert_true( false === strpos( $html, '/koszyk/' ) && false !== strpos( $html, 'Wróć do' ), 'link podmieniony' );
+	assert_same( '<p>inny</p>', \Pracownia\Portal\View\ShopBackLink::filter( '<p>inny</p>', array( 'blockName' => 'core/paragraph' ) ) );
+} );
