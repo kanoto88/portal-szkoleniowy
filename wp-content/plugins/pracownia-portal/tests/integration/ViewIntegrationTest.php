@@ -420,7 +420,7 @@ test( 'widoki: dodatkowe sekcje strony terminu (O szkoleniu, Sprawdź przed szko
 
 	$p = vw_html( $event, 'program' );
 	assert_true( false !== strpos( $p, '<h2>O szkoleniu</h2>' ) && false !== strpos( $p, 'Pierwszy akapit.' ) && false === strpos( $p, '<script' ), 'O szkoleniu, bez skryptu' );
-	assert_true( false !== strpos( $p, '<h2>Sprawdź przed szkoleniem</h2>' ) && false !== strpos( $p, '<strong>Komputer</strong><div>laptop lub komputer</div>' ) && false !== strpos( $p, 'psz-rows__row--plain' ), 'Sprawdź przed szkoleniem w wierszach' );
+	assert_true( false !== strpos( $p, '<p class="psz-check__label">Sprawdź przed szkoleniem</p>' ) && false !== strpos( $p, '<h3>Komputer</h3><p>laptop lub komputer</p>' ) && false !== strpos( $p, 'psz-check__grid' ), 'Sprawdź przed szkoleniem w kolumnach' );
 
 	$i = vw_html( $event, 'practical' );
 	foreach ( array( 'Dla kogo', 'Psycholodzy i pedagodzy', 'Materiały', 'Skrypt elektroniczny', 'Metoda pracy', 'Ćwiczenia w grupach', 'Nagranie', 'Brak nagrania' ) as $needle ) {
