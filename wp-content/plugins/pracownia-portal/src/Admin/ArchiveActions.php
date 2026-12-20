@@ -26,6 +26,7 @@ final class ArchiveActions {
 		add_action( 'admin_action_psz_archive', array( self::class, 'archive_one' ) );
 		add_action( 'admin_action_psz_restore', array( self::class, 'restore_one' ) );
 		add_action( 'admin_action_psz_delete_forever', array( self::class, 'delete_one' ) );
+		add_action( 'admin_footer-edit.php', array( self::class, 'confirm_bulk_delete' ) );
 		add_action( 'admin_notices', array( self::class, 'notices' ) );
 	}
 
@@ -94,6 +95,11 @@ final class ArchiveActions {
 		$back = wp_get_referer() ?: admin_url( 'edit.php' );
 		wp_safe_redirect( add_query_arg( array( 'psz_deleted' => $ok ? 1 : 0, 'psz_kept' => $ok ? 0 : 1 ), remove_query_arg( array( 'psz_archived', 'psz_protected', 'psz_restored', 'psz_deleted', 'psz_kept' ), $back ) ) );
 		exit;
+	}
+
+	/** Potwierdzenie przed masowym „Usuń trwale”. */
+	public static function confirm_bulk_delete(): void {
+		echo '<script>(function(){var f=document.getElementById("posts-filter");if(!f){return;}f.addEventListener("submit",function(e){var a=f.querySelector("[name=action]"),b=f.querySelector("[name=action2]");var v=(a&&a.value!=="-1")?a.value:(b?b.value:"");if(v==="psz_delete_forever"&&!confirm("Usunąć trwale zaznaczone wpisy bez historii? Tego nie da się cofnąć.")){e.preventDefault();}});})();</script>';
 	}
 
 	/** Przywrócony wpis wraca jako szkic — do sprawdzenia i ponownej publikacji przez redaktora. */
