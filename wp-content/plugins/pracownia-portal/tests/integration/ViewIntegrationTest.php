@@ -385,7 +385,7 @@ test( 'widoki: strona terminu wg makiety 18 (cele ze strzałkami, program w wier
 	}
 
 	$s = vw_html( $event, 'summary' );
-	assert_true( false !== strpos( $s, 'psz-buy-panel__status' ) && false !== strpos( $s, '<span>Miejsca</span>' ), 'wiersz „Miejsca” w panelu zakupu' );
+	assert_true( false !== strpos( $s, 'psz-seats-badge' ) && false !== strpos( $s, 'psz-seats-bar' ), 'stan miejsc z paskiem w panelu zakupu' );
 	assert_true( false !== strpos( $s, 'psz-plaque--range' ), 'plakietka zakresu dni (dwa dni) ma wariant jednoliniowy' );
 } );
 
