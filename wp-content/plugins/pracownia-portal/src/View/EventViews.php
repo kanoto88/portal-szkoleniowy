@@ -42,7 +42,9 @@ final class EventViews {
 		if ( '' !== $banner ) {
 			$h .= '<img class="psz-event-banner" src="' . esc_url( $banner ) . '" alt="" width="780" height="280">';
 		}
-		$h .= '</div>' . self::buyPanel( $e ) . '</section>';
+		$others = self::otherEvents( $e );
+		$side   = array() === $others ? self::buyPanel( $e ) : '<div class="psz-offer-col psz-event-side">' . self::buyPanel( $e ) . TrainingViews::moreEvents( $others, 'Inne terminy tego szkolenia' ) . '</div>';
+		$h     .= '</div>' . $side . '</section>';
 		return $h . self::mobileBar( $e );
 	}
 
@@ -102,6 +104,25 @@ final class EventViews {
 		}
 		$l = $e['location'];
 		return trim( $l['city'] . ( '' !== $l['name'] ? ', ' . $l['name'] : '' ), ', ' );
+	}
+
+	/** Nadchodzące terminy tego samego szkolenia poza bieżącym. @param array<string,mixed> $e @return list<array<string,mixed>> */
+	private static function otherEvents( array $e ): array {
+		$training = (int) ( $e['training_id'] ?? 0 );
+		if ( $training < 1 ) {
+			return array();
+		}
+		$out = array();
+		foreach ( EventQuery::upcoming( 6, $training ) as $id ) {
+			if ( (int) $id === (int) $e['id'] ) {
+				continue;
+			}
+			$other = EventData::load( (int) $id );
+			if ( null !== $other ) {
+				$out[] = $other;
+			}
+		}
+		return array_slice( $out, 0, 5 );
 	}
 
 	/** @param array<string,mixed> $e */

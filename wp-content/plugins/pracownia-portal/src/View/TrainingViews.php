@@ -87,16 +87,22 @@ final class TrainingViews {
 		$h      = '<div class="psz-course-panel psz-offer-col" id="oferta"><p class="psz-offer-col__label">' . ( (int) $primary['id'] === (int) $t['events'][0]['id'] ? 'Najbliższy termin' : 'Najbliższy dostępny termin' ) . '</p>'
 			. EventViews::purchasePanel( $primary )
 			. '<p class="psz-offer-col__details"><a href="' . esc_url( (string) $primary['url'] ) . '">Szczegóły tego terminu →</a></p>';
-		if ( array() !== $others ) {
-			$h .= '<section class="psz-more-events" aria-label="Kolejne terminy"><h2>Kolejne terminy</h2><ul>';
-			foreach ( $others as $e ) {
-				$h .= '<li><a href="' . esc_url( (string) $e['url'] ) . '"><span class="psz-more-events__date">' . esc_html( (string) $e['range'] ) . '</span>'
-					. '<span class="psz-more-events__meta">' . esc_html( ( $e['is_online'] ? 'Online' : (string) $e['location']['city'] ) . ( '' !== $e['price_html'] ? ' · ' . wp_strip_all_tags( (string) $e['price_html'] ) : '' ) ) . '</span>'
-					. '<span class="psz-status psz-status--' . esc_attr( (string) ( $e['state'] ?? 'unknown' ) ) . '">' . esc_html( null === $e['state'] ? 'Stan niedostępny' : (string) $e['state_label'] ) . '</span></a></li>';
-			}
-			$h .= '</ul></section>';
-		}
+		$h .= self::moreEvents( $others, 'Kolejne terminy' );
 		return $h . '</div>';
+	}
+
+	/** Lista kolejnych terminów do prawej kolumny (strona szkolenia i terminu). @param list<array<string,mixed>> $events */
+	public static function moreEvents( array $events, string $heading ): string {
+		if ( array() === $events ) {
+			return '';
+		}
+		$h = '<section class="psz-more-events" aria-label="' . esc_attr( $heading ) . '"><h2>' . esc_html( $heading ) . '</h2><ul>';
+		foreach ( $events as $e ) {
+			$h .= '<li><a href="' . esc_url( (string) $e['url'] ) . '"><span class="psz-more-events__date">' . esc_html( (string) $e['range'] ) . '</span>'
+				. '<span class="psz-more-events__meta">' . esc_html( ( $e['is_online'] ? 'Online' : (string) $e['location']['city'] ) . ( '' !== $e['price_html'] ? ' · ' . wp_strip_all_tags( (string) $e['price_html'] ) : '' ) ) . '</span>'
+				. '<span class="psz-status psz-status--' . esc_attr( (string) ( $e['state'] ?? 'unknown' ) ) . '">' . esc_html( null === $e['state'] ? 'Stan niedostępny' : (string) $e['state_label'] ) . '</span></a></li>';
+		}
+		return $h . '</ul></section>';
 	}
 
 	/** Panel zakupu kursu w ramce (makieta 5). @param array<string,mixed> $t */
