@@ -230,18 +230,18 @@ final class EventViews {
 			$h .= '<section class="psz-section psz-section--main psz-about"><h2>O szkoleniu</h2>' . wp_kses_post( wpautop( $about ) ) . '</section>';
 		}
 		if ( self::hasBlockHtml( $goals ) ) {
-			$h .= '<section class="psz-section psz-section--main"><h2>Czego się nauczysz</h2>' . wp_kses_post( wpautop( $goals ) ) . '</section>';
+			$h .= '<section class="psz-section psz-section--main"><h2>Dla kogo</h2>' . wp_kses_post( wpautop( $goals ) ) . '</section>';
 		} elseif ( array() !== self::lines( $goals ) ) {
-			$h .= '<section class="psz-section psz-section--main"><h2>Czego się nauczysz</h2><ul class="psz-arrows">';
+			$h .= '<section class="psz-section psz-section--main"><h2>Dla kogo</h2><ul class="psz-arrows">';
 			foreach ( self::lines( $goals ) as $line ) {
 				$h .= '<li>' . wp_kses_post( $line ) . '</li>';
 			}
 			$h .= '</ul></section>';
 		}
 		if ( self::hasBlockHtml( $program ) ) {
-			$h .= '<section class="psz-section psz-section--main"><h2>Program</h2>' . wp_kses_post( wpautop( $program ) ) . '</section>';
+			$h .= '<section class="psz-section psz-section--main"><h2>Zajęcia</h2>' . wp_kses_post( wpautop( $program ) ) . '</section>';
 		} elseif ( array() !== self::lines( $program ) ) {
-			$h .= '<section class="psz-section psz-section--main"><h2>Program</h2><div class="psz-rows">';
+			$h .= '<section class="psz-section psz-section--main"><h2>Zajęcia</h2><div class="psz-rows">';
 			foreach ( self::lines( $program ) as $line ) {
 				if ( 1 === preg_match( '/^(\\d{1,2}[:.]\\d{2})\\s*[–-]?\\s+(.+)$/u', $line, $m ) || 1 === preg_match( '/^([^:<>]{1,24}):\\s+(.+)$/u', $line, $m ) ) {
 					$h .= '<div class="psz-rows__row"><strong>' . esc_html( $m[1] ) . '</strong><div>' . wp_kses_post( $m[2] ) . '</div></div>';
