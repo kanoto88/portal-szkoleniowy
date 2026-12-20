@@ -209,7 +209,7 @@ final class Metaboxes {
 		for ( $i = 0; $i < self::EXTRA_ROWS; $i++ ) {
 			$sessions[] = array();
 		}
-		echo '<table class="widefat" id="psz-sessions"><thead><tr><th>Początek</th><th>Koniec</th><th>Status</th><th>Wymagana</th><th>Lokalizacja (wyjątek)</th><th>Kopiuj do następnego wiersza</th><th>Usuń</th></tr></thead><tbody>';
+		echo '<table class="widefat" id="psz-sessions"><thead><tr><th>Początek</th><th>Koniec</th><th>Status</th><th>Wymagana</th><th>Lokalizacja (wyjątek)</th><th>Kopiuj do następnego wiersza</th><th>Usuń przy zapisie</th></tr></thead><tbody>';
 		foreach ( $sessions as $i => $s ) {
 			$n = 'sessions][' . $i . '][';
 			echo '<tr>';
@@ -222,7 +222,7 @@ final class Metaboxes {
 			echo '<td>' . ( isset( $s['id'] ) ? '<input type="checkbox" name="psz[' . esc_attr( $n ) . 'delete]" value="1">' : '' ) . '</td>';
 			echo '</tr>';
 		}
-		echo '</tbody></table><p class="description">Koniec uzupełnia się sam po wpisaniu początku (ta sama data). „+7 dni” i „+1 mies.” kopiują sesję do następnego pustego wiersza; gdy brak pustego, dodają nowy.</p>';
+		echo '</tbody></table><p class="description">Koniec uzupełnia się sam po wpisaniu początku (ta sama data). „+7 dni” i „+1 mies.” kopiują sesję do następnego pustego wiersza; gdy brak pustego, dodają nowy. Sesje zaznaczone w „Usuń przy zapisie” znikną po kliknięciu „Zaktualizuj”.</p>';
 		echo '<script>(function(){var t=document.getElementById("psz-sessions");if(!t){return;}
 function p2(n){return(n<10?"0":"")+n;}
 function parse(v){var m=/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})/.exec(v||"");return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]):null;}
@@ -233,6 +233,7 @@ function rows(){return Array.prototype.slice.call(t.tBodies[0].rows);}
 function duration(row){var i=rows().indexOf(row);for(var k=i-1;k>=0;k--){var a=parse(f(rows()[k],"starts_local").value),b=parse(f(rows()[k],"ends_local").value);if(a&&b&&b>a){return b-a;}}return 0;}
 t.addEventListener("change",function(e){var el=e.target;if(!/\\[starts_local\\]$/.test(el.name||"")){return;}var row=el.closest("tr"),s=parse(el.value),endEl=f(row,"ends_local"),en=parse(endEl.value);if(!s){return;}
 if(!en){endEl.value=fmt(new Date(s.getTime()+duration(row)));}else if(en<s||fmt(en).slice(0,10)!==fmt(s).slice(0,10)&&!endEl.dataset.touched){endEl.value=fmt(s).slice(0,10)+fmt(en).slice(10);if(parse(endEl.value)<s){endEl.value=fmt(new Date(s.getTime()+duration(row)));}}});
+t.addEventListener("change",function(e){var c=e.target;if(c.type!=="checkbox"||!/\\[delete\\]$/.test(c.name||"")){return;}var tr=c.closest("tr");tr.style.opacity=c.checked?"0.45":"";tr.style.textDecoration=c.checked?"line-through":"";});
 t.addEventListener("input",function(e){if(/\\[ends_local\\]$/.test(e.target.name||"")){e.target.dataset.touched="1";}});
 function target(row){var all=rows();for(var i=all.indexOf(row)+1;i<all.length;i++){if(!f(all[i],"starts_local").value){return all[i];}}
 var last=all[all.length-1],idx=all.length,c=last.cloneNode(true);c.querySelectorAll("[name]").forEach(function(n){n.name=n.name.replace(/\\[sessions\\]\\[\\d+\\]/,"[sessions]["+idx+"]");});
