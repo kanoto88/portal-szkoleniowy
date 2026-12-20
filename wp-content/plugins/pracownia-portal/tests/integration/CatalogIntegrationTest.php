@@ -765,11 +765,13 @@ test( 'zapisani: zamówienia sklepu na produkt terminu są widoczne na liście, 
 	unset( $canc, $fail );
 } );
 
-test( 'strona szkolenia: opis „O szkoleniu” jest wyświetlany przed celami, wymaganiami i programem', static function (): void {
+test( 'strona szkolenia: sekcje mają etykiety „Dla kogo” i „Zajęcia” oraz właściwą kolejność', static function (): void {
 	$id = ct_training( 'Szkolenie z opisem', array( 'about' => 'Opis ogólny szkolenia do strony.', 'goals' => 'Cele szkolenia.', 'program' => 'Program szkolenia.' ) );
 	$t  = TrainingData::load( $id );
 	assert_true( null !== $t && 'Opis ogólny szkolenia do strony.' === $t['about'], 'TrainingData niesie opis' );
 	$html = \Pracownia\Portal\View\TrainingViews::body( $t );
 	assert_true( false !== strpos( $html, '<h2>O szkoleniu</h2>' ) && false !== strpos( $html, 'Opis ogólny szkolenia do strony.' ), 'sekcja O szkoleniu w treści strony szkolenia' );
-	assert_true( strpos( $html, 'O szkoleniu' ) < strpos( $html, 'Czego się nauczysz' ) && strpos( $html, 'Czego się nauczysz' ) < strpos( $html, 'Program' ), 'kolejność sekcji' );
+	assert_true( false !== strpos( $html, '<h2>Dla kogo</h2>' ) && false !== strpos( $html, '<h2>Zajęcia</h2>' ), 'nowe etykiety sekcji' );
+	assert_true( false === strpos( $html, '<h2>Czego się nauczysz</h2>' ) && false === strpos( $html, '<h2>Program</h2>' ), 'stare etykiety sekcji nie są wyświetlane' );
+	assert_true( strpos( $html, 'O szkoleniu' ) < strpos( $html, 'Dla kogo' ) && strpos( $html, 'Dla kogo' ) < strpos( $html, 'Zajęcia' ), 'kolejność sekcji' );
 } );
