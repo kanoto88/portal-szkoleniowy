@@ -369,7 +369,9 @@ final class TrainingViews {
 		}
 		$h .= '<div class="psz-trainer-about' . ( array() !== $books ? ' psz-trainer-about--books' : '' ) . '">';
 		if ( '' !== $bio ) {
-			$h .= '<section class="psz-section psz-trainer-bio"><h2>O prowadzącym</h2>' . wp_kses_post( wpautop( $bio ) ) . '</section>';
+			// Biogram zapisany w edytorze blokowym ma komentarze bloków; wpautop zrobiłby z nich puste akapity.
+			$html = has_blocks( $bio ) ? do_blocks( $bio ) : wpautop( $bio );
+			$h   .= '<section class="psz-section psz-trainer-bio"><h2>O prowadzącym</h2>' . wp_kses_post( $html ) . '</section>';
 		}
 		if ( array() !== $books ) {
 			$h .= '<section class="psz-section psz-trainer-books"><h2>Publikacje</h2><ol>';
