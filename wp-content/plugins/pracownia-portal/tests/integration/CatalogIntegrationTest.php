@@ -819,3 +819,16 @@ test( 'zamówienie: link „Wróć” bez koszyka prowadzi do szkoleń, a kopia 
 	$group = \Pracownia\Portal\View\ShopBackLink::filter( '<div class="wp-block-group"><a href="/x/">inny</a><p class="psz-shop-back"><a href="/koszyk/">← Wróć do koszyka</a></p></div>', array( 'blockName' => 'core/group' ) );
 	assert_true( false !== strpos( $group, '<a href="/x/">inny</a>' ) && false === strpos( $group, '/koszyk/' ), 'w grupie podmieniony tylko link powrotu' );
 } );
+
+test( 'zgody w zamówieniu: regulamin wymagany, informacja o danych zamiast „Warunki i zasady”', static function (): void {
+	$c      = \Pracownia\Portal\Content\CheckoutConsents::class;
+	$errors = new WP_Error();
+	$c::validate( $errors, array() );
+	assert_true( in_array( 'psz_terms', $errors->get_error_codes(), true ), 'brak akceptacji regulaminu blokuje' );
+	$ok = new WP_Error();
+	$c::validate( $ok, array( $c::TERMS => true ) );
+	assert_same( array(), $ok->get_error_codes() );
+	$html = $c::info_text( '<div data-block-name="woocommerce/checkout-terms-block" data-checkbox="true" class="wp-block-woocommerce-checkout-terms-block"></div>', array( 'blockName' => 'woocommerce/checkout-terms-block' ) );
+	assert_true( false !== strpos( $html, 'data-text="Twoje dane osobowe' ) && false === strpos( $html, 'data-checkbox' ), 'tekst informacji, bez pola wyboru' );
+	assert_true( function_exists( 'woocommerce_register_additional_checkout_field' ), 'WooCommerce ma API dodatkowych pól' );
+} );
