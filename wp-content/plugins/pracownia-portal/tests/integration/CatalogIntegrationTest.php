@@ -832,3 +832,16 @@ test( 'zgody w zamówieniu: regulamin wymagany, informacja o danych zamiast „W
 	assert_true( false !== strpos( $html, 'data-text="Twoje dane osobowe' ) && false === strpos( $html, 'data-checkbox' ), 'tekst informacji, bez pola wyboru' );
 	assert_true( function_exists( 'woocommerce_register_additional_checkout_field' ), 'WooCommerce ma API dodatkowych pól' );
 } );
+
+test( 'archiwum: akcja masowa na liście nie uruchamia sprawdzania nonce pojedynczego linku', static function (): void {
+	global $pagenow;
+	$prev    = $pagenow;
+	$pagenow = 'edit.php';
+	$_GET['post'] = array( '1', '2' );
+	\Pracownia\Portal\Admin\ArchiveActions::restore_one(); // bez wyjątku i bez wp_die
+	\Pracownia\Portal\Admin\ArchiveActions::archive_one();
+	\Pracownia\Portal\Admin\ArchiveActions::delete_one();
+	unset( $_GET['post'] );
+	$pagenow = $prev;
+	assert_true( true );
+} );

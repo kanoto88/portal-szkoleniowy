@@ -89,6 +89,9 @@ final class ArchiveActions {
 	}
 
 	public static function delete_one(): void {
+		if ( ! self::single_request() ) {
+			return; // akcja masowa z listy wpisów: obsługuje ją handle_bulk
+		}
 		$id = isset( $_GET['post'] ) ? (int) $_GET['post'] : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		check_admin_referer( 'psz_delete_forever_' . $id );
 		$ok   = self::delete_forever( $id );
@@ -112,6 +115,9 @@ final class ArchiveActions {
 	}
 
 	public static function restore_one(): void {
+		if ( ! self::single_request() ) {
+			return; // akcja masowa z listy wpisów: obsługuje ją handle_bulk
+		}
 		$id = isset( $_GET['post'] ) ? (int) $_GET['post'] : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		check_admin_referer( 'psz_restore_' . $id );
 		$ok   = self::restore( $id );
@@ -177,12 +183,25 @@ final class ArchiveActions {
 	}
 
 	public static function archive_one(): void {
+		if ( ! self::single_request() ) {
+			return; // akcja masowa z listy wpisów: obsługuje ją handle_bulk
+		}
 		$id = isset( $_GET['post'] ) ? (int) $_GET['post'] : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		check_admin_referer( 'psz_archive_' . $id );
 		$ok   = self::archive( $id );
 		$back = wp_get_referer() ?: admin_url( 'edit.php' );
 		wp_safe_redirect( add_query_arg( 'psz_archived', $ok ? 1 : 0, remove_query_arg( array( 'psz_archived', 'psz_protected' ), $back ) ) );
 		exit;
+	}
+
+	/**
+	 * WordPress woła admin_action_{akcja} także przy akcji masowej o tej samej nazwie na liście wpisów (edit.php).
+	 * Pojedynczy link prowadzi do post.php z jednym identyfikatorem; tylko wtedy sprawdzamy jego nonce.
+	 */
+	private static function single_request(): bool {
+		global $pagenow;
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		return 'post.php' === $pagenow && isset( $_GET['post'] ) && is_scalar( $_GET['post'] );
 	}
 
 	public static function notices(): void {
