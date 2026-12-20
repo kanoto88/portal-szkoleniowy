@@ -54,33 +54,33 @@ final class InstallmentViews {
 		$same  = $count > 0 && count( array_unique( $amts ) ) === 1;
 		$place = $e['is_online'] ? 'Online' : (string) ( $e['location']['city'] ?? '' );
 
-		$h  = '<section class="psz-installments psz-inst">';
-		$h .= '<p class="psz-inst__eyebrow">' . esc_html( implode( ' · ', array_filter( array( (string) $e['title'], (string) $e['range'], $place ) ) ) ) . '</p>';
-		$h .= '<h1 class="psz-inst__title">Jak chcesz zapłacić za szkolenie?</h1>';
+		$months = array( 1 => 'sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru' );
+
+		// Pas nagłówka (makieta Raty B): tytuł, kwota raty i oś wszystkich rat.
+		$h  = '<section class="psz-installments psz-inst psz-inst--b"><div class="psz-inst__hero"><div class="psz-inst__hero-in">';
+		$h .= '<div class="psz-inst__hero-top"><div><p class="psz-inst__eyebrow">Płatność w ratach</p><h1 class="psz-inst__title">' . esc_html( (string) $e['title'] ) . '</h1>'
+			. '<p class="psz-inst__meta">' . esc_html( implode( ' · ', array_filter( array( (string) $e['range'], $place ) ) ) ) . '</p></div>';
+		$h .= '<div class="psz-inst__amount"><p class="psz-inst__amount-big">' . esc_html( $same ? self::short( $amts[0], $cur ) : self::short( $total, $cur ) ) . '</p>'
+			. '<p class="psz-inst__amount-note">' . esc_html( ( $same ? 'rata · ' : 'razem · ' ) . $count . ' ' . self::plural( $count, 'rata', 'raty', 'rat' ) . ( $same ? ' · razem ' . self::short( $total, $cur ) : '' ) ) . '</p></div></div>';
+		$h .= '<ol class="psz-inst__axis" aria-label="Harmonogram rat">';
+		foreach ( $items as $i => $item ) {
+			$due  = (string) ( $item['due'] ?? '' );
+			$when = 0 === $i ? 'Start' : ( 1 === preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $due, $m ) ? (int) $m[3] . ' ' . $months[ (int) $m[2] ] . ( (int) $m[1] !== (int) gmdate( 'Y' ) ? ' ' . $m[1] : '' ) : $due );
+			$h   .= '<li><span class="psz-inst__dot" aria-hidden="true"></span><span class="psz-inst__axis-amt">' . esc_html( self::short( (int) $item['amount_minor'], $cur ) ) . '</span><span class="psz-inst__axis-when">' . esc_html( $when ) . '</span></li>';
+		}
+		$h .= '</ol></div></div>';
+
+		$h .= '<div class="psz-inst__body">';
 		if ( '' !== $statusCode && isset( self::STATUS[ $statusCode ] ) ) {
 			$h .= '<p class="psz-notice" role="alert">' . esc_html( self::STATUS[ $statusCode ] ) . '</p>';
 		}
-
-		// Wybór sposobu płatności: jednorazowo (zwykły zakup) albo raty (ta strona).
-		$h .= '<div class="psz-inst__choice">';
+		$h .= '<ol class="psz-inst__steps">'
+			. '<li><span>1</span><strong>Wysyłasz wniosek</strong>Miejsce jest od razu Twoje.</li>'
+			. '<li><span>2</span><strong>Pierwsza rata</strong>W ciągu ' . (int) $days . ' dni roboczych.</li>'
+			. '<li><span>3</span><strong>Kolejne raty</strong>W terminach z harmonogramu, z przypomnieniem e-mailem tydzień wcześniej.</li></ol>';
 		if ( ! empty( $e['can_buy'] ) && '' !== (string) $e['price_html'] && '' !== (string) $e['buy_url'] ) {
-			$h .= '<a class="psz-inst__option" href="' . esc_url( (string) $e['buy_url'] ) . '"><span class="psz-inst__option-label">Jednorazowo</span>'
-				. '<span class="psz-inst__option-price">' . wp_kses_post( (string) $e['price_html'] ) . '</span>'
-				. '<span class="psz-inst__option-note">Płatność online od razu, bez wniosku.</span><span class="psz-inst__option-link">Kup miejsce →</span></a>';
+			$h .= '<p class="psz-inst__alt">Wolisz zapłacić jednorazowo (' . wp_kses_post( (string) $e['price_html'] ) . ')? <a href="' . esc_url( (string) $e['buy_url'] ) . '">Kup miejsce →</a></p>';
 		}
-		$h .= '<div class="psz-inst__option psz-inst__option--on"><span class="psz-inst__badge">Wybrane</span><span class="psz-inst__option-label">W ' . (int) $count . ' ' . self::plural( $count, 'racie', 'ratach', 'ratach' ) . '</span>'
-			. '<span class="psz-inst__option-price">' . esc_html( $same ? self::short( $amts[0], $cur ) : self::short( $total, $cur ) ) . ( $same ? ' <small>/ rata</small>' : ' <small>razem</small>' ) . '</span>'
-			. '<span class="psz-inst__option-note">' . ( $same ? 'Razem ' . esc_html( self::short( $total, $cur ) ) . '. ' : '' ) . 'Miejsce rezerwujemy od razu po wysłaniu wniosku.</span></div>';
-		$h .= '</div>';
-
-		$h .= self::calendar( $items, $cur, $days );
-
-		$h .= '<div class="psz-inst__box">';
-		$h .= '<aside class="psz-inst__next" aria-label="Co dalej"><h3>Co dalej?</h3><ul>'
-			. '<li>Miejsce jest dla Ciebie zarezerwowane od złożenia wniosku. Potwierdzenie z harmonogramem wyślemy e-mailem.</li>'
-			. '<li>Pierwszą ratę wpłacasz w ciągu ' . (int) $days . ' dni roboczych. Rezerwacja nie wygasa automatycznie; jeśli wpłata nie wpłynie w terminie, odezwiemy się.</li>'
-			. '<li>Przed każdą kolejną ratą przypomnimy Ci e-mailem tydzień wcześniej.</li></ul>'
-			. '<p class="psz-inst__bank">Rachunek do wpłat<strong>' . esc_html( Iban::format( InstallmentOptions::bank() ) ) . '</strong></p></aside>';
 		$h .= '<form method="post" class="psz-form psz-inst__form" action="' . esc_url( $actionUrl ) . '">';
 		$h .= '<input type="hidden" name="action" value="psz_installment_request"><input type="hidden" name="event_id" value="' . (int) $e['id'] . '">';
 		$h .= '<input type="hidden" name="request_key" value="' . esc_attr( $requestKey ) . '"><input type="hidden" name="form_token" value="' . esc_attr( $token ) . '"><input type="hidden" name="schedule_digest" value="' . esc_attr( PaymentPlanService::digest( $e ) ) . '">';
@@ -102,35 +102,11 @@ final class InstallmentViews {
 		$h   .= self::field( 'payer_tax_id', 'NIP firmy', $values, $errors );
 		$h   .= self::field( 'payer_address', 'Adres do rozliczenia', $values, $errors );
 		$h   .= '</div>';
+		$h   .= '<p class="psz-inst__bank">Rachunek do wpłat: <strong>' . esc_html( Iban::format( InstallmentOptions::bank() ) ) . '</strong><br>Miejsce jest dla Ciebie zarezerwowane od złożenia wniosku. Rezerwacja nie wygasa automatycznie; jeśli pierwsza wpłata nie wpłynie w terminie, odezwiemy się do Ciebie.</p>';
 		$h   .= '<p class="psz-inst__accept"><label><input type="checkbox" name="accept" value="1"' . checked( ! empty( $values['accept'] ) && PaymentPlanService::SCHEDULE_CHANGED !== $statusCode, true, false ) . '> Akceptuję powyższy harmonogram rat i warunki płatności ratalnej.</label>' . self::err( 'accept', $errors ) . '</p>';
-		$h   .= '<button type="submit" class="psz-btn psz-btn--red">Wyślij wniosek o raty</button></form></div>';
+		$h   .= '<button type="submit" class="psz-btn psz-btn--red">Rezerwuję miejsce i wybieram raty →</button><p class="psz-inst__after">Pełny harmonogram i tytuły przelewów wyślemy na podany e-mail.</p></form></div>';
 		$h   .= '<script>(function(){var b=document.querySelector(".psz-inst__payer-fields");if(!b){return;}var f=b.closest("form");function u(){var r=f.querySelector("input[name=payer_type]:checked");b.setAttribute("data-payer",r?r.value:"self");}f.addEventListener("change",function(e){if(e.target.name==="payer_type"){u();}});u();})();</script>';
 		return $h . '</section>';
-	}
-
-	/** Kalendarz rat: każda rata jako kartka kalendarza z dniem, miesiącem, kwotą i sumą narastającą. @param list<array<string,mixed>> $items */
-	private static function calendar( array $items, string $cur, int $days ): string {
-		$months = array( 1 => 'sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru' );
-		$h      = '<h2 class="psz-inst__h2">Kalendarz rat</h2><ol class="psz-cal" aria-label="Harmonogram rat">';
-		$sum    = 0;
-		foreach ( $items as $i => $item ) {
-			$sum += (int) $item['amount_minor'];
-			$due  = (string) ( $item['due'] ?? '' );
-			if ( 0 === $i || 1 !== preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $due, $m ) ) {
-				$top = 0 === $i ? 'Na start' : 'Rata';
-				$big = 0 === $i ? (string) $days : '—';
-				$sub = 0 === $i ? 'dni roboczych od wniosku' : $due;
-			} else {
-				$top = $months[ (int) $m[2] ] . ' ' . $m[1];
-				$big = (string) (int) $m[3];
-				$sub = 'termin wpłaty';
-			}
-			$h .= '<li class="psz-cal__page' . ( 0 === $i ? ' psz-cal__page--first' : '' ) . '"><span class="psz-cal__top">' . esc_html( $top ) . '</span>'
-				. '<span class="psz-cal__day">' . esc_html( $big ) . '</span><span class="psz-cal__sub">' . esc_html( $sub ) . '</span>'
-				. '<span class="psz-cal__amt">' . esc_html( self::short( (int) $item['amount_minor'], $cur ) ) . '</span>'
-				. '<span class="psz-cal__n">Rata ' . (int) ( $i + 1 ) . ' · razem ' . esc_html( self::short( $sum, $cur ) ) . '</span></li>';
-		}
-		return $h . '</ol>';
 	}
 
 	/** Kwota bez groszy, gdy są zerowe; złotówki jako „zł”. */

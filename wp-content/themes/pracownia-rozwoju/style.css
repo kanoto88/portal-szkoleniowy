@@ -914,3 +914,39 @@ a.psz-inst__option:hover { border-color: var(--psz-black); }
 	.psz-inst__box { grid-template-columns: 1fr; padding: 24px 20px; gap: 32px; }
 	.psz-inst__grid, .psz-inst__payer { grid-template-columns: 1fr; }
 }
+
+/* Wniosek ratalny, wersja B: czarny pas z osią rat, kroki i formularz w jednej kolumnie. */
+.psz-inst--b { max-width: none; padding: 0 0 72px; }
+.psz-inst__hero { background: var(--psz-black); color: #fff; width: 100vw; margin-left: calc(50% - 50vw); margin-top: -8px; }
+.psz-inst__hero-in { max-width: 1168px; margin: 0 auto; padding: 56px 24px 48px; box-sizing: border-box; }
+.psz-inst__hero-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 32px; padding-bottom: 32px; border-bottom: 1px solid #3a3733; }
+.psz-inst--b .psz-inst__eyebrow { color: #f2b3b8; }
+.psz-inst--b .psz-inst__title { margin: 0 0 12px; color: #fff; }
+.psz-inst__meta { margin: 0; font-size: 17px; color: #d8d4cf; }
+.psz-inst__amount { text-align: right; }
+.psz-inst__amount-big { margin: 0; font-family: var(--psz-serif); font-size: clamp(44px, 6vw, 64px); line-height: 1; }
+.psz-inst__amount-note { margin: 8px 0 0; font-size: 15px; color: #d8d4cf; }
+.psz-inst__axis { list-style: none; margin: 0; padding: 26px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 18px 8px; position: relative; }
+.psz-inst__axis li { display: grid; gap: 6px; justify-items: start; font-size: 13px; position: relative; }
+.psz-inst__axis li::before { content: ''; position: absolute; top: 6px; left: 14px; right: -8px; height: 1px; background: #5a5651; }
+.psz-inst__axis li:last-child::before { display: none; }
+.psz-inst__dot { position: relative; width: 14px; height: 14px; border-radius: 50%; background: var(--psz-red); box-shadow: 0 0 0 4px var(--psz-black), 0 0 0 5px var(--psz-red); }
+.psz-inst__axis-amt { margin-top: 4px; font-weight: 600; color: #fff; }
+.psz-inst__axis-when { color: #b9b4ad; }
+.psz-inst__body { max-width: 760px; margin: 0 auto; padding-top: 56px; }
+.psz-inst__steps { list-style: none; margin: 0 0 24px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.psz-inst__steps li { background: var(--psz-beige); padding: 18px; font-size: 14px; line-height: 1.5; color: var(--psz-grey-1); }
+.psz-inst__steps span { display: block; font-family: var(--psz-serif); font-size: 28px; line-height: 1; color: var(--psz-red); margin-bottom: 10px; }
+.psz-inst__steps strong { display: block; color: var(--psz-black); }
+.psz-inst__alt { margin: 0 0 40px; font-size: 14px; color: var(--psz-grey-2); }
+.psz-inst__alt a { font-weight: 600; color: var(--psz-black); }
+.psz-inst--b .psz-inst__form h2 { margin: 0 0 18px; padding-top: 20px; border-top: 3px solid var(--psz-black); font-size: 30px; }
+.psz-inst--b .psz-inst__form h2 + .psz-inst__grid, .psz-inst--b .psz-inst__form h2 + fieldset { margin-bottom: 32px; }
+.psz-inst--b .psz-inst__bank { margin: 24px 0 18px; padding: 16px 18px; background: var(--psz-beige); font-size: 13px; line-height: 1.5; color: var(--psz-grey-1); border-top: 3px solid var(--psz-black); }
+.psz-inst--b .psz-inst__bank strong { display: inline; font-size: 15px; letter-spacing: .02em; }
+.psz-inst--b .psz-inst__form .psz-btn { width: 100%; min-height: 58px; font-size: 17px; }
+.psz-inst__after { margin: 12px 0 0; text-align: center; font-size: 13px; color: var(--psz-grey-3); }
+@media (max-width: 699px) {
+	.psz-inst__steps { grid-template-columns: 1fr; }
+	.psz-inst__amount { text-align: left; }
+}
