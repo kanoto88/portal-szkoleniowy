@@ -18,11 +18,16 @@ final class ShopBackLink {
 
 	/** @param array<string,mixed> $block */
 	public static function filter( string $html, array $block ): string {
-		if ( false === strpos( $html, 'psz-shop-back' ) || 'core/paragraph' !== ( $block['blockName'] ?? '' ) ) {
+		// Link jest zwykłym HTML wewnątrz grupy szablonu (nie osobnym blokiem), więc szukamy samego akapitu.
+		if ( false === strpos( $html, 'psz-shop-back' ) ) {
 			return $html;
 		}
 		list( $url, $label ) = self::target();
-		return (string) preg_replace( '/<a\b[^>]*>.*?<\/a>/s', '<a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>', $html, 1 );
+		return (string) preg_replace_callback(
+			'/(<p\b[^>]*class="[^"]*psz-shop-back[^"]*"[^>]*>\s*)<a\b[^>]*>.*?<\/a>/s',
+			static fn( array $m ): string => $m[1] . '<a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>',
+			$html
+		);
 	}
 
 	/** @return array{0:string,1:string} adres i tekst linku */
