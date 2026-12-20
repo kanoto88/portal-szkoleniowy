@@ -77,7 +77,100 @@ final class LifecycleGuard {
 
 	/** @param mixed $check */
 	public static function block_delete( $check, \WP_Post $post ) {
+		if ( self::$allowDelete === (int) $post->ID ) {
+			return $check;
+		}
 		return self::isProtected( $post ) ? false : $check;
+	}
+
+	/** Wpis, którego trwałe usunięcie właśnie zatwierdzono (deletePermanently). */
+	private static int $allowDelete = 0;
+
+	/**
+	 * Powód, dla którego zarchiwizowanego wpisu nie można trwale usunąć; pusty tekst = można.
+	 * Historia to zapisy, raty, cykle miejsc i zamówienia sklepu; szkolenie dodatkowo nie może mieć żadnych terminów.
+	 */
+	public static function deleteBlocker( \WP_Post $post ): string {
+		global $wpdb;
+		if ( self::ARCHIVED !== $post->post_status ) {
+			return 'wpis nie jest zarchiwizowany';
+		}
+		switch ( $post->post_type ) {
+			case PostTypes::EVENT:
+				foreach ( array( 'psz_registrations', 'psz_seat_cycles', 'psz_payment_plans' ) as $table ) {
+					if ( self::exists( "SELECT 1 FROM {$wpdb->prefix}{$table} WHERE event_id = %d LIMIT 1", $post->ID ) ) {
+						return 'termin ma zapisy lub raty';
+					}
+				}
+				foreach ( self::eventProducts( $post->ID ) as $product ) {
+					if ( self::productHasOrders( $product ) ) {
+						return 'termin ma zamówienia w sklepie';
+					}
+				}
+				return '';
+			case PostTypes::TRAINING:
+				if ( self::exists( "SELECT 1 FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value = %d LIMIT 1", Fields::PREFIX . 'training_id', $post->ID ) ) {
+					return 'szkolenie ma terminy (najpierw usuń lub zostaw je w archiwum)';
+				}
+				if ( self::exists( "SELECT 1 FROM {$wpdb->prefix}psz_registrations WHERE training_id = %d LIMIT 1", $post->ID ) ) {
+					return 'szkolenie ma zapisy';
+				}
+				$course = (int) get_post_meta( $post->ID, Fields::PREFIX . 'course_product_id', true );
+				if ( $course > 0 && self::productHasOrders( $course ) ) {
+					return 'kurs ma zamówienia w sklepie';
+				}
+				return '';
+			case PostTypes::TRAINER:
+				return self::trainerIsLinked( $post->ID ) ? 'prowadzący jest przypisany do szkoleń lub terminów' : '';
+			case PostTypes::LOCATION:
+				return self::locationIsUsed( $post->ID ) ? 'lokalizacja jest używana w terminach' : '';
+			default:
+				return 'nieobsługiwany typ wpisu';
+		}
+	}
+
+	/** Trwałe usunięcie zarchiwizowanego wpisu bez historii razem z jego produktem i wierszami pomocniczymi. */
+	public static function deletePermanently( int $id ): bool {
+		global $wpdb;
+		$post = get_post( $id );
+		if ( ! $post instanceof \WP_Post || '' !== self::deleteBlocker( $post ) ) {
+			return false;
+		}
+		$products = PostTypes::EVENT === $post->post_type ? self::eventProducts( $id ) : array_filter( array( (int) get_post_meta( $id, Fields::PREFIX . 'course_product_id', true ) ) );
+		self::$allowDelete = $id;
+		try {
+			$deleted = wp_delete_post( $id, true );
+		} finally {
+			self::$allowDelete = 0;
+		}
+		if ( ! $deleted ) {
+			return false;
+		}
+		foreach ( $products as $product ) {
+			wp_delete_post( (int) $product, true );
+		}
+		if ( PostTypes::EVENT === $post->post_type ) {
+			foreach ( array( 'psz_sessions', 'psz_event_trainers', 'psz_event_index' ) as $table ) {
+				$wpdb->delete( $wpdb->prefix . $table, array( 'event_id' => $id ), array( '%d' ) );
+			}
+		} elseif ( PostTypes::TRAINING === $post->post_type ) {
+			$wpdb->delete( $wpdb->prefix . 'psz_training_trainers', array( 'training_id' => $id ), array( '%d' ) );
+		}
+		return true;
+	}
+
+	/** @return list<int> produkty terminu (z pola terminu i z powiązania odwrotnego) */
+	private static function eventProducts( int $id ): array {
+		global $wpdb;
+		$ids   = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value = %d", ProductService::EVENT_LINK, $id ) ) );
+		$ids[] = (int) get_post_meta( $id, Fields::PREFIX . 'product_id', true );
+		return array_values( array_unique( array_filter( $ids ) ) );
+	}
+
+	/** Czy produkt występuje w jakimkolwiek zamówieniu (także zwrocie lub w koszu). Błąd bazy = tak. */
+	private static function productHasOrders( int $product ): bool {
+		global $wpdb;
+		return self::exists( "SELECT 1 FROM {$wpdb->prefix}woocommerce_order_itemmeta WHERE meta_key IN ('_product_id','_variation_id') AND meta_value = %d LIMIT 1", $product );
 	}
 
 	/** Czy wpis ma powiązania, które wymagają archiwizacji zamiast usunięcia. */

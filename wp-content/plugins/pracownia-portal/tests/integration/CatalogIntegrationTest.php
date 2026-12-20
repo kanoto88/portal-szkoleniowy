@@ -780,3 +780,25 @@ test( 'strona szkolenia i terminu: pole „Zajęcia” przed „Programem”', s
 	assert_true( false !== strpos( $html, '<h2>Zajęcia</h2><p>Raz w miesiącu, w piątki.</p>' ), 'sekcja Zajęcia z akapitem' );
 	assert_true( strpos( $html, '<h2>Zajęcia</h2>' ) < strpos( $html, '<h2>Program</h2>' ), 'Zajęcia przed Programem' );
 } );
+
+test( 'usuń trwale: tylko zarchiwizowane wpisy bez historii', static function (): void {
+	global $wpdb;
+	$lg = \Pracownia\Portal\Content\LifecycleGuard::class;
+	list( $free, $freeProduct, $training ) = vw_event();
+	list( $used ) = vw_event( array(), $training );
+	assert_true( '' !== $lg::deleteBlocker( get_post( $free ) ), 'opublikowanego terminu nie usuwamy' );
+	foreach ( array( $free, $used, $training ) as $id ) {
+		wp_update_post( array( 'ID' => $id, 'post_status' => $lg::ARCHIVED ) );
+	}
+	$wpdb->insert( $wpdb->prefix . 'psz_registrations', array( 'event_id' => $used, 'training_id' => $training, 'participant_first_name' => 'Ala', 'participant_last_name' => 'Test', 'participant_email' => 'ala-del@example.com', 'status' => 'confirmed', 'source' => 'manual', 'price_snapshot' => '100.00', 'currency_snapshot' => 'PLN' ) );
+	assert_true( '' === $lg::deleteBlocker( get_post( $free ) ), 'zarchiwizowany termin bez historii można usunąć: ' . $lg::deleteBlocker( get_post( $free ) ) );
+	assert_true( '' !== $lg::deleteBlocker( get_post( $used ) ), 'termin z zapisem zostaje' );
+	assert_true( '' !== $lg::deleteBlocker( get_post( $training ) ), 'szkolenie z terminami zostaje' );
+	assert_true( false === wp_delete_post( $used, true ) || null !== get_post( $used ), 'zwykłe usunięcie terminu z historią nadal zablokowane' );
+
+	assert_true( $lg::deletePermanently( $free ), 'usunięcie terminu bez historii' );
+	assert_true( null === get_post( $free ), 'termin usunięty' );
+	assert_true( $freeProduct < 1 || null === get_post( $freeProduct ), 'produkt terminu usunięty' );
+	assert_same( 0, (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}psz_sessions WHERE event_id = %d", $free ) ) );
+	assert_true( ! $lg::deletePermanently( $used ) && null !== get_post( $used ), 'termin z zapisem nie znika' );
+} );
