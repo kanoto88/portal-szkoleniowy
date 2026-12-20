@@ -850,3 +850,66 @@ header.wp-block-template-part { position: relative; }
 .psz-buy-panel--ended .psz-tag { margin: 0; }
 .psz-buy-panel__ended-title { margin: 0; font-family: var(--psz-serif); font-size: 24px; line-height: 1.25; color: var(--psz-black); }
 .psz-buy-panel--ended .psz-price__note { margin: 0; }
+
+/* Wniosek ratalny (makieta Raty C): wybór płatności, kalendarz rat, formularz w beżowym polu. */
+main:has(.psz-inst) > h1.wp-block-heading, main:has(.psz-inst) > h1.wp-block-heading + p { display: none; }
+.psz-inst { max-width: 1168px; margin: 0 auto; padding: 8px 0 72px; }
+.psz-inst__eyebrow { margin: 0 0 12px; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--psz-red); }
+.psz-inst__title { margin: 0 0 32px; font-size: clamp(34px, 5vw, 48px); line-height: 1.08; }
+.psz-inst__choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-bottom: 56px; }
+.psz-inst__option { position: relative; display: grid; gap: 10px; align-content: start; border: 1px solid #b9b4ad; padding: 28px; background: #fff; color: var(--psz-black); text-decoration: none; }
+a.psz-inst__option:hover { border-color: var(--psz-black); }
+.psz-inst__option--on { border: 2px solid var(--psz-red); }
+.psz-inst__badge { position: absolute; top: -13px; left: 24px; background: var(--psz-red); color: #fff; font-size: 12px; font-weight: 600; padding: 4px 10px; }
+.psz-inst__option-label { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--psz-grey-3); }
+.psz-inst__option--on .psz-inst__option-label { color: var(--psz-red); }
+.psz-inst__option-price { font-family: var(--psz-serif); font-size: 40px; line-height: 1; }
+.psz-inst__option-price small { font-size: 20px; color: var(--psz-grey-3); }
+.psz-inst__option-note { font-size: 14px; color: var(--psz-grey-1); }
+.psz-inst__option-link { margin-top: 6px; font-size: 14px; font-weight: 600; text-decoration: underline; }
+.psz-inst__h2 { margin: 0 0 20px; font-size: 30px; }
+/* Kalendarz: każda rata jako kartka zrywanego kalendarza. */
+.psz-cal { list-style: none; margin: 0 0 56px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 16px; counter-reset: none; }
+.psz-cal__page { position: relative; display: grid; justify-items: center; text-align: center; background: #fff; border: 1px solid var(--psz-black); box-shadow: 4px 4px 0 var(--psz-beige), 5px 5px 0 var(--psz-line); padding: 0 0 14px; }
+.psz-cal__page::before, .psz-cal__page::after { content: ''; position: absolute; top: -7px; width: 8px; height: 14px; border-radius: 4px; background: #fff; border: 2px solid var(--psz-black); }
+.psz-cal__page::before { left: 28%; } .psz-cal__page::after { right: 28%; }
+.psz-cal__top { justify-self: stretch; background: var(--psz-black); color: #fff; padding: 9px 8px 7px; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+.psz-cal__page--first .psz-cal__top { background: var(--psz-red); }
+.psz-cal__day { margin-top: 10px; font-family: var(--psz-serif); font-size: 48px; line-height: 1; color: var(--psz-black); }
+.psz-cal__page--first .psz-cal__day { color: var(--psz-red); }
+.psz-cal__sub { min-height: 30px; padding: 2px 10px 0; font-size: 11px; line-height: 1.3; color: var(--psz-grey-3); }
+.psz-cal__amt { margin-top: 6px; padding-top: 10px; border-top: 1px dashed var(--psz-line); width: 70%; font-size: 17px; font-weight: 600; }
+.psz-cal__n { margin-top: 4px; font-size: 11px; color: var(--psz-grey-3); }
+/* Formularz i „Co dalej”. */
+.psz-inst__box { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 48px; align-items: start; background: var(--psz-beige); padding: 40px; }
+.psz-inst__form h2 { margin: 0 0 16px; font-size: 28px; }
+.psz-inst__form h2 + .psz-inst__grid, .psz-inst__form h2 + fieldset { margin-bottom: 28px; }
+.psz-inst__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+.psz-inst__grid p { margin: 0 0 16px; }
+.psz-inst__grid label { font-size: 13px; font-weight: 600; }
+.psz-inst__grid br { display: none; }
+.psz-inst__grid input, .psz-inst__grid textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; min-height: 46px; border: 1px solid var(--psz-black); padding: 10px 14px; background: #fff; font: inherit; }
+.psz-inst__payer { border: 0; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.psz-inst__payer legend { position: absolute; left: -9999px; }
+.psz-inst__tile { display: flex; gap: 10px; align-items: center; border: 1px solid #b9b4ad; background: #fff; padding: 14px; font-size: 14px; cursor: pointer; }
+.psz-inst__tile:has(input:checked) { border: 2px solid var(--psz-black); padding: 13px; }
+.psz-inst__tile input { accent-color: var(--psz-red); }
+.psz-inst__payer-fields[data-payer="self"] { display: none; }
+.psz-inst__payer-fields[data-payer="other"] p:has(#psz-payer_tax_id) { display: none; }
+.psz-inst__payer-fields p:has(#psz-payer_address) { grid-column: 1 / -1; }
+.psz-inst__accept { margin: 8px 0 20px; font-size: 14px; }
+.psz-inst__accept input { accent-color: var(--psz-red); width: 18px; height: 18px; vertical-align: -3px; margin-right: 8px; }
+.psz-inst__form .psz-btn { min-height: 56px; padding: 0 32px; font-size: 16px; }
+.psz-inst__next { border-top: 3px solid var(--psz-black); padding-top: 18px; }
+@media (min-width: 900px) { .psz-inst__next { order: 2; } }
+.psz-inst__next h3 { margin: 0 0 12px; font-size: 22px; }
+.psz-inst__next ul { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 12px; }
+.psz-inst__next li { position: relative; padding-left: 28px; font-size: 14px; line-height: 1.5; }
+.psz-inst__next li::before { content: '✓'; position: absolute; left: 0; top: 0; color: var(--psz-red); font-weight: 700; }
+.psz-inst__bank { margin: 0; padding: 14px; background: #fff; font-size: 12px; color: var(--psz-grey-3); }
+.psz-inst__bank strong { display: block; margin-top: 4px; font-size: 15px; color: var(--psz-black); letter-spacing: .02em; }
+.psz-inst .psz-field-error { display: block; margin-top: 4px; color: var(--psz-red); font-size: 13px; font-weight: 400; }
+@media (max-width: 899px) {
+	.psz-inst__box { grid-template-columns: 1fr; padding: 24px 20px; gap: 32px; }
+	.psz-inst__grid, .psz-inst__payer { grid-template-columns: 1fr; }
+}
