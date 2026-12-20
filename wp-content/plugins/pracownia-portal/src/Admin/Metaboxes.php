@@ -132,11 +132,11 @@ final class Metaboxes {
 		self::row( 'Tytuł dokumentu ukończenia', self::input( 'certificate_label', (string) $f['certificate_label'], 'text' ) );
 		echo '</tbody></table><h4>Treść</h4><table class="form-table"><tbody>';
 		$long = array(
-			'about'        => array( 'O szkoleniu', 'Kilka akapitów wprowadzenia, pokazywanych nad celami.' ),
-			'goals'        => array( 'Cele', 'Jeden cel w wierszu („Czego się nauczysz”).' ),
-			'program'      => array( 'Program', 'Jeden punkt w wierszu, np. „9:30 Blok 1: …” albo „Dzień 1: …”.' ),
+			'about'        => array( 'O szkoleniu', 'Kilka akapitów wprowadzenia, pokazywanych nad sekcją „Dla kogo”.' ),
+			'goals'        => array( 'Dla kogo', 'Jedna pozycja w wierszu; na stronie lista ze strzałkami.' ),
+			'program'      => array( 'Zajęcia', 'Jeden punkt w wierszu, np. „9:30 Blok 1: …” albo „Dzień 1: …”.' ),
 			'check_before' => array( 'Sprawdź przed szkoleniem', 'Jedna pozycja w wierszu: „Tytuł: opis”, np. „Kamera i mikrofon: prosimy o włączoną kamerę”.' ),
-			'for_whom'     => array( 'Dla kogo', 'Grupa docelowa szkolenia.' ),
+			'for_whom'     => array( 'Dla kogo – skrót', 'Krótko, do karty „Dla kogo” w Praktycznych informacjach na stronie terminu.' ),
 			'requirements' => array( 'Wymagania', 'Wymagania wstępne.' ),
 			'materials'    => array( 'Materiały', 'Co uczestnik otrzymuje.' ),
 			'method'       => array( 'Metoda pracy', 'Sposób prowadzenia zajęć.' ),
