@@ -32,7 +32,7 @@ final class ErrorMessages {
 		'price'                                  => 'Cena',
 		'installment_reservation_business_days'  => 'Dni robocze na pierwszą wpłatę',
 		'installment_reservation_cap_count'      => 'Limit wniosków ratalnych',
-		'installment_request_closes_at'          => 'Zamknięcie wniosków ratalnych',
+		'installment_request_closes_at'          => 'Przyjmowanie wniosków do',
 		'installment_schedule_template'           => 'Harmonogram rat',
 		'course_price'                           => 'Cena kursu',
 		'trainers'                               => 'Prowadzący',
@@ -79,6 +79,7 @@ final class ErrorMessages {
 		'due_dates_must_increase'         => 'terminy rat muszą rosnąć',
 		'sum_must_equal_price'            => 'suma rat musi być równa cenie terminu',
 		'save_failed'                     => 'zapis do bazy się nie powiódł, spróbuj ponownie',
+		'must_be_before_first_session'    => 'musi być przed początkiem pierwszej sesji',
 	);
 
 	public static function label( string $field, string $code ): string {
