@@ -1,6 +1,6 @@
 # Zasady pracy i lista kontrolna przeglądu
 
-Dla agentów. Od 2026-12-20 kod pisze Codex (wcześniej Claude jako autor, Codex jako recenzent).
+Dla agentów (Claude jako autor kodu, Codex jako recenzent; 2026-12-20 Codex krótko pisał kod).
 
 ## Źródło prawdy
 
