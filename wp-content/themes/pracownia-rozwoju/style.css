@@ -844,3 +844,9 @@ header.wp-block-template-part { position: relative; }
 .psz-check__item p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--psz-grey-2); }
 .psz-check__text > :last-child { margin-bottom: 0; }
 @media (max-width: 599px) { .psz-section.psz-check { padding: 24px 20px; } }
+
+/* Szkolenie bez terminów w sprzedaży: ramka „Sprzedaż zakończona” w prawej kolumnie. */
+.psz-buy-panel--ended { display: grid; gap: 12px; }
+.psz-buy-panel--ended .psz-tag { margin: 0; }
+.psz-buy-panel__ended-title { margin: 0; font-family: var(--psz-serif); font-size: 24px; line-height: 1.25; color: var(--psz-black); }
+.psz-buy-panel--ended .psz-price__note { margin: 0; }

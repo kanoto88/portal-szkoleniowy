@@ -40,7 +40,9 @@ final class TrainingViews {
 		if ( array() !== $facts ) {
 			$h .= '<ul class="psz-pills">' . implode( '', array_map( static fn( string $f ): string => '<li>' . esc_html( $f ) . '</li>', $facts ) ) . '</ul>';
 		}
-		$h .= '<p class="psz-training-summary__cta"><a class="psz-btn psz-btn--red" href="#oferta">' . esc_html( $t['is_course'] ? 'Kup dostęp' : 'Zobacz terminy' ) . '</a></p>';
+		if ( $t['is_course'] || array() !== $t['events'] ) {
+			$h .= '<p class="psz-training-summary__cta"><a class="psz-btn psz-btn--red" href="#oferta">' . esc_html( $t['is_course'] ? 'Kup dostęp' : 'Zobacz terminy' ) . '</a></p>';
+		}
 		return $h . '</header>';
 	}
 
@@ -64,12 +66,14 @@ final class TrainingViews {
 
 	/** @param array<string,mixed> $t */
 	private static function events( array $t ): string {
-		$h = '<section class="psz-section" id="oferta"><h2>Terminy</h2>';
 		if ( array() === $t['events'] ) {
-			$h .= '<p class="psz-empty">Brak zaplanowanych terminów.</p>'
-				. '<p><a class="psz-link" href="' . esc_url( home_url( '/szkolenia/' ) ) . '">← Wróć do katalogu</a> · '
-				. '<a class="psz-link" href="' . esc_url( home_url( '/kontakt/' ) ) . '">Napisz do nas</a></p>';
-			return $h . '</section>';
+			// Prawa kolumna jak przy terminie w sprzedaży, ale z informacją o zakończonej sprzedaży.
+			return '<div class="psz-course-panel psz-offer-col" id="oferta"><p class="psz-offer-col__label">Terminy</p>'
+				. '<div class="psz-buy-panel psz-buy-panel--ended"><p class="psz-tag psz-tag--red">Sprzedaż zakończona</p>'
+				. '<p class="psz-buy-panel__ended-title">Brak terminów w sprzedaży</p>'
+				. '<p class="psz-price__note">Obecnie nie prowadzimy zapisów na to szkolenie. Napisz do nas, a damy znać o kolejnej edycji.</p>'
+				. '<a class="psz-btn psz-btn--black" href="' . esc_url( home_url( '/kontakt/' ) ) . '">Napisz do nas</a></div>'
+				. '<p class="psz-offer-col__details"><a href="' . esc_url( home_url( '/szkolenia/' ) ) . '">Zobacz inne szkolenia →</a></p></div>';
 		}
 		// Prawa kolumna: panel zakupu najbliższego dostępnego terminu (jak na stronie terminu) i kolejne terminy.
 		$primary = $t['events'][0];
