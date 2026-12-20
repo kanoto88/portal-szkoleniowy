@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Pracownia\Portal\View;
 
+use Pracownia\Portal\Content\Fields;
 use Pracownia\Portal\Content\PostTypes;
 
 final class TrainerData {
@@ -49,7 +50,32 @@ final class TrainerData {
 			'bio'   => $post instanceof \WP_Post ? (string) $post->post_content : '',
 			'intro' => $post instanceof \WP_Post ? trim( (string) $post->post_excerpt ) : '',
 			'roles' => self::roles( $id ),
+			'tags'  => self::lines( (string) get_post_meta( $id, Fields::PREFIX . 'tags', true ) ),
+			'books' => self::books( (string) get_post_meta( $id, Fields::PREFIX . 'publications', true ) ),
 		);
+	}
+
+	/** @return list<string> niepuste wiersze */
+	private static function lines( string $text ): array {
+		return array_values( array_filter( array_map( 'trim', (array) preg_split( '/[\r\n]+/', $text ) ), static fn( string $l ): bool => '' !== $l ) );
+	}
+
+	/**
+	 * Publikacje: jedna w wierszu, „rok | tytuł | miejsce” (rok i miejsce opcjonalne).
+	 *
+	 * @return list<array{year:string,title:string,place:string}>
+	 */
+	private static function books( string $text ): array {
+		$out = array();
+		foreach ( self::lines( $text ) as $line ) {
+			$parts = array_map( 'trim', explode( '|', $line ) );
+			if ( count( $parts ) >= 2 && 1 === preg_match( '/^\d{4}$/', $parts[0] ) ) {
+				$out[] = array( 'year' => $parts[0], 'title' => $parts[1], 'place' => (string) ( $parts[2] ?? '' ) );
+			} else {
+				$out[] = array( 'year' => '', 'title' => $parts[0], 'place' => (string) ( $parts[1] ?? '' ) );
+			}
+		}
+		return $out;
 	}
 
 	/** Role (specjalizacje) z przypisań do szkoleń, bez powtórzeń. @return list<string> */
