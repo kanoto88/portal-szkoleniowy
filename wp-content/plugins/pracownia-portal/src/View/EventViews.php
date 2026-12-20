@@ -40,7 +40,7 @@ final class EventViews {
 
 		$banner = $e['training_id'] > 0 ? (string) get_the_post_thumbnail_url( (int) $e['training_id'], 'large' ) : '';
 		if ( '' !== $banner ) {
-			$h .= '<img class="psz-event-banner" src="' . esc_url( $banner ) . '" alt="" width="780" height="280">';
+			$h .= '<span class="psz-photo-frame"><img class="psz-event-banner" src="' . esc_url( $banner ) . '" alt="" width="780" height="280"></span>';
 		}
 		$others = self::otherEvents( $e );
 		$side   = array() === $others ? self::buyPanel( $e ) : '<div class="psz-offer-col psz-event-side">' . self::buyPanel( $e ) . TrainingViews::moreEvents( $others, 'Inne terminy tego szkolenia' ) . '</div>';
@@ -139,10 +139,7 @@ final class EventViews {
 		if ( null === $e['state'] ) {
 			return $h . '<p class="psz-notice">Stan miejsc jest chwilowo niedostępny. Spróbuj ponownie za chwilę.</p></aside>';
 		}
-		$h .= '<div class="psz-buy-panel__status"><span>Miejsca</span><p class="psz-status psz-status--' . esc_attr( (string) $e['state'] ) . '">' . esc_html( (string) $e['state_label'] ) . '</p></div>';
-		if ( in_array( $e['state'], array( SaleState::AVAILABLE, SaleState::LAST_SEATS, SaleState::RESERVED ), true ) && $e['capacity'] > 0 ) {
-			$h .= '<p class="psz-seats">Zostało ' . (int) $e['seats_left'] . ' z ' . (int) $e['capacity'] . ' miejsc</p>';
-		}
+		$h .= self::seats( $e, true );
 		if ( $e['can_buy'] ) {
 			$h .= '<a class="psz-btn psz-btn--red" href="' . esc_url( (string) $e['buy_url'] ) . '">Kup miejsce</a>';
 			if ( null === \Pracownia\Portal\Installments\PaymentPlanService::closedReason( $e, new \DateTimeImmutable( 'now', new \DateTimeZone( 'UTC' ) ) ) ) {
@@ -460,11 +457,11 @@ final class EventViews {
 	}
 
 	/**
-	 * Wyraźny stan miejsc (makieta „Żywsza D”): kolorowa plakietka, pasek miejsc i liczba wolnych.
+	 * Wyraźny stan miejsc (makieta „Żywsza D”): kolorowa plakietka; w panelu zakupu także pasek i liczba wolnych.
 	 *
 	 * @param array<string,mixed> $e
 	 */
-	public static function seats( array $e ): string {
+	public static function seats( array $e, bool $detail = false ): string {
 		$state = $e['state'] ?? null;
 		if ( null === $state ) {
 			return '<span class="psz-seats-badge psz-seats-badge--full"><i aria-hidden="true"></i>Stan niedostępny</span>';
@@ -473,7 +470,8 @@ final class EventViews {
 		$h    = '<span class="psz-seats"><span class="psz-seats-badge psz-seats-badge--' . $tone . '"><i aria-hidden="true"></i>' . esc_html( (string) $e['state_label'] ) . '</span>';
 		$cap  = (int) ( $e['capacity'] ?? 0 );
 		$left = max( 0, min( $cap, (int) ( $e['seats_left'] ?? 0 ) ) );
-		if ( $cap > 0 && $cap <= 60 && 'full' !== $tone ) {
+		// Dokładna liczba miejsc tylko na stronie terminu (panel zakupu); na listach sam stan (Punkt 3 §8.1).
+		if ( $detail && $cap > 0 && $cap <= 60 && 'full' !== $tone ) {
 			$h .= '<span class="psz-seats-bar" aria-hidden="true">' . str_repeat( '<span class="is-taken"></span>', $cap - $left ) . str_repeat( '<span></span>', $left ) . '</span>';
 			$h .= '<span class="psz-seats-left">Zostało ' . $left . ' z ' . $cap . ' miejsc</span>';
 		}

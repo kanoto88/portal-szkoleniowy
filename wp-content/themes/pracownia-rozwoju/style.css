@@ -976,3 +976,20 @@ a.psz-inst__option:hover { border-color: var(--psz-black); }
 	.psz-event-card__frame .psz-event-card__photo { width: 88px; height: 72px; }
 	.psz-hero-slide__photo { margin: 0 0 10px 10px; }
 }
+
+/* Strona szkolenia i terminu „Żywsza D”: zdjęcie z narożnikiem, panel zakupu z otwartą ramką, plakietki miejsc. */
+.psz-photo-frame { position: relative; display: block; margin: 28px 0 10px 10px; isolation: isolate; }
+.psz-training-summary .psz-photo-frame { margin-top: 8px; }
+.psz-photo-frame .psz-event-banner { margin: 0; }
+.psz-photo-frame::before { content: ''; position: absolute; left: -10px; bottom: -10px; width: 56%; height: 56%; border-left: 1px solid var(--psz-black); border-bottom: 1px solid var(--psz-black); z-index: -1; }
+.psz-photo-frame::after { content: ''; position: absolute; right: 0; top: 0; width: 18px; height: 18px; background: var(--psz-red); }
+.psz-offer-col .psz-buy-panel { position: relative; }
+@media (max-width: 899px) { .psz-buy-panel { position: relative; } }
+.psz-buy-panel::before { content: ''; position: absolute; top: -1px; left: 28px; width: 64px; height: 2px; background: #fff; }
+.psz-buy-panel::after { content: ''; position: absolute; right: -1px; top: -1px; width: 26px; height: 26px; border-right: 4px solid var(--psz-red); border-top: 4px solid var(--psz-red); pointer-events: none; }
+.psz-buy-panel .psz-seats { margin-top: 0; }
+.psz-buy-panel .psz-seats-bar { max-width: none; }
+.psz-more-events .psz-seats { margin-top: 2px; }
+.psz-more-events .psz-seats-badge { font-size: 13px; padding: 5px 11px 5px 9px; }
+.psz-section.psz-check { position: relative; }
+.psz-section.psz-check::after { content: ''; position: absolute; right: -1px; top: -1px; width: 26px; height: 26px; border-right: 4px solid var(--psz-red); border-top: 4px solid var(--psz-red); }

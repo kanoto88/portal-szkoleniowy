@@ -22,7 +22,7 @@ final class TrainingViews {
 			$h .= '<p class="psz-lead">' . esc_html( (string) $t['summary'] ) . '</p>';
 		}
 		if ( '' !== (string) $t['photo'] ) {
-			$h .= '<img class="psz-event-banner" src="' . esc_url( (string) $t['photo'] ) . '" alt="" width="780" height="340">';
+			$h .= '<span class="psz-photo-frame"><img class="psz-event-banner" src="' . esc_url( (string) $t['photo'] ) . '" alt="" width="780" height="340"></span>';
 		}
 		$facts = array();
 		if ( '' !== $t['kind_label'] ) {
@@ -100,7 +100,7 @@ final class TrainingViews {
 		foreach ( $events as $e ) {
 			$h .= '<li><a href="' . esc_url( (string) $e['url'] ) . '"><span class="psz-more-events__date">' . esc_html( (string) $e['range'] ) . '</span>'
 				. '<span class="psz-more-events__meta">' . esc_html( ( $e['is_online'] ? 'Online' : (string) $e['location']['city'] ) . ( '' !== $e['price_html'] ? ' · ' . wp_strip_all_tags( (string) $e['price_html'] ) : '' ) ) . '</span>'
-				. '<span class="psz-status psz-status--' . esc_attr( (string) ( $e['state'] ?? 'unknown' ) ) . '">' . esc_html( null === $e['state'] ? 'Stan niedostępny' : (string) $e['state_label'] ) . '</span></a></li>';
+				. EventViews::seats( $e ) . '</a></li>';
 		}
 		return $h . '</ul></section>';
 	}
