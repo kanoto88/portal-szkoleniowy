@@ -993,3 +993,28 @@ a.psz-inst__option:hover { border-color: var(--psz-black); }
 .psz-more-events .psz-seats-badge { font-size: 13px; padding: 5px 11px 5px 9px; }
 .psz-section.psz-check { position: relative; }
 .psz-section.psz-check::after { content: ''; position: absolute; right: -1px; top: -1px; width: 26px; height: 26px; border-right: 4px solid var(--psz-red); border-top: 4px solid var(--psz-red); }
+
+/* Strona prowadzącego (makieta „Prowadzący A”, styl D). */
+.psz-trainer-hero { display: grid; grid-template-columns: minmax(0, 400px) 1fr; gap: 64px; align-items: center; padding: 24px 0 8px; }
+.psz-trainer-hero__frame { margin: 0 0 10px 10px; }
+.psz-trainer-hero__photo { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; font-size: 96px; }
+.psz-trainer-hero__text { display: grid; gap: 18px; align-content: center; }
+.psz-trainer-hero__eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--psz-red); }
+.psz-trainer-hero__name { margin: 0; font-family: var(--psz-serif); font-weight: 500; font-size: clamp(40px, 5.4vw, 60px); line-height: 1.02; }
+.psz-trainer-hero__lead { margin: 0; font-family: var(--psz-serif); font-size: 22px; line-height: 1.45; color: var(--psz-grey-1); }
+.psz-trainer-hero__tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.psz-trainer-hero__tags li { border: 1px solid var(--psz-black); padding: 8px 14px; font-size: 14px; }
+.psz-trainer-hero__text .psz-btn { justify-self: start; }
+.psz-trainer-hero__text p:has(.psz-btn) { margin: 0; }
+.psz-trainer-about--books { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 64px; align-items: start; }
+.psz-trainer-bio p { font-size: 17px; line-height: 1.7; }
+.psz-trainer-bio p:first-of-type::first-letter { float: left; font-family: var(--psz-serif); font-size: 64px; line-height: .85; margin: 6px 10px 0 0; color: var(--psz-red); }
+.psz-trainer-books ol { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--psz-line); }
+.psz-trainer-books li { display: grid; grid-template-columns: 64px 1fr; gap: 16px; padding: 14px 0; border-top: 1px solid var(--psz-line); }
+.psz-trainer-books__year { font-family: var(--psz-serif); font-size: 22px; color: var(--psz-red); }
+.psz-trainer-books__title { display: block; font-family: var(--psz-serif); font-size: 19px; line-height: 1.3; }
+.psz-trainer-books__place { display: block; font-size: 13px; color: var(--psz-grey-3); margin-top: 2px; }
+@media (max-width: 899px) {
+	.psz-trainer-hero, .psz-trainer-about--books { grid-template-columns: 1fr; gap: 32px; }
+	.psz-trainer-hero__frame { max-width: 320px; }
+}

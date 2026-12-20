@@ -44,6 +44,7 @@ final class Plugin {
 			\Pracownia\Portal\Admin\EventColumns::register();
 			\Pracownia\Portal\Admin\RegistrationList::register();
 			HeroBox::register();
+			\Pracownia\Portal\Admin\TrainerBox::register();
 			InstallmentSettings::register();
 			\Pracownia\Portal\Admin\InstallmentPayments::register();
 		}

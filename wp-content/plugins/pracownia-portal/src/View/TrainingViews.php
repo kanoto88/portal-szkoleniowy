@@ -343,21 +343,43 @@ final class TrainingViews {
 			: '<span class="' . esc_attr( $class ) . ' psz-team__initials" aria-hidden="true">' . esc_html( self::initials( (string) $t['name'] ) ) . '</span>';
 	}
 
-	/** Profil prowadzącego (§11): zdjęcie, imię, biografia. @param array<string,mixed> $t */
+	/** Profil prowadzącego (§11, makieta „Prowadzący A” w stylu D): portret, wprowadzenie, etykiety, biogram i publikacje. @param array<string,mixed> $t */
 	public static function trainerProfile( array $t ): string {
-		$h  = '<header class="psz-trainer-profile">';
-		$h .= '' !== $t['photo']
-			? '<img class="psz-trainer-profile__photo" src="' . esc_url( (string) $t['photo'] ) . '" alt="' . esc_attr( (string) $t['name'] ) . '">'
-			: '<span class="psz-trainer__initials psz-trainer-profile__photo" aria-hidden="true">' . esc_html( self::initials( (string) $t['name'] ) ) . '</span>';
-		$h .= '<div><h1 class="psz-event-title">' . esc_html( (string) $t['name'] ) . '</h1>';
-		if ( array() !== $t['roles'] ) {
-			$h .= '<p class="psz-lead">' . esc_html( implode( ', ', $t['roles'] ) ) . '</p>';
+		$h  = '<header class="psz-trainer-hero">';
+		$h .= '<span class="psz-photo-frame psz-trainer-hero__frame">' . ( '' !== $t['photo']
+			? '<img class="psz-trainer-hero__photo" src="' . esc_url( (string) $t['photo'] ) . '" alt="' . esc_attr( (string) $t['name'] ) . '">'
+			: '<span class="psz-trainer-hero__photo psz-trainer__initials" aria-hidden="true">' . esc_html( self::initials( (string) $t['name'] ) ) . '</span>' ) . '</span>';
+		$h .= '<div class="psz-trainer-hero__text"><p class="psz-trainer-hero__eyebrow">Prowadzący</p><h1 class="psz-trainer-hero__name">' . esc_html( (string) $t['name'] ) . '</h1>';
+		if ( '' !== (string) ( $t['intro'] ?? '' ) ) {
+			$h .= '<p class="psz-trainer-hero__lead">' . esc_html( (string) $t['intro'] ) . '</p>';
+		} elseif ( array() !== $t['roles'] ) {
+			$h .= '<p class="psz-trainer-hero__lead">' . esc_html( implode( ', ', $t['roles'] ) ) . '</p>';
 		}
-		$h .= '</div></header>';
-		if ( '' !== trim( (string) $t['bio'] ) ) {
-			$h .= '<section class="psz-section"><h2>O prowadzącym</h2>' . wp_kses_post( wpautop( (string) $t['bio'] ) ) . '</section>';
+		if ( array() !== (array) ( $t['tags'] ?? array() ) ) {
+			$h .= '<ul class="psz-trainer-hero__tags">' . implode( '', array_map( static fn( string $x ): string => '<li>' . esc_html( $x ) . '</li>', (array) $t['tags'] ) ) . '</ul>';
 		}
-		return $h;
+		if ( array() !== TrainerData::trainingIds( (int) $t['id'] ) ) {
+			$h .= '<p><a class="psz-btn psz-btn--red" href="#szkolenia">Zobacz prowadzone szkolenia</a></p>';
+		}
+		$h    .= '</div></header>';
+		$bio   = trim( (string) $t['bio'] );
+		$books = (array) ( $t['books'] ?? array() );
+		if ( '' === $bio && array() === $books ) {
+			return $h;
+		}
+		$h .= '<div class="psz-trainer-about' . ( array() !== $books ? ' psz-trainer-about--books' : '' ) . '">';
+		if ( '' !== $bio ) {
+			$h .= '<section class="psz-section psz-trainer-bio"><h2>O prowadzącym</h2>' . wp_kses_post( wpautop( $bio ) ) . '</section>';
+		}
+		if ( array() !== $books ) {
+			$h .= '<section class="psz-section psz-trainer-books"><h2>Publikacje</h2><ol>';
+			foreach ( $books as $b ) {
+				$h .= '<li><span class="psz-trainer-books__year">' . esc_html( (string) $b['year'] ) . '</span><span><span class="psz-trainer-books__title">' . esc_html( (string) $b['title'] ) . '</span>'
+					. ( '' !== (string) $b['place'] ? '<span class="psz-trainer-books__place">' . esc_html( (string) $b['place'] ) . '</span>' : '' ) . '</span></li>';
+			}
+			$h .= '</ol></section>';
+		}
+		return $h . '</div>';
 	}
 
 	/** @param list<array<string,mixed>> $trainings */
@@ -365,7 +387,7 @@ final class TrainingViews {
 		if ( array() === $trainings ) {
 			return '';
 		}
-		return '<section class="psz-section"><h2>Prowadzone szkolenia</h2>' . self::cards( $trainings ) . '</section>';
+		return '<section class="psz-section" id="szkolenia"><h2>Prowadzone szkolenia</h2>' . self::cards( $trainings ) . '</section>';
 	}
 
 	/** @param list<array<string,mixed>> $events */

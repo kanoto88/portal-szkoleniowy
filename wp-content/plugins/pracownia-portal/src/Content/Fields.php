@@ -71,7 +71,9 @@ final class Fields {
 	);
 
 	public const TRAINER = array(
-		'is_active' => 'bool',
+		'is_active'    => 'bool',
+		'tags'         => 'string',
+		'publications' => 'string',
 	);
 
 	public static function register(): void {

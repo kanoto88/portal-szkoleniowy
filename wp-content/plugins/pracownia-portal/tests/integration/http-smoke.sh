@@ -29,7 +29,7 @@ if [ "$dcode" = "200" ]; then echo "FAIL szkic terminu widoczny publicznie"; fai
 check "katalog szkoleń" "$BASE/szkolenia/" 200 "psz-training-card" "Praca z traumą" "wynik"
 check "strona szkolenia" "$(cat /tmp/psz-training-url.txt)" 200 "psz-training-summary" "Anna Smoke" "psz-offer-col" "psz-buy-panel"
 check "lista prowadzących" "$BASE/prowadzacy/" 200 "Anna Smoke"
-check "profil prowadzącego" "$(cat /tmp/psz-trainer-url.txt)" 200 "psz-trainer-profile" "Prowadzone szkolenia" "Najbliższe terminy"
+check "profil prowadzącego" "$(cat /tmp/psz-trainer-url.txt)" 200 "psz-trainer-hero" "Prowadzone szkolenia" "Najbliższe terminy"
 check "wyszukiwanie w katalogu" "$BASE/szkolenia/?szukaj=trauma" 200 "Praca z traumą"
 check "404" "$BASE/nie-ma-takiej-strony/" 404
 

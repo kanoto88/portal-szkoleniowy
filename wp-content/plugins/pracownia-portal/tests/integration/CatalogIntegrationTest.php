@@ -856,3 +856,13 @@ test( 'archiwum: akcja masowa na liście nie uruchamia sprawdzania nonce pojedyn
 	$pagenow = $prev;
 	assert_true( true );
 } );
+
+test( 'prowadzący: profil z wprowadzeniem, etykietami i publikacjami', static function (): void {
+	$id = wp_insert_post( array( 'post_type' => PostTypes::TRAINER, 'post_status' => 'publish', 'post_title' => 'Anna Profilowa', 'post_content' => 'Biogram.', 'post_excerpt' => 'Badaczka psychoanalizy.' ) );
+	update_post_meta( $id, 'psz_tags', "dr hab.\nredaktorka" );
+	update_post_meta( $id, 'psz_publications', "2024 | Książka pierwsza | Kraków\nKsiążka bez roku" );
+	$t    = \Pracownia\Portal\View\TrainerData::load( (int) $id );
+	$html = \Pracownia\Portal\View\TrainingViews::trainerProfile( $t );
+	assert_true( false !== strpos( $html, 'Badaczka psychoanalizy.' ) && false !== strpos( $html, '<li>redaktorka</li>' ), 'wprowadzenie i etykiety' );
+	assert_true( false !== strpos( $html, 'psz-trainer-books__year">2024' ) && false !== strpos( $html, 'Książka bez roku' ), 'publikacje' );
+} );
