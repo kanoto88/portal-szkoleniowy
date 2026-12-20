@@ -32,12 +32,15 @@ final class ArchiveActions {
 
 	/** @param array<string,string> $actions @return array<string,string> */
 	public static function bulk_actions( array $actions ): array {
-		$actions['psz_archive'] = 'Archiwizuj';
-		$actions['psz_restore'] = 'Przywróć (jako szkic)';
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( isset( $_GET['post_status'] ) && LifecycleGuard::ARCHIVED === $_GET['post_status'] ) {
+			// Widok archiwum: tylko przywracanie i trwałe usuwanie.
+			unset( $actions['edit'], $actions['trash'] );
+			$actions['psz_restore']        = 'Przywróć (opublikuj)';
 			$actions['psz_delete_forever'] = 'Usuń trwale (tylko bez historii)';
+			return $actions;
 		}
+		$actions['psz_archive'] = 'Archiwizuj';
 		return $actions;
 	}
 
@@ -56,11 +59,14 @@ final class ArchiveActions {
 			return add_query_arg( array( 'psz_deleted' => $ok, 'psz_kept' => $skipped ), $redirect );
 		}
 		if ( 'psz_restore' === $action ) {
-			$n = 0;
+			$pub   = 0;
+			$draft = 0;
 			foreach ( $ids as $id ) {
-				$n += self::restore( (int) $id ) ? 1 : 0;
+				$status = self::restore( (int) $id );
+				$pub   += 'publish' === $status ? 1 : 0;
+				$draft += 'draft' === $status ? 1 : 0;
 			}
-			return add_query_arg( 'psz_restored', $n, $redirect );
+			return add_query_arg( array( 'psz_restored' => $pub, 'psz_restored_draft' => $draft ), $redirect );
 		}
 		if ( 'psz_archive' !== $action ) {
 			return $redirect;
@@ -105,13 +111,24 @@ final class ArchiveActions {
 		echo '<script>(function(){var f=document.getElementById("posts-filter");if(!f){return;}f.addEventListener("submit",function(e){var a=f.querySelector("[name=action]"),b=f.querySelector("[name=action2]");var v=(a&&a.value!=="-1")?a.value:(b?b.value:"");if(v==="psz_delete_forever"&&!confirm("Usunąć trwale zaznaczone wpisy bez historii? Tego nie da się cofnąć.")){e.preventDefault();}});})();</script>';
 	}
 
-	/** Przywrócony wpis wraca jako szkic — do sprawdzenia i ponownej publikacji przez redaktora. */
-	private static function restore( int $id ): bool {
+	/**
+	 * Przywrócony wpis wraca do opublikowanych. Walidacja publikacji (ContentGuard) cofa niepoprawny wpis
+	 * do szkicu; bez prawa publikacji wpis wraca jako szkic.
+	 *
+	 * @return string 'publish', 'draft' albo '' (nic nie zrobiono)
+	 */
+	private static function restore( int $id ): string {
 		$post = get_post( $id );
 		if ( ! $post instanceof \WP_Post || ! in_array( $post->post_type, self::TYPES, true ) || ! current_user_can( 'edit_post', $id ) || LifecycleGuard::ARCHIVED !== $post->post_status ) {
-			return false;
+			return '';
 		}
-		return 0 !== (int) wp_update_post( array( 'ID' => $id, 'post_status' => 'draft' ) );
+		$type   = get_post_type_object( $post->post_type );
+		$target = $type && current_user_can( $type->cap->publish_posts ) ? 'publish' : 'draft';
+		if ( 0 === (int) wp_update_post( array( 'ID' => $id, 'post_status' => $target ) ) ) {
+			return '';
+		}
+		clean_post_cache( $id );
+		return 'publish' === get_post_status( $id ) ? 'publish' : 'draft';
 	}
 
 	public static function restore_one(): void {
@@ -120,9 +137,9 @@ final class ArchiveActions {
 		}
 		$id = isset( $_GET['post'] ) ? (int) $_GET['post'] : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		check_admin_referer( 'psz_restore_' . $id );
-		$ok   = self::restore( $id );
-		$back = wp_get_referer() ?: admin_url( 'edit.php' );
-		wp_safe_redirect( add_query_arg( 'psz_restored', $ok ? 1 : 0, remove_query_arg( array( 'psz_archived', 'psz_protected', 'psz_restored' ), $back ) ) );
+		$status = self::restore( $id );
+		$back   = wp_get_referer() ?: admin_url( 'edit.php' );
+		wp_safe_redirect( add_query_arg( array( 'psz_restored' => 'publish' === $status ? 1 : 0, 'psz_restored_draft' => 'draft' === $status ? 1 : 0 ), remove_query_arg( array( 'psz_archived', 'psz_protected', 'psz_restored', 'psz_restored_draft' ), $back ) ) );
 		exit;
 	}
 
@@ -214,7 +231,10 @@ final class ArchiveActions {
 			echo '<div class="notice notice-success is-dismissible"><p>Zarchiwizowano: ' . (int) $_GET['psz_archived'] . '. Archiwalne wpisy znikają z witryny, a historia zostaje.</p></div>';
 		}
 		if ( isset( $_GET['psz_restored'] ) && (int) $_GET['psz_restored'] > 0 ) {
-			echo '<div class="notice notice-success is-dismissible"><p>Przywrócono jako szkic: ' . (int) $_GET['psz_restored'] . '. Sprawdź wpis i opublikuj go ponownie.</p></div>';
+			echo '<div class="notice notice-success is-dismissible"><p>Przywrócono i opublikowano: ' . (int) $_GET['psz_restored'] . '.</p></div>';
+		}
+		if ( isset( $_GET['psz_restored_draft'] ) && (int) $_GET['psz_restored_draft'] > 0 ) {
+			echo '<div class="notice notice-warning is-dismissible"><p>Przywrócono jako szkic: ' . (int) $_GET['psz_restored_draft'] . '. Te wpisy wymagają poprawek przed publikacją (np. brak sesji lub ceny) — otwórz je, żeby zobaczyć co poprawić.</p></div>';
 		}
 		if ( isset( $_GET['psz_deleted'] ) && (int) $_GET['psz_deleted'] > 0 ) {
 			echo '<div class="notice notice-success is-dismissible"><p>Usunięto trwale: ' . (int) $_GET['psz_deleted'] . '.</p></div>';

@@ -409,7 +409,7 @@ test( 'panel: podświetlenie menu Kursy działa na samych parametrach żądania 
 	}
 } );
 
-test( 'panel: przywracanie zarchiwizowanych wpisów jako szkic (pojedynczo i zbiorczo)', static function (): void {
+test( 'panel: przywracanie zarchiwizowanych wpisów; niepoprawny do publikacji wraca jako szkic', static function (): void {
 	$ids = array(
 		it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'self_paced', 'course_product_id' => 999981 ), 'Kurs do przywrócenia 1' ),
 		it_post( PostTypes::TRAINING, 'draft', array( 'delivery_model' => 'self_paced', 'course_product_id' => 999982 ), 'Kurs do przywrócenia 2' ),
@@ -421,12 +421,23 @@ test( 'panel: przywracanie zarchiwizowanych wpisów jako szkic (pojedynczo i zbi
 		$row = \Pracownia\Portal\Admin\ArchiveActions::row_actions( array(), get_post( $ids[0] ) );
 		assert_true( isset( $row['psz_restore'] ) && ! isset( $row['psz_archive'] ), 'wiersz archiwalny ma „Przywróć”' );
 		$url = \Pracownia\Portal\Admin\ArchiveActions::handle_bulk( 'edit.php', 'psz_restore', $ids );
-		assert_true( false !== strpos( $url, 'psz_restored=2' ), 'przywrócono 2: ' . $url );
+		assert_true( false !== strpos( $url, 'psz_restored_draft=2' ), 'kursy bez produktu wracają jako szkic: ' . $url );
 	} finally {
 		wp_set_current_user( 0 );
 	}
 	foreach ( $ids as $id ) {
 		assert_same( 'draft', get_post_status( $id ), 'wraca jako szkic' );
+	}
+	// Poprawny wpis (prowadzący) wraca od razu do opublikowanych.
+	$trainer = it_post( PostTypes::TRAINER, 'publish', array(), 'Prowadząca do przywrócenia' );
+	wp_set_current_user( 1 );
+	try {
+		\Pracownia\Portal\Admin\ArchiveActions::handle_bulk( 'edit.php', 'psz_archive', array( $trainer ) );
+		$url = \Pracownia\Portal\Admin\ArchiveActions::handle_bulk( 'edit.php', 'psz_restore', array( $trainer ) );
+		assert_true( false !== strpos( $url, 'psz_restored=1' ), 'opublikowano: ' . $url );
+		assert_same( 'publish', get_post_status( $trainer ) );
+	} finally {
+		wp_set_current_user( 0 );
 	}
 } );
 
