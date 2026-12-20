@@ -771,5 +771,5 @@ test( 'strona szkolenia: opis „O szkoleniu” jest wyświetlany przed celami, 
 	assert_true( null !== $t && 'Opis ogólny szkolenia do strony.' === $t['about'], 'TrainingData niesie opis' );
 	$html = \Pracownia\Portal\View\TrainingViews::body( $t );
 	assert_true( false !== strpos( $html, '<h2>O szkoleniu</h2>' ) && false !== strpos( $html, 'Opis ogólny szkolenia do strony.' ), 'sekcja O szkoleniu w treści strony szkolenia' );
-	assert_true( strpos( $html, 'O szkoleniu' ) < strpos( $html, 'Czego się nauczysz' ) && strpos( $html, 'Czego się nauczysz' ) < strpos( $html, 'Program' ), 'kolejność sekcji' );
+	assert_true( strpos( $html, 'O szkoleniu' ) < strpos( $html, 'Dla kogo' ) && strpos( $html, 'Dla kogo' ) < strpos( $html, 'Zajęcia' ), 'kolejność sekcji' );
 } );
