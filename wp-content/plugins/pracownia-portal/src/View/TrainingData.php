@@ -49,6 +49,7 @@ final class TrainingData {
 			'is_course'    => $isCourse,
 			'kind_label'   => $isCourse ? 'Kurs do samodzielnej pracy' : (string) ( self::KINDS[ (string) ( $f['schedule_kind'] ?? '' ) ] ?? '' ),
 			'about'        => (string) ( $f['about'] ?? '' ),
+			'classes'      => (string) ( $f['classes'] ?? '' ),
 			'program'      => (string) ( $f['program'] ?? '' ),
 			'goals'        => (string) ( $f['goals'] ?? '' ),
 			'requirements' => (string) ( $f['requirements'] ?? '' ),

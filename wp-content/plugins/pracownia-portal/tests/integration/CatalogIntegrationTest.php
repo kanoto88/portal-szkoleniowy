@@ -771,5 +771,12 @@ test( 'strona szkolenia: opis „O szkoleniu” jest wyświetlany przed celami, 
 	assert_true( null !== $t && 'Opis ogólny szkolenia do strony.' === $t['about'], 'TrainingData niesie opis' );
 	$html = \Pracownia\Portal\View\TrainingViews::body( $t );
 	assert_true( false !== strpos( $html, '<h2>O szkoleniu</h2>' ) && false !== strpos( $html, 'Opis ogólny szkolenia do strony.' ), 'sekcja O szkoleniu w treści strony szkolenia' );
-	assert_true( strpos( $html, 'O szkoleniu' ) < strpos( $html, 'Dla kogo' ) && strpos( $html, 'Dla kogo' ) < strpos( $html, 'Zajęcia' ), 'kolejność sekcji' );
+	assert_true( strpos( $html, 'O szkoleniu' ) < strpos( $html, 'Dla kogo' ) && strpos( $html, 'Dla kogo' ) < strpos( $html, 'Program' ), 'kolejność sekcji' );
+} );
+
+test( 'strona szkolenia i terminu: pole „Zajęcia” przed „Programem”', static function (): void {
+	$id = ct_training( 'Szkolenie z zajęciami', array( 'classes' => 'Raz w miesiącu, w piątki.', 'program' => 'Dzień 1: wstęp' ) );
+	$html = \Pracownia\Portal\View\TrainingViews::body( TrainingData::load( $id ) );
+	assert_true( false !== strpos( $html, '<h2>Zajęcia</h2><p>Raz w miesiącu, w piątki.</p>' ), 'sekcja Zajęcia z akapitem' );
+	assert_true( strpos( $html, '<h2>Zajęcia</h2>' ) < strpos( $html, '<h2>Program</h2>' ), 'Zajęcia przed Programem' );
 } );
