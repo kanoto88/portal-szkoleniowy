@@ -24,6 +24,8 @@ use Throwable;
 final class Metaboxes {
 
 	public const FORM_ERRORS_META = '_psz_form_errors';
+	/** Dane wpisane przy nieudanym zapisie: odtwarzane raz w formularzu, żeby nic nie przepadło. */
+	public const FORM_DRAFT_META = '_psz_form_draft';
 	private const EXTRA_ROWS      = 3;
 
 	private static bool $saving = false;
@@ -75,8 +77,10 @@ final class Metaboxes {
 		}
 		if ( array() === $errors ) {
 			delete_post_meta( $postId, self::FORM_ERRORS_META );
+			delete_post_meta( $postId, self::FORM_DRAFT_META );
 		} else {
 			update_post_meta( $postId, self::FORM_ERRORS_META, wp_json_encode( $errors ) );
+			update_post_meta( $postId, self::FORM_DRAFT_META, wp_slash( (string) wp_json_encode( $raw ) ) );
 		}
 	}
 
@@ -149,8 +153,9 @@ final class Metaboxes {
 		}
 		self::row( 'Notka pod przyciskiem zakupu', self::input( 'buy_note', (string) $f['buy_note'], 'text' ) . '<p class="description">Krótka informacja pod przyciskiem „Kup miejsce”, np. o linku do spotkania.</p>' );
 		echo '</tbody></table>';
-		self::render_trainers( TrainerRelations::forTraining( $post->ID ), 'Domyślni prowadzący' );
+		self::render_trainers( TrainerRelations::forTraining( $post->ID ), 'Domyślni prowadzący', self::draftCount( $post->ID, 'trainers' ) );
 		echo '</div>';
+		self::restoreScript( $post->ID );
 		self::model_script();
 	}
 
@@ -209,6 +214,9 @@ final class Metaboxes {
 		for ( $i = 0; $i < self::EXTRA_ROWS; $i++ ) {
 			$sessions[] = array();
 		}
+		while ( count( $sessions ) < self::draftCount( $post->ID, 'sessions' ) ) {
+			$sessions[] = array(); // wiersze dodane przed nieudanym zapisem
+		}
 		echo '<table class="widefat" id="psz-sessions"><thead><tr><th>Początek</th><th>Koniec</th><th>Status</th><th>Wymagana</th><th>Lokalizacja (wyjątek)</th><th>Kopiuj do następnego wiersza</th><th>Usuń przy zapisie</th></tr></thead><tbody>';
 		foreach ( $sessions as $i => $s ) {
 			$n = 'sessions][' . $i . '][';
@@ -259,16 +267,17 @@ function alertless(b){b.title="Najpierw wpisz początek sesji";b.style.outline="
 			}
 			echo '<p><em>Termin dziedziczy prowadzących ze szkolenia: ' . esc_html( array() === $names ? 'brak' : implode( ', ', $names ) ) . '. Wybierz poniżej, aby ustawić własną listę.</em></p>';
 		}
-		self::render_trainers( $own, 'Prowadzący terminu (pusta lista = dziedziczy ze szkolenia)' );
+		self::render_trainers( $own, 'Prowadzący terminu (pusta lista = dziedziczy ze szkolenia)', self::draftCount( $post->ID, 'trainers' ) );
+		self::restoreScript( $post->ID );
 	}
 
 	/** @param list<array{trainer_id:int, sort_order:int, role_label:?string}> $current */
-	private static function render_trainers( array $current, string $title ): void {
+	private static function render_trainers( array $current, string $title, int $minRows = 0 ): void {
 		$options = array( '' => '—' );
 		foreach ( self::posts( PostTypes::TRAINER ) as $t ) {
 			$options[ (string) $t->ID ] = $t->post_title;
 		}
-		for ( $i = 0; $i < self::EXTRA_ROWS; $i++ ) {
+		for ( $i = 0; $i < self::EXTRA_ROWS || count( $current ) < $minRows; $i++ ) {
 			$current[] = array( 'trainer_id' => 0, 'sort_order' => 0, 'role_label' => null );
 		}
 		echo '<h4>' . esc_html( $title ) . '</h4><table class="widefat"><thead><tr><th>Prowadzący</th><th>Rola</th></tr></thead><tbody>';
@@ -277,6 +286,48 @@ function alertless(b){b.title="Najpierw wpisz początek sesji";b.style.outline="
 			echo '<td>' . self::rawInput( 'psz[trainers][' . $i . '][role_label]', (string) ( $row['role_label'] ?? '' ), 'text' ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
+	}
+
+	/** @return array<string,mixed> dane z ostatniego nieudanego zapisu (puste, gdy zapis się udał) */
+	private static function draft( int $postId ): array {
+		if ( '' === (string) get_post_meta( $postId, self::FORM_ERRORS_META, true ) ) {
+			return array();
+		}
+		$d = json_decode( (string) get_post_meta( $postId, self::FORM_DRAFT_META, true ), true );
+		return is_array( $d ) ? $d : array();
+	}
+
+	private static function draftCount( int $postId, string $key ): int {
+		$rows = self::draft( $postId )[ $key ] ?? array();
+		return is_array( $rows ) && array() !== $rows ? max( array_map( 'intval', array_keys( $rows ) ) ) + 1 : 0;
+	}
+
+	/**
+	 * Po nieudanym zapisie wpisuje z powrotem dane z formularza i podświetla pola z błędem.
+	 * Dane są jednorazowe: po wyświetleniu usuwamy je, żeby kolejne otwarcie pokazało stan z bazy.
+	 */
+	private static function restoreScript( int $postId ): void {
+		$draft  = self::draft( $postId );
+		$errors = json_decode( (string) get_post_meta( $postId, self::FORM_ERRORS_META, true ), true );
+		delete_post_meta( $postId, self::FORM_DRAFT_META );
+		if ( array() === $draft && ! is_array( $errors ) ) {
+			return;
+		}
+		$labels = array();
+		foreach ( is_array( $errors ) ? $errors : array() as $field => $code ) {
+			$labels[ (string) $field ] = ErrorMessages::label( (string) $field, (string) $code );
+		}
+		$data = wp_json_encode( array( 'draft' => (object) $draft, 'errors' => (object) $labels ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+		echo '<style>.psz-field-error{outline:2px solid #d63638!important;outline-offset:1px;background:#fcf0f1!important}.psz-field-error-msg{display:block;color:#d63638;font-size:12px;margin-top:4px}</style>';
+		echo '<script>(function(){var D=' . $data . ';var form=document.getElementById("post");if(!form){return;}' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON z flagami HEX
+			. 'var flat={};(function walk(o,p){Object.keys(o).forEach(function(k){var v=o[k],n=p+"["+k+"]";if(v!==null&&typeof v==="object"){walk(v,n);}else{flat[n]=String(v);}});})(D.draft,"psz");'
+			. 'if(Object.keys(D.draft).length){form.querySelectorAll("[name^=\"psz[\"]").forEach(function(el){if(el.type==="hidden"||el.readOnly){return;}var n=el.name;if(el.type==="checkbox"){el.checked=Object.prototype.hasOwnProperty.call(flat,n);el.dispatchEvent(new Event("change",{bubbles:true}));return;}if(Object.prototype.hasOwnProperty.call(flat,n)){el.value=flat[n];}});}'
+			. 'var alias={sale_start_utc:"sale_start_local",sale_end_utc:"sale_end_local",installment_request_closes_at:"installment_request_closes_local",installment_schedule_template:"installment_schedule_text",product_id:"price",product:"price",course_product_id:"course_price"};var first=null;'
+			. 'Object.keys(D.errors).forEach(function(k){var parts=k.split(".");parts[0]=alias[parts[0]]||parts[0];var name="psz"+parts.map(function(x){return"["+x+"]";}).join("");var el=form.querySelector("[name=\""+name+"\"]");'
+			. 'if(!el&&parts[0]==="sessions"){el=document.getElementById("psz-sessions");}if(!el&&parts[0]==="trainers"){el=form.querySelector("[name^=\"psz[trainers]\"]");}if(!el){el=form.querySelector("[name^=\""+name.replace(/\]$/,"")+"\"]");}if(!el){return;}'
+			. 'el.classList.add("psz-field-error");var m=document.createElement("span");m.className="psz-field-error-msg";m.textContent=D.errors[k];(el.closest("td")||el.parentNode).appendChild(m);if(!first){first=el;}'
+			. 'el.addEventListener("input",function(){el.classList.remove("psz-field-error");},{once:true});});'
+			. 'if(first){setTimeout(function(){first.scrollIntoView({block:"center"});},300);}})();</script>';
 	}
 
 	// ------------------------------------------------------------- pomocnicze
