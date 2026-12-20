@@ -229,28 +229,7 @@ final class EventViews {
 		if ( '' !== $about ) {
 			$h .= '<section class="psz-section psz-section--main psz-about"><h2>O szkoleniu</h2>' . wp_kses_post( wpautop( $about ) ) . '</section>';
 		}
-		if ( self::hasBlockHtml( $goals ) ) {
-			$h .= '<section class="psz-section psz-section--main"><h2>Dla kogo</h2>' . wp_kses_post( wpautop( $goals ) ) . '</section>';
-		} elseif ( array() !== self::lines( $goals ) ) {
-			$h .= '<section class="psz-section psz-section--main"><h2>Dla kogo</h2><ul class="psz-arrows">';
-			foreach ( self::lines( $goals ) as $line ) {
-				$h .= '<li>' . wp_kses_post( $line ) . '</li>';
-			}
-			$h .= '</ul></section>';
-		}
-		if ( self::hasBlockHtml( $program ) ) {
-			$h .= '<section class="psz-section psz-section--main"><h2>Zajęcia</h2>' . wp_kses_post( wpautop( $program ) ) . '</section>';
-		} elseif ( array() !== self::lines( $program ) ) {
-			$h .= '<section class="psz-section psz-section--main"><h2>Zajęcia</h2><div class="psz-rows">';
-			foreach ( self::lines( $program ) as $line ) {
-				if ( 1 === preg_match( '/^(\\d{1,2}[:.]\\d{2})\\s*[–-]?\\s+(.+)$/u', $line, $m ) || 1 === preg_match( '/^([^:<>]{1,24}):\\s+(.+)$/u', $line, $m ) ) {
-					$h .= '<div class="psz-rows__row"><strong>' . esc_html( $m[1] ) . '</strong><div>' . wp_kses_post( $m[2] ) . '</div></div>';
-				} else {
-					$h .= '<div class="psz-rows__row psz-rows__row--plain"><div>' . wp_kses_post( $line ) . '</div></div>';
-				}
-			}
-			$h .= '</div></section>';
-		}
+		$h .= self::arrowsSection( 'Dla kogo', $goals, 'psz-section--main' ) . self::rowsSection( 'Zajęcia', $program, 'psz-section--main' );
 		return $h . self::checkBefore( $e );
 	}
 
@@ -291,6 +270,44 @@ final class EventViews {
 			$h       .= '<details class="psz-faq__item"><summary>' . esc_html( wp_strip_all_tags( $question ) ) . '</summary>' . wp_kses_post( wpautop( implode( "\n", $rows ) ) ) . '</details>';
 		}
 		return '' === $h ? '' : '<section class="psz-section psz-section--main psz-faq"><h2>Najczęstsze pytania</h2>' . $h . '</section>';
+	}
+
+	/** Sekcja z listą ze strzałkami (jeden punkt w wierszu); blokowy HTML zostaje bez zmian. */
+	public static function arrowsSection( string $heading, string $text, string $mod = '' ): string {
+		$open = '<section class="psz-section' . ( '' !== $mod ? ' ' . esc_attr( $mod ) : '' ) . '"><h2>' . esc_html( $heading ) . '</h2>';
+		if ( self::hasBlockHtml( $text ) ) {
+			return $open . wp_kses_post( wpautop( $text ) ) . '</section>';
+		}
+		$lines = self::lines( $text );
+		if ( array() === $lines ) {
+			return '';
+		}
+		$h = $open . '<ul class="psz-arrows">';
+		foreach ( $lines as $line ) {
+			$h .= '<li>' . wp_kses_post( $line ) . '</li>';
+		}
+		return $h . '</ul></section>';
+	}
+
+	/** Sekcja w wierszach (godzina lub krótka etykieta, opis); blokowy HTML zostaje bez zmian. */
+	public static function rowsSection( string $heading, string $text, string $mod = '' ): string {
+		$open = '<section class="psz-section' . ( '' !== $mod ? ' ' . esc_attr( $mod ) : '' ) . '"><h2>' . esc_html( $heading ) . '</h2>';
+		if ( self::hasBlockHtml( $text ) ) {
+			return $open . wp_kses_post( wpautop( $text ) ) . '</section>';
+		}
+		$lines = self::lines( $text );
+		if ( array() === $lines ) {
+			return '';
+		}
+		$h = $open . '<div class="psz-rows">';
+		foreach ( $lines as $line ) {
+			if ( 1 === preg_match( '/^(\\d{1,2}[:.]\\d{2})\\s*[–-]?\\s+(.+)$/u', $line, $m ) || 1 === preg_match( '/^([^:<>]{1,24}):\\s+(.+)$/u', $line, $m ) ) {
+				$h .= '<div class="psz-rows__row"><strong>' . esc_html( $m[1] ) . '</strong><div>' . wp_kses_post( $m[2] ) . '</div></div>';
+			} else {
+				$h .= '<div class="psz-rows__row psz-rows__row--plain"><div>' . wp_kses_post( $line ) . '</div></div>';
+			}
+		}
+		return $h . '</div></section>';
 	}
 
 	/** Pole z blokowym HTML (akapity, listy): zostaje w dotychczasowej postaci zamiast zamiany na wiersze. */

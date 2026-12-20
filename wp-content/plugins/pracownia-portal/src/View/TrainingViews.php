@@ -47,11 +47,12 @@ final class TrainingViews {
 	/** Grupa docelowa i wymagania, cele, program. @param array<string,mixed> $t */
 	public static function body( array $t ): string {
 		$h = '';
-		foreach ( array( 'about' => 'O szkoleniu', 'goals' => 'Dla kogo', 'requirements' => 'Wymagania', 'program' => 'Zajęcia' ) as $key => $heading ) {
-			if ( '' !== trim( (string) ( $t[ $key ] ?? '' ) ) ) {
-				$h .= '<section class="psz-section"><h2>' . esc_html( $heading ) . '</h2>' . wp_kses_post( wpautop( (string) $t[ $key ] ) ) . '</section>';
-			}
+		if ( '' !== trim( (string) ( $t['about'] ?? '' ) ) ) {
+			$h .= '<section class="psz-section psz-about"><h2>O szkoleniu</h2>' . wp_kses_post( wpautop( (string) $t['about'] ) ) . '</section>';
 		}
+		$h .= EventViews::arrowsSection( 'Dla kogo', (string) ( $t['goals'] ?? '' ) )
+			. EventViews::arrowsSection( 'Wymagania', (string) ( $t['requirements'] ?? '' ) )
+			. EventViews::rowsSection( 'Zajęcia', (string) ( $t['program'] ?? '' ) );
 		return $h;
 	}
 
