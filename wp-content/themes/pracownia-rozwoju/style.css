@@ -1047,3 +1047,5 @@ a.psz-inst__option:hover { border-color: var(--psz-black); }
 .psz-hero-slider__item:focus-visible { outline: 2px solid var(--psz-black); outline-offset: 0; }
 .psz-hero-slider__item::after { display: none; }
 .psz-hero-slider__pause { margin: 0 0 0 auto; }
+
+.psz-contact-line > span { white-space: pre-line; }
