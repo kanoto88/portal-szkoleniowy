@@ -15,6 +15,28 @@ final class ProductLink {
 	public static function register(): void {
 		add_filter( 'post_type_link', array( self::class, 'link' ), 20, 2 );
 		add_action( 'template_redirect', array( self::class, 'redirect' ) );
+		add_filter( 'woocommerce_add_to_cart_validation', array( self::class, 'already_in_cart' ), 100, 2 );
+	}
+
+	/**
+	 * Przycisk zakupu to link /zamowienie/?add-to-cart=ID. Ponowne kliknięcie, odświeżenie zamówienia albo powrót
+	 * dodawały komunikat „Nie możesz dodać kolejnej sztuki…”, który WooCommerce trzymał w sesji i pokazywał później.
+	 * Gdy produkt (sprzedawany pojedynczo) już jest w koszyku, po prostu nic nie dodajemy, bez komunikatu.
+	 */
+	public static function already_in_cart( bool $ok, int $productId ): bool {
+		if ( ! $ok || ! function_exists( 'WC' ) || ! WC()->cart ) {
+			return $ok;
+		}
+		$product = wc_get_product( $productId );
+		if ( ! $product || ! $product->is_sold_individually() ) {
+			return $ok;
+		}
+		foreach ( WC()->cart->get_cart() as $item ) {
+			if ( (int) ( $item['product_id'] ?? 0 ) === $productId ) {
+				return false;
+			}
+		}
+		return $ok;
 	}
 
 	public static function link( string $url, \WP_Post $post ): string {
