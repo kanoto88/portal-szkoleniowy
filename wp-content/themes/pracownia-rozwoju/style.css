@@ -1091,3 +1091,7 @@ a.psz-inst__option:hover { border-color: var(--psz-black); }
 /* Stopka: kontakt wyrównany do lewej (siatka nie dziedziczy centrowania kolumny). */
 .psz-site-footer__contact { justify-content: start; justify-items: start; text-align: left; }
 @media (max-width: 720px) { .psz-site-footer__contact { align-content: start; } }
+
+/* Licznik wyników („9 wyników”, „9 osób”) w jednej linii obok nagłówka. */
+.psz-cat-head { gap: 16px; }
+.psz-cat-head .psz-results, .psz-results { white-space: nowrap; flex: none; }
