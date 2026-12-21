@@ -1095,3 +1095,10 @@ a.psz-inst__option:hover { border-color: var(--psz-black); }
 /* Licznik wyników („9 wyników”, „9 osób”) w jednej linii obok nagłówka. */
 .psz-cat-head { gap: 16px; }
 .psz-cat-head .psz-results, .psz-results { white-space: nowrap; flex: none; }
+
+/* Link „kalendarz →” przy nagłówku sekcji zawsze w jednej linii. */
+.psz-home-col__head { gap: 16px; }
+.psz-home-col__head p, .psz-home-col__head a { white-space: nowrap; flex: none; }
+
+/* Pasek zakupu na telefonie: cena obok przycisku po prawej (lewy dolny róg zajmuje przycisk ustawień cookies). */
+@media (max-width: 899px) { .psz-buy-bar { justify-content: flex-end; padding-left: 88px; } .psz-buy-bar > :first-child { text-align: right; } }
