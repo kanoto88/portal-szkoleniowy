@@ -879,9 +879,9 @@ test( 'zamówienie: firma wymaga nazwy i poprawnego NIP', static function (): vo
 	assert_true( $c::validNip( '5260250995' ), 'poprawny NIP' );
 	assert_true( ! $c::validNip( '5260250994' ), 'zła suma' );
 	$e = new WP_Error();
-	$c::validate_buyer( $e, array( $c::BUYER => 'firma', $c::NIP => '123' ) );
+	$c::validate_buyer( $e, array( $c::BUYER => true, $c::NIP => '123' ) );
 	assert_true( in_array( 'psz_company', $e->get_error_codes(), true ) && in_array( 'psz_nip', $e->get_error_codes(), true ), 'braki firmy' );
 	$ok = new WP_Error();
-	$c::validate_buyer( $ok, array( $c::BUYER => 'prywatna' ) );
+	$c::validate_buyer( $ok, array( $c::BUYER => false ) );
 	assert_same( array(), $ok->get_error_codes() );
 } );
