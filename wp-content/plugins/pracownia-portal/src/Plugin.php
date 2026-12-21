@@ -26,6 +26,7 @@ final class Plugin {
 		add_action( 'init', array( PostTypes::class, 'maybe_flush_rewrites' ), 99 );
 		Blocks::register();
 		\Pracownia\Portal\View\ShopBackLink::register();
+		\Pracownia\Portal\View\PageBand::register();
 		\Pracownia\Portal\Installments\Endpoint::register();
 		\Pracownia\Portal\Installments\InstallmentJobs::register();
 		\Pracownia\Portal\Installments\InstallmentOrderService::register();

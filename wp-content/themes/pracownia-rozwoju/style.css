@@ -1102,3 +1102,21 @@ a.psz-inst__option:hover { border-color: var(--psz-black); }
 
 /* Pasek zakupu na telefonie: cena obok przycisku po prawej (lewy dolny róg zajmuje przycisk ustawień cookies). */
 @media (max-width: 899px) { .psz-buy-bar { justify-content: flex-end; padding-left: 88px; } .psz-buy-bar > :first-child { text-align: right; } }
+
+/* Wąski czarny pas nagłówka: Terminy, FAQ, Kontakt (makieta „Ujednolicenie C”). */
+main:has(> .psz-page-band) { padding-top: 0 !important; }
+.psz-page-band { position: relative; background: var(--psz-black); color: #fff; box-shadow: 0 0 0 100vmax var(--psz-black); clip-path: inset(0 -100vmax); margin: 0 0 36px; padding: 32px 0 30px; }
+.psz-page-band::after { content: ''; position: absolute; left: 0; bottom: -4px; width: 120px; height: 4px; background: var(--psz-red); }
+.psz-page-band__in { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
+.psz-page-band__text { display: grid; gap: 8px; }
+.psz-page-band__eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #f2b3b8; }
+.psz-page-band .psz-page-band__title { margin: 0; font-family: var(--psz-serif); font-weight: 500; font-size: clamp(32px, 4.4vw, 44px); line-height: 1.05; color: #fff; }
+.psz-page-band__lead { margin: 0; font-size: 15px; color: #d8d4cf; max-width: 640px; }
+.psz-page-band__count { margin: 0; text-align: right; font-size: 14px; color: #d8d4cf; white-space: nowrap; }
+.psz-page-band__count span { display: block; font-family: var(--psz-serif); font-size: 40px; line-height: 1; color: #fff; }
+/* Akapit z szablonu Terminów jest już w pasie. */
+main:has(> .psz-page-band) > .psz-page-band + p { display: none; }
+@media (max-width: 720px) {
+	.psz-page-band { padding: 24px 0 22px; margin-bottom: 28px; }
+	.psz-page-band__count span { font-size: 30px; }
+}

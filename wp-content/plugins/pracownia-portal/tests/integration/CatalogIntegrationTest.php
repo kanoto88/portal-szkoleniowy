@@ -885,3 +885,8 @@ test( 'zamówienie: firma wymaga nazwy i poprawnego NIP', static function (): vo
 	$c::validate_buyer( $ok, array( $c::BUYER => false ) );
 	assert_same( array(), $ok->get_error_codes() );
 } );
+
+test( 'pas nagłówka: tytuł, opis i licznik', static function (): void {
+	$html = \Pracownia\Portal\View\PageBand::band( 'Kalendarz', 'Terminy', 'Opis.', array( '5', 'terminów' ) );
+	assert_true( false !== strpos( $html, '<h1 class="psz-page-band__title">Terminy</h1>' ) && false !== strpos( $html, '<span>5</span>terminów' ), 'pas' );
+} );
