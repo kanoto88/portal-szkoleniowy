@@ -1049,3 +1049,16 @@ a.psz-inst__option:hover { border-color: var(--psz-black); }
 .psz-hero-slider__pause { margin: 0 0 0 auto; }
 
 .psz-contact-line > span { white-space: pre-line; }
+
+/* Hero: kwadraciki po prawej, bez pozostałości starego paska (linia, tekst), mniejszy odstęp. */
+.psz-hero-slider__bar { justify-content: flex-end; margin-top: 12px; }
+.psz-hero-slider__items { order: 2; flex: 0 0 auto; }
+.psz-hero-slider__pause { order: 1; margin: 0; }
+.psz-hero-slider__item, .psz-hero-slider__item[aria-current="true"] { border: 0; margin: 0; padding: 0; font-size: 0; line-height: 0; }
+.psz-hero-slider__item .psz-hero-slider__no, .psz-hero-slider__item .psz-hero-slider__kind { display: none; }
+.psz-hero-slider { margin-bottom: 32px; }
+@media (max-width: 720px) {
+	.psz-hero-slider__bar { flex-direction: row; }
+	.psz-hero-slider__items { flex-direction: row; }
+	.psz-hero-slider { margin-bottom: 24px; }
+}
