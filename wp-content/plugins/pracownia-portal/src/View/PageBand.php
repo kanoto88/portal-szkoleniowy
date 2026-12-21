@@ -63,7 +63,7 @@ final class PageBand {
 				$n = $post ? substr_count( (string) $post->post_content, '<details' ) : 0;
 				return array( 'eyebrow' => 'Pomoc', 'title' => 'Najczęstsze pytania', 'lead' => 'Zapisy, płatności, raty, zaświadczenia i dostęp do kursów.', 'count' => $n > 0 ? array( (string) $n, self::plural( $n, 'pytanie', 'pytania', 'pytań' ) ) : null );
 			}
-			return array( 'eyebrow' => 'Kontakt', 'title' => 'Kontakt', 'lead' => 'Masz pytanie o szkolenie, zapisy lub płatności? Napisz albo zadzwoń.', 'count' => null );
+			return array( 'eyebrow' => 'Kontakt', 'title' => 'Kontakt', 'lead' => '', 'count' => null );
 		}
 		return null;
 	}
