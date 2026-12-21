@@ -15,7 +15,7 @@ final class ShopBackLink {
 	public static function register(): void {
 		add_filter( 'render_block', array( self::class, 'filter' ), 10, 2 );
 		add_filter( 'render_block_core/heading', array( self::class, 'home_heading' ) );
-		add_filter( 'render_block_core/paragraph', array( self::class, 'footer_contact' ) );
+		add_filter( 'render_block', array( self::class, 'footer_contact' ), 10, 1 );
 	}
 
 	/** @param array<string,mixed> $block */
@@ -45,9 +45,12 @@ final class ShopBackLink {
 		if ( false === strpos( $html, 'psz-site-footer__contact' ) || false !== strpos( $html, 'psz-contact-line' ) ) {
 			return $html;
 		}
-		if ( 1 !== preg_match( '/^(\s*<p\b[^>]*>)(.*)(<\/p>\s*)$/s', $html, $m ) ) {
-			return $html;
-		}
+		// Akapit bywa zwykłym HTML w grupie szablonu, więc szukamy go w całym wyjściu bloku.
+		return (string) preg_replace_callback( '/(<p\b[^>]*class="[^"]*psz-site-footer__contact[^"]*"[^>]*>)(.*?)(<\/p>)/s', array( self::class, 'contact_lines' ), $html );
+	}
+
+	/** @param array<int,string> $m */
+	private static function contact_lines( array $m ): string {
 		$icons = array(
 			'phone' => '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
 			'mail'  => '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 7 9 6 9-6"/>',
@@ -71,7 +74,7 @@ final class ShopBackLink {
 			}
 			$out[] = '<span class="psz-contact-line"><svg class="psz-contact-line__icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' . $icons[ $kind ] . '</svg><span>' . $text . '</span></span>';
 		}
-		return array() === $out ? $html : $m[1] . implode( '', $out ) . $m[3];
+		return array() === $out ? $m[0] : $m[1] . implode( '', $out ) . $m[3];
 	}
 
 	/** @return array{0:string,1:string} adres i tekst linku */
