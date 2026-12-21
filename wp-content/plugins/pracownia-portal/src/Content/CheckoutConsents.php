@@ -23,7 +23,7 @@ final class CheckoutConsents {
 	public const VOD        = 'formaotwarta/dostep-vod';
 	public const EARLY      = 'formaotwarta/szkolenie-przed-14-dniami';
 	public const NEWSLETTER = 'formaotwarta/newsletter';
-	public const BUYER      = 'formaotwarta/nabywca';
+	public const BUYER      = 'formaotwarta/kupuje-jako-firma';
 	public const COMPANY    = 'formaotwarta/firma-nazwa';
 	public const NIP        = 'formaotwarta/firma-nip';
 
@@ -49,12 +49,12 @@ final class CheckoutConsents {
 		if ( ! function_exists( 'woocommerce_register_additional_checkout_field' ) ) {
 			return;
 		}
-		$p    = self::products();
-		$firm = array( 'type' => 'object', 'properties' => array( 'customer' => array( 'properties' => array( 'additional_fields' => array( 'properties' => array( self::BUYER => array( 'const' => 'firma' ) ) ) ) ) ) );
-		$priv = array( 'type' => 'object', 'properties' => array( 'customer' => array( 'properties' => array( 'additional_fields' => array( 'properties' => array( self::BUYER => array( 'not' => array( 'const' => 'firma' ) ) ) ) ) ) ) );
-		woocommerce_register_additional_checkout_field( array( 'id' => self::BUYER, 'label' => 'Kupuję jako', 'location' => 'contact', 'type' => 'select', 'required' => true, 'options' => array( array( 'value' => 'prywatna', 'label' => 'Osoba prywatna' ), array( 'value' => 'firma', 'label' => 'Firma (faktura na firmę)' ) ) ) );
-		woocommerce_register_additional_checkout_field( array( 'id' => self::COMPANY, 'label' => 'Nazwa firmy', 'location' => 'contact', 'type' => 'text', 'required' => array( $firm ), 'hidden' => array( $priv ) ) );
-		woocommerce_register_additional_checkout_field( array( 'id' => self::NIP, 'label' => 'NIP', 'location' => 'contact', 'type' => 'text', 'required' => array( $firm ), 'hidden' => array( $priv ) ) );
+		$p = self::products();
+		// Nabywca: pole wyboru „firma” (bez zaznaczenia = osoba prywatna); skrypt pokazuje je jako dwa kafelki
+		// i ukrywa pola firmy dla osoby prywatnej. Wymagalność nazwy i NIP sprawdza serwer (validate_buyer).
+		woocommerce_register_additional_checkout_field( array( 'id' => self::BUYER, 'label' => 'Kupuję jako firma (faktura na firmę)', 'location' => 'contact', 'type' => 'checkbox' ) );
+		woocommerce_register_additional_checkout_field( array( 'id' => self::COMPANY, 'label' => 'Nazwa firmy', 'location' => 'contact', 'type' => 'text', 'required' => false ) );
+		woocommerce_register_additional_checkout_field( array( 'id' => self::NIP, 'label' => 'NIP', 'location' => 'contact', 'type' => 'text', 'required' => false ) );
 		woocommerce_register_additional_checkout_field( array( 'id' => self::TERMS, 'label' => self::TEXT_TERMS, 'location' => 'order', 'type' => 'checkbox', 'required' => true, 'error_message' => 'Zaakceptuj Regulamin, aby złożyć zamówienie.' ) );
 		if ( array() !== $p['courses'] ) {
 			woocommerce_register_additional_checkout_field( array( 'id' => self::VOD, 'label' => self::TEXT_VOD, 'location' => 'order', 'type' => 'checkbox', 'required' => array( self::contains( $p['courses'] ) ), 'hidden' => array( self::lacks( $p['courses'] ) ), 'error_message' => 'Zakup kursu wymaga zgody na natychmiastowy dostęp.' ) );
@@ -90,7 +90,8 @@ final class CheckoutConsents {
 	 * @param array<string,mixed> $fields
 	 */
 	public static function validate_buyer( WP_Error $errors, array $fields ): void {
-		if ( 'firma' !== ( $fields[ self::BUYER ] ?? '' ) ) {
+		$v = $fields[ self::BUYER ] ?? false;
+		if ( true !== $v && '1' !== $v && 'firma' !== $v ) {
 			return;
 		}
 		if ( '' === trim( (string) ( $fields[ self::COMPANY ] ?? '' ) ) ) {
@@ -133,7 +134,7 @@ final class CheckoutConsents {
 			return;
 		}
 		$url = wp_json_encode( self::termsUrl() );
-		echo '<script>(function(){var u=' . $url . ';function run(){document.querySelectorAll(".wc-block-checkout label, .wc-block-components-checkbox__label").forEach(function(l){if(l.querySelector("a.psz-terms-link")){return;}var w=document.createTreeWalker(l,NodeFilter.SHOW_TEXT);var n;while((n=w.nextNode())){var i=n.nodeValue.indexOf("Regulaminem serwisu");if(i<0){continue;}var a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";a.className="psz-terms-link";a.textContent="Regulaminem";a.addEventListener("click",function(e){e.stopPropagation();});var rest=n.splitText(i);rest.nodeValue=rest.nodeValue.slice("Regulaminem".length);rest.parentNode.insertBefore(a,rest);break;}});}new MutationObserver(run).observe(document.body,{childList:true,subtree:true});run();})();</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<script>(function(){var u=' . $url . ';function run(){document.querySelectorAll(".wc-block-checkout label, .wc-block-components-checkbox__label").forEach(function(l){if(l.querySelector("a.psz-terms-link")){return;}var w=document.createTreeWalker(l,NodeFilter.SHOW_TEXT);var n;while((n=w.nextNode())){var i=n.nodeValue.indexOf("Regulaminem serwisu");if(i<0){continue;}var a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";a.className="psz-terms-link";a.textContent="Regulaminem";a.addEventListener("click",function(e){e.stopPropagation();});var rest=n.splitText(i);rest.nodeValue=rest.nodeValue.slice("Regulaminem".length);rest.parentNode.insertBefore(a,rest);break;}});}function byLabel(t){var ls=document.querySelectorAll(".wc-block-checkout label");for(var i=0;i<ls.length;i++){if(ls[i].textContent.trim().indexOf(t)===0){return ls[i];}}return null;}function wrap(l){return l?(l.closest(".wc-block-components-text-input, .wc-block-components-checkbox")||l.parentNode):null;}function buyer(){var l=byLabel("Kupuję jako firma");if(!l){return;}var box=wrap(l);var cb=box.querySelector("input[type=checkbox]");if(!cb){return;}var tiles=document.querySelector(".psz-buyer");if(!tiles||tiles.nextElementSibling!==box){if(tiles){tiles.remove();}tiles=document.createElement("div");tiles.className="psz-buyer";tiles.setAttribute("role","radiogroup");tiles.setAttribute("aria-label","Kupuję jako");[["0","Osoba prywatna"],["1","Firma (faktura na firmę)"]].forEach(function(o){var b=document.createElement("button");b.type="button";b.className="psz-buyer__tile";b.setAttribute("role","radio");b.dataset.v=o[0];b.textContent=o[1];b.addEventListener("click",function(){var want=b.dataset.v==="1";if(cb.checked!==want){cb.click();}setTimeout(sync,0);});tiles.appendChild(b);});box.parentNode.insertBefore(tiles,box);box.classList.add("psz-buyer__native");}sync();}function sync(){var l=byLabel("Kupuję jako firma");if(!l){return;}var cb=wrap(l).querySelector("input[type=checkbox]");var on=!!(cb&&cb.checked);document.querySelectorAll(".psz-buyer__tile").forEach(function(b){b.setAttribute("aria-checked",String((b.dataset.v==="1")===on));});["Nazwa firmy","NIP"].forEach(function(t){var w=wrap(byLabel(t));if(w){w.style.display=on?"":"none";}});}var busy=false;new MutationObserver(function(){if(busy){return;}busy=true;run();buyer();busy=false;}).observe(document.body,{childList:true,subtree:true});run();buyer();document.addEventListener("change",function(){setTimeout(sync,0);});})();</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 
 	/**
