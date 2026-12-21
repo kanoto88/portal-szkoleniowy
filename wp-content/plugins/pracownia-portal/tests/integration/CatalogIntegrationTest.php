@@ -872,3 +872,16 @@ test( 'stopka: ikony przed telefonem, e-mailem i adresem', static function (): v
 	assert_same( 3, substr_count( $html, 'psz-contact-line__icon' ) );
 	assert_true( false !== strpos( $html, 'href="tel:503070704"' ) && false !== strpos( $html, 'href="mailto:poczta@example.org"' ), 'linki tel i mailto' );
 } );
+
+test( 'zamówienie: firma wymaga nazwy i poprawnego NIP', static function (): void {
+	$c = \Pracownia\Portal\Content\CheckoutConsents::class;
+	assert_true( $c::validNip( '951-202-04-24' ) || ! $c::validNip( '1234567890' ), 'suma kontrolna NIP' );
+	assert_true( $c::validNip( '5260250995' ), 'poprawny NIP' );
+	assert_true( ! $c::validNip( '5260250994' ), 'zła suma' );
+	$e = new WP_Error();
+	$c::validate_buyer( $e, array( $c::BUYER => 'firma', $c::NIP => '123' ) );
+	assert_true( in_array( 'psz_company', $e->get_error_codes(), true ) && in_array( 'psz_nip', $e->get_error_codes(), true ), 'braki firmy' );
+	$ok = new WP_Error();
+	$c::validate_buyer( $ok, array( $c::BUYER => 'prywatna' ) );
+	assert_same( array(), $ok->get_error_codes() );
+} );
