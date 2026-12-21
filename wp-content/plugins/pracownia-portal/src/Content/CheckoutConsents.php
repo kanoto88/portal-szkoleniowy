@@ -114,7 +114,15 @@ final class CheckoutConsents {
 	 */
 	private static function placingOrder(): bool {
 		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-		return ! in_array( $method, array( 'PUT', 'PATCH' ), true );
+		// Aktualizacje z formularza idą jako POST z nagłówkiem X-HTTP-Method-Override: PUT (apiFetch) albo z ?_method=PUT.
+		$override = isset( $_SERVER['HTTP_X_HTTP_METHOD_OVERRIDE'] ) ? strtoupper( (string) $_SERVER['HTTP_X_HTTP_METHOD_OVERRIDE'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		$param    = isset( $_GET['_method'] ) ? strtoupper( (string) $_GET['_method'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput
+		foreach ( array( $method, $override, $param ) as $m ) {
+			if ( in_array( $m, array( 'PUT', 'PATCH' ), true ) ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	public static function validNip( string $nip ): bool {
