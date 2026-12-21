@@ -14,6 +14,7 @@ final class ShopBackLink {
 
 	public static function register(): void {
 		add_filter( 'render_block', array( self::class, 'filter' ), 10, 2 );
+		add_filter( 'render_block_core/heading', array( self::class, 'home_heading' ) );
 	}
 
 	/** @param array<string,mixed> $block */
@@ -28,6 +29,11 @@ final class ShopBackLink {
 			static fn( array $m ): string => $m[1] . '<a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>',
 			$html
 		);
+	}
+
+	/** Ukryty nagłówek H1 strony głównej z nową nazwą także w zapisanej w bazie kopii szablonu. */
+	public static function home_heading( string $html ): string {
+		return str_replace( 'Pracownia Rozwoju: szkolenia na żywo i online', 'Forma Otwarta: szkolenia na żywo i online', $html );
 	}
 
 	/** @return array{0:string,1:string} adres i tekst linku */
