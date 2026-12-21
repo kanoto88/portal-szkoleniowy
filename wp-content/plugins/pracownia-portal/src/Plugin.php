@@ -27,6 +27,7 @@ final class Plugin {
 		Blocks::register();
 		\Pracownia\Portal\View\ShopBackLink::register();
 		\Pracownia\Portal\View\PageBand::register();
+		\Pracownia\Portal\View\ProductLink::register();
 		\Pracownia\Portal\Installments\Endpoint::register();
 		\Pracownia\Portal\Installments\InstallmentJobs::register();
 		\Pracownia\Portal\Installments\InstallmentOrderService::register();
