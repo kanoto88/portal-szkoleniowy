@@ -1025,3 +1025,6 @@ a.psz-inst__option:hover { border-color: var(--psz-black); }
 .psz-status--available, .psz-status--reserved { background: #e7f3ea; color: #14532d; }
 .psz-status--last_seats { background: #fdecec; color: #9b1520; }
 .psz-status--sold_out, .psz-status--cancelled, .psz-status--ended, .psz-status--archived, .psz-status--postponed, .psz-status--not_started, .psz-status--unknown { background: #eeeae4; color: #5a5651; }
+
+/* „Inne/Kolejne terminy” w prawej kolumnie: stan miejsc stonowany (czarny), żeby nie konkurował z panelem zakupu. */
+.psz-more-events .psz-seats-badge, .psz-more-events .psz-status { background: transparent; color: var(--psz-black); border: 1px solid var(--psz-black); padding: 4px 10px 4px 8px; font-weight: 500; }
