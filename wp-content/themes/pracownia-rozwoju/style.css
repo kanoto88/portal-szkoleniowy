@@ -1068,7 +1068,7 @@ a.psz-inst__option:hover { border-color: var(--psz-black); }
 .wc-block-checkout a.psz-terms-link:hover, .wc-block-checkout__terms a:hover { color: var(--psz-black); }
 
 /* Lista terminów: szersza kolumna „Dostępność”, plakietka w jednej linii. */
-@media (min-width: 901px) {
+@media (min-width: 1001px) {
 	.psz-terms__head, .psz-terms__link { grid-template-columns: 100px minmax(0, 2.4fr) minmax(0, 1.5fr) 100px 100px 190px 120px; }
 	.psz-terms__state .psz-status { white-space: nowrap; }
 }
