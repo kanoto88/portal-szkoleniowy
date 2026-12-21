@@ -15,6 +15,7 @@ final class ShopBackLink {
 	public static function register(): void {
 		add_filter( 'render_block', array( self::class, 'filter' ), 10, 2 );
 		add_filter( 'render_block_core/heading', array( self::class, 'home_heading' ) );
+		add_filter( 'render_block_core/paragraph', array( self::class, 'footer_contact' ) );
 	}
 
 	/** @param array<string,mixed> $block */
@@ -34,6 +35,43 @@ final class ShopBackLink {
 	/** Ukryty nagłówek H1 strony głównej z nową nazwą także w zapisanej w bazie kopii szablonu. */
 	public static function home_heading( string $html ): string {
 		return str_replace( 'Pracownia Rozwoju: szkolenia na żywo i online', 'Forma Otwarta: szkolenia na żywo i online', $html );
+	}
+
+	/**
+	 * Stopka: przed telefonem, e-mailem i adresem małe ikony; telefon i e-mail jako linki.
+	 * Wiersze rozdziela <br> w akapicie (treść jest edytowana w szablonie, więc zmieniamy ją przy renderowaniu).
+	 */
+	public static function footer_contact( string $html ): string {
+		if ( false === strpos( $html, 'psz-site-footer__contact' ) || false !== strpos( $html, 'psz-contact-line' ) ) {
+			return $html;
+		}
+		if ( 1 !== preg_match( '/^(\s*<p\b[^>]*>)(.*)(<\/p>\s*)$/s', $html, $m ) ) {
+			return $html;
+		}
+		$icons = array(
+			'phone' => '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+			'mail'  => '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 7 9 6 9-6"/>',
+			'pin'   => '<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+		);
+		$out = array();
+		foreach ( preg_split( '/<br\s*\/?>/i', $m[2] ) as $line ) {
+			$text = trim( $line );
+			if ( '' === trim( wp_strip_all_tags( $text ) ) ) {
+				continue;
+			}
+			$plain = trim( wp_strip_all_tags( $text ) );
+			if ( false !== strpos( $plain, '@' ) && 1 === preg_match( '/^\S+@\S+$/', $plain ) ) {
+				$kind = 'mail';
+				$text = false === strpos( $text, '<a' ) ? '<a href="mailto:' . esc_attr( $plain ) . '">' . esc_html( $plain ) . '</a>' : $text;
+			} elseif ( 1 === preg_match( '/^\+?[\d\s\-()]{7,}$/', $plain ) ) {
+				$kind = 'phone';
+				$text = false === strpos( $text, '<a' ) ? '<a href="tel:' . esc_attr( (string) preg_replace( '/[^\d+]/', '', $plain ) ) . '">' . esc_html( $plain ) . '</a>' : $text;
+			} else {
+				$kind = 'pin';
+			}
+			$out[] = '<span class="psz-contact-line"><svg class="psz-contact-line__icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' . $icons[ $kind ] . '</svg><span>' . $text . '</span></span>';
+		}
+		return array() === $out ? $html : $m[1] . implode( '', $out ) . $m[3];
 	}
 
 	/** @return array{0:string,1:string} adres i tekst linku */
