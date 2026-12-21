@@ -71,6 +71,9 @@ final class CheckoutConsents {
 	 * @param array<string,mixed> $fields
 	 */
 	public static function validate( WP_Error $errors, array $fields ): void {
+		if ( ! self::placingOrder() ) {
+			return;
+		}
 		if ( empty( $fields[ self::TERMS ] ) ) {
 			$errors->add( 'psz_terms', 'Zaakceptuj Regulamin, aby złożyć zamówienie.' );
 		}
@@ -90,6 +93,9 @@ final class CheckoutConsents {
 	 * @param array<string,mixed> $fields
 	 */
 	public static function validate_buyer( WP_Error $errors, array $fields ): void {
+		if ( ! self::placingOrder() ) {
+			return;
+		}
 		$v = $fields[ self::BUYER ] ?? false;
 		if ( true !== $v && '1' !== $v && 'firma' !== $v ) {
 			return;
@@ -100,6 +106,15 @@ final class CheckoutConsents {
 		if ( ! self::validNip( (string) ( $fields[ self::NIP ] ?? '' ) ) ) {
 			$errors->add( 'psz_nip', 'Podaj poprawny NIP firmy (10 cyfr).' );
 		}
+	}
+
+	/**
+	 * Zgody i dane firmy sprawdzamy dopiero przy składaniu zamówienia (POST), nie przy każdej aktualizacji
+	 * formularza (PUT/PATCH po zmianie pola) — inaczej błąd „Zaakceptuj Regulamin” pojawiał się od razu.
+	 */
+	private static function placingOrder(): bool {
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		return ! in_array( $method, array( 'PUT', 'PATCH' ), true );
 	}
 
 	public static function validNip( string $nip ): bool {
