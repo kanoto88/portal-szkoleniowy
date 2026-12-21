@@ -1062,3 +1062,7 @@ a.psz-inst__option:hover { border-color: var(--psz-black); }
 	.psz-hero-slider__items { flex-direction: row; }
 	.psz-hero-slider { margin-bottom: 24px; }
 }
+
+/* Zamówienie: delikatnie wyróżnione linki do Regulaminu i Polityki prywatności. */
+.wc-block-checkout a.psz-terms-link, .wc-block-checkout__terms a { color: var(--psz-red); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.wc-block-checkout a.psz-terms-link:hover, .wc-block-checkout__terms a:hover { color: var(--psz-black); }

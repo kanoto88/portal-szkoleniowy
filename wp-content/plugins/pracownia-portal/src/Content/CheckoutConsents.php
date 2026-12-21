@@ -23,6 +23,9 @@ final class CheckoutConsents {
 	public const VOD        = 'formaotwarta/dostep-vod';
 	public const EARLY      = 'formaotwarta/szkolenie-przed-14-dniami';
 	public const NEWSLETTER = 'formaotwarta/newsletter';
+	public const BUYER      = 'formaotwarta/nabywca';
+	public const COMPANY    = 'formaotwarta/firma-nazwa';
+	public const NIP        = 'formaotwarta/firma-nip';
 
 	public const TEXT_TERMS      = 'Zapoznałem/am się z Regulaminem serwisu Forma Otwarta i akceptuję jego postanowienia.';
 	public const TEXT_VOD        = 'Wyrażam wyraźną zgodę na rozpoczęcie dostarczania zakupionych treści cyfrowych przed upływem 14-dniowego terminu odstąpienia od umowy. Przyjmuję do wiadomości, że z chwilą rozpoczęcia dostarczania treści, po spełnieniu ustawowych warunków, utracę prawo odstąpienia od umowy.';
@@ -38,13 +41,20 @@ final class CheckoutConsents {
 		add_action( 'woocommerce_init', array( self::class, 'fields' ) );
 		add_action( 'woocommerce_blocks_validate_location_order_fields', array( self::class, 'validate' ), 10, 2 );
 		add_filter( 'render_block', array( self::class, 'info_text' ), 10, 2 );
+		add_action( 'woocommerce_blocks_validate_location_contact_fields', array( self::class, 'validate_buyer' ), 10, 2 );
+		add_action( 'wp_footer', array( self::class, 'links_script' ) );
 	}
 
 	public static function fields(): void {
 		if ( ! function_exists( 'woocommerce_register_additional_checkout_field' ) ) {
 			return;
 		}
-		$p = self::products();
+		$p    = self::products();
+		$firm = array( 'type' => 'object', 'properties' => array( 'customer' => array( 'properties' => array( 'additional_fields' => array( 'properties' => array( self::BUYER => array( 'const' => 'firma' ) ) ) ) ) ) );
+		$priv = array( 'type' => 'object', 'properties' => array( 'customer' => array( 'properties' => array( 'additional_fields' => array( 'properties' => array( self::BUYER => array( 'not' => array( 'const' => 'firma' ) ) ) ) ) ) ) );
+		woocommerce_register_additional_checkout_field( array( 'id' => self::BUYER, 'label' => 'Kupuję jako', 'location' => 'contact', 'type' => 'select', 'required' => true, 'options' => array( array( 'value' => 'prywatna', 'label' => 'Osoba prywatna' ), array( 'value' => 'firma', 'label' => 'Firma (faktura na firmę)' ) ) ) );
+		woocommerce_register_additional_checkout_field( array( 'id' => self::COMPANY, 'label' => 'Nazwa firmy', 'location' => 'contact', 'type' => 'text', 'required' => array( $firm ), 'hidden' => array( $priv ) ) );
+		woocommerce_register_additional_checkout_field( array( 'id' => self::NIP, 'label' => 'NIP', 'location' => 'contact', 'type' => 'text', 'required' => array( $firm ), 'hidden' => array( $priv ) ) );
 		woocommerce_register_additional_checkout_field( array( 'id' => self::TERMS, 'label' => self::TEXT_TERMS, 'location' => 'order', 'type' => 'checkbox', 'required' => true, 'error_message' => 'Zaakceptuj Regulamin, aby złożyć zamówienie.' ) );
 		if ( array() !== $p['courses'] ) {
 			woocommerce_register_additional_checkout_field( array( 'id' => self::VOD, 'label' => self::TEXT_VOD, 'location' => 'order', 'type' => 'checkbox', 'required' => array( self::contains( $p['courses'] ) ), 'hidden' => array( self::lacks( $p['courses'] ) ), 'error_message' => 'Zakup kursu wymaga zgody na natychmiastowy dostęp.' ) );
@@ -75,6 +85,58 @@ final class CheckoutConsents {
 	}
 
 	/**
+	 * Firma: nazwa i poprawny NIP (10 cyfr z sumą kontrolną).
+	 *
+	 * @param array<string,mixed> $fields
+	 */
+	public static function validate_buyer( WP_Error $errors, array $fields ): void {
+		if ( 'firma' !== ( $fields[ self::BUYER ] ?? '' ) ) {
+			return;
+		}
+		if ( '' === trim( (string) ( $fields[ self::COMPANY ] ?? '' ) ) ) {
+			$errors->add( 'psz_company', 'Podaj nazwę firmy.' );
+		}
+		if ( ! self::validNip( (string) ( $fields[ self::NIP ] ?? '' ) ) ) {
+			$errors->add( 'psz_nip', 'Podaj poprawny NIP firmy (10 cyfr).' );
+		}
+	}
+
+	public static function validNip( string $nip ): bool {
+		$d = (string) preg_replace( '/\D/', '', preg_replace( '/^PL/i', '', trim( $nip ) ) ?? '' );
+		if ( 10 !== strlen( $d ) ) {
+			return false;
+		}
+		$w   = array( 6, 5, 7, 2, 3, 4, 5, 6, 7 );
+		$sum = 0;
+		for ( $i = 0; $i < 9; $i++ ) {
+			$sum += $w[ $i ] * (int) $d[ $i ];
+		}
+		return $sum % 11 === (int) $d[9];
+	}
+
+	/** Adres Regulaminu: strona regulaminu WooCommerce, inaczej strona /regulamin/. */
+	public static function termsUrl(): string {
+		$id = function_exists( 'wc_terms_and_conditions_page_id' ) ? (int) wc_terms_and_conditions_page_id() : 0;
+		if ( $id < 1 ) {
+			$page = get_page_by_path( 'regulamin' );
+			$id   = $page instanceof \WP_Post ? (int) $page->ID : 0;
+		}
+		return $id > 0 ? (string) get_permalink( $id ) : home_url( '/regulamin/' );
+	}
+
+	/**
+	 * Pola wyboru WooCommerce nie przyjmują linków w etykiecie: słowo „Regulaminem” zamieniamy w link po wyrenderowaniu
+	 * (obserwator, bo formularz jest budowany w przeglądarce).
+	 */
+	public static function links_script(): void {
+		if ( ! function_exists( 'is_checkout' ) || ! is_checkout() ) {
+			return;
+		}
+		$url = wp_json_encode( self::termsUrl() );
+		echo '<script>(function(){var u=' . $url . ';function run(){document.querySelectorAll(".wc-block-checkout label, .wc-block-components-checkbox__label").forEach(function(l){if(l.querySelector("a.psz-terms-link")){return;}var w=document.createTreeWalker(l,NodeFilter.SHOW_TEXT);var n;while((n=w.nextNode())){var i=n.nodeValue.indexOf("Regulaminem serwisu");if(i<0){continue;}var a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";a.className="psz-terms-link";a.textContent="Regulaminem";a.addEventListener("click",function(e){e.stopPropagation();});var rest=n.splitText(i);rest.nodeValue=rest.nodeValue.slice("Regulaminem".length);rest.parentNode.insertBefore(a,rest);break;}});}new MutationObserver(run).observe(document.body,{childList:true,subtree:true});run();})();</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	}
+
+	/**
 	 * Tekst bloku „Warunki i zasady” zamieniamy na informację o przetwarzaniu danych (bez pola wyboru).
 	 *
 	 * @param array<string,mixed> $block
@@ -93,7 +155,7 @@ final class CheckoutConsents {
 		$termsId = function_exists( 'wc_terms_and_conditions_page_id' ) ? (int) wc_terms_and_conditions_page_id() : 0;
 		$terms   = $termsId > 0 ? (string) get_permalink( $termsId ) : '';
 		$policy  = '' !== $privacy ? '<a href="' . esc_url( $privacy ) . '">Polityce prywatności</a>' : 'Polityce prywatności';
-		$rules   = '' !== $terms ? ' Regulamin serwisu: <a href="' . esc_url( $terms ) . '">Regulamin</a>.' : '';
+		$rules   = '';
 		return 'Twoje dane osobowe zostaną wykorzystane w celu realizacji zamówienia i obsługi zakupionych szkoleń. Szczegółowe informacje dotyczące przetwarzania danych znajdują się w ' . $policy . '.' . $rules;
 	}
 
