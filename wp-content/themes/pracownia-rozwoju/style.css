@@ -1028,3 +1028,22 @@ a.psz-inst__option:hover { border-color: var(--psz-black); }
 
 /* „Inne/Kolejne terminy” w prawej kolumnie: stan miejsc stonowany (czarny), żeby nie konkurował z panelem zakupu. */
 .psz-more-events .psz-seats-badge, .psz-more-events .psz-status { background: transparent; color: var(--psz-black); border: 1px solid var(--psz-black); padding: 4px 10px 4px 8px; font-weight: 500; }
+
+/* Stopka: kontakt z małymi ikonami. */
+.psz-site-footer__contact { display: grid; gap: 6px; }
+.psz-contact-line { display: grid; grid-template-columns: 16px 1fr; gap: 10px; align-items: start; }
+.psz-contact-line__icon { margin-top: 3px; color: var(--psz-red); }
+.psz-contact-line a { color: inherit; text-decoration: none; }
+.psz-contact-line a:hover { text-decoration: underline; }
+
+/* Hero: zamiast nazw szkoleń małe kwadraciki (nazwy zostają dla czytników ekranu). */
+.psz-hero-slider__bar { display: flex; align-items: center; gap: 16px; margin-top: 18px; border-top: 0; }
+.psz-hero-slider__items { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.psz-hero-slider__items > li { margin: 0; border: 0; }
+.psz-hero-slider__item { position: relative; display: block; width: 24px; height: 24px; padding: 0; border: 0; overflow: hidden; white-space: nowrap; text-indent: 100%; color: transparent; }
+.psz-hero-slider__item::before { content: ''; position: absolute; left: 5px; top: 5px; width: 12px; height: 12px; box-sizing: border-box; border: 1px solid var(--psz-black); background: #fff; }
+.psz-hero-slider__item:hover::before { background: var(--psz-line); }
+.psz-hero-slider__item[aria-current="true"]::before { background: var(--psz-red); border-color: var(--psz-red); }
+.psz-hero-slider__item:focus-visible { outline: 2px solid var(--psz-black); outline-offset: 0; }
+.psz-hero-slider__item::after { display: none; }
+.psz-hero-slider__pause { margin: 0 0 0 auto; }

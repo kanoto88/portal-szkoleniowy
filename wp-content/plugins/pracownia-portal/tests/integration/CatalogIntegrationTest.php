@@ -866,3 +866,9 @@ test( 'prowadzący: profil z wprowadzeniem, etykietami i publikacjami', static f
 	assert_true( false !== strpos( $html, 'Badaczka psychoanalizy.' ) && false !== strpos( $html, '<li>redaktorka</li>' ), 'wprowadzenie i etykiety' );
 	assert_true( false !== strpos( $html, 'psz-trainer-books__year">2024' ) && false !== strpos( $html, 'Książka bez roku' ), 'publikacje' );
 } );
+
+test( 'stopka: ikony przed telefonem, e-mailem i adresem', static function (): void {
+	$html = \Pracownia\Portal\View\ShopBackLink::footer_contact( '<p class="psz-site-footer__contact">503070704<br>poczta@example.org<br>ul. Testowa 1, Warszawa</p>' );
+	assert_same( 3, substr_count( $html, 'psz-contact-line__icon' ) );
+	assert_true( false !== strpos( $html, 'href="tel:503070704"' ) && false !== strpos( $html, 'href="mailto:poczta@example.org"' ), 'linki tel i mailto' );
+} );
