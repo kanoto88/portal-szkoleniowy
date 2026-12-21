@@ -110,12 +110,11 @@ final class CheckoutConsents {
 
 	/**
 	 * Zgody i dane firmy sprawdzamy dopiero przy składaniu zamówienia (POST), nie przy każdej aktualizacji
-	 * formularza (PUT po zmianie pola) — inaczej błąd „Zaakceptuj Regulamin” pojawiał się od razu.
-	 * Poza żądaniem HTTP (testy, CLI) sprawdzamy zawsze.
+	 * formularza (PUT/PATCH po zmianie pola) — inaczej błąd „Zaakceptuj Regulamin” pojawiał się od razu.
 	 */
 	private static function placingOrder(): bool {
 		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-		return '' === $method || 'POST' === $method;
+		return ! in_array( $method, array( 'PUT', 'PATCH' ), true );
 	}
 
 	public static function validNip( string $nip ): bool {
