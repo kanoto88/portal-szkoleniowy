@@ -1087,3 +1087,7 @@ a.psz-inst__option:hover { border-color: var(--psz-black); }
 .psz-buy-panel .psz-seats-bar { display: none; }
 .psz-buy-panel .psz-price { font-family: var(--psz-sans, Inter, system-ui, sans-serif); font-size: 15px; font-weight: 600; line-height: 1.4; margin: 0; }
 .psz-buy-panel .psz-price .psz-price__note { display: block; margin-top: 2px; font-family: inherit; font-size: 12px; font-weight: 400; color: var(--psz-grey-3); }
+
+/* Stopka: kontakt wyrównany do lewej (siatka nie dziedziczy centrowania kolumny). */
+.psz-site-footer__contact { justify-content: start; justify-items: start; text-align: left; }
+@media (max-width: 720px) { .psz-site-footer__contact { align-content: start; } }
