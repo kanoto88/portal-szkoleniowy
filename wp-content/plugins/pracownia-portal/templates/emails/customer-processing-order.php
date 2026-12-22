@@ -12,8 +12,8 @@ use Pracownia\Portal\Mail\OrderMailView as V;
 $t    = V::item( $order );
 $name = trim( (string) $order->get_billing_first_name() );
 $when = null !== $t && '' !== $t['first'] ? ' Do zobaczenia: ' . $t['first'] . '.' : '';
-echo V::preheader( 'Płatność zaksięgowana, zapis potwierdzony.' . $when ); // phpcs:ignore
 do_action( 'woocommerce_email_header', '', $email );
+echo V::preheader( 'Płatność zaksięgowana, zapis potwierdzony.' . $when ); // phpcs:ignore
 echo V::status( 'Zapis potwierdzony', true ); // phpcs:ignore
 echo V::heading( 'Gotowe! Miejsce na szkoleniu jest Twoje' ); // phpcs:ignore
 echo V::para( ( '' !== $name ? 'Dzień dobry ' . esc_html( $name ) . ', p' : 'P' ) . 'łatność za zamówienie nr ' . esc_html( (string) $order->get_order_number() ) . ' została zaksięgowana. Zachowaj tę wiadomość.' ); // phpcs:ignore

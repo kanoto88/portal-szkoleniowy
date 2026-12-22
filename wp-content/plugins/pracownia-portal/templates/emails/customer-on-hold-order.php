@@ -11,8 +11,8 @@ use Pracownia\Portal\Mail\OrderMailView as V;
 
 $t    = V::item( $order );
 $name = trim( (string) $order->get_billing_first_name() );
-echo V::preheader( 'Zamówienie nr ' . $order->get_order_number() . ' przyjęte. Zapis potwierdzimy po zaksięgowaniu wpłaty.' ); // phpcs:ignore
 do_action( 'woocommerce_email_header', '', $email );
+echo V::preheader( 'Zamówienie nr ' . $order->get_order_number() . ' przyjęte. Zapis potwierdzimy po zaksięgowaniu wpłaty.' ); // phpcs:ignore
 echo V::status( 'Czeka na wpłatę', false ); // phpcs:ignore
 echo V::heading( 'Twoje miejsce jest zarezerwowane' ); // phpcs:ignore
 echo V::para( ( '' !== $name ? 'Dzień dobry ' . esc_html( $name ) . ', z' : 'Z' ) . 'amówienie nr ' . esc_html( (string) $order->get_order_number() ) . ' zostało przyjęte. Zapis potwierdzimy, gdy wpłata dotrze na nasze konto.' ); // phpcs:ignore

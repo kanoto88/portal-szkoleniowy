@@ -213,7 +213,7 @@ final class BrevoMailer {
 			},
 			$t
 		);
-		$t = (string) preg_replace( '#<(br|/p|/div|/tr|/h[1-6]|/li|/table)\b[^>]*>#i', "\n", $t );
+		$t = (string) preg_replace( '#<(br|/?p|/?div|/?tr|/?h[1-6]|/li|/?table)\b[^>]*>#i', "\n", $t );
 		$t = (string) preg_replace( '#</td>#i', '  ', $t );
 		$t = html_entity_decode( wp_strip_all_tags( $t ), ENT_QUOTES, 'UTF-8' );
 		$t = (string) preg_replace( '/[ \t\x{00A0}]+/u', ' ', $t );

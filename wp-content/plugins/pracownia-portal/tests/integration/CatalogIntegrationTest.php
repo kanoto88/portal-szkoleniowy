@@ -971,7 +971,8 @@ test( 'maile zamówień (wariant C): przyjęcie z biletem i danymi przelewu, pot
 
 	assert_same( 'sobota, 13 marca 2027, 9:00 – niedziela, 14 marca 2027, 16:00', \Pracownia\Portal\Mail\OrderMailView::sessionText( '2027-03-13 09:00:00', '2027-03-14 16:00:00' ), 'sesja dwudniowa' );
 	$text = \Pracownia\Portal\Mail\BrevoMailer::plain( $html );
-	assert_true( 0 === preg_match( '#<[a-z/!]#i', $text ), 'wersja tekstowa bez znaczników: ' . substr( (string) preg_replace( '/\s+/', ' ', $text ), 0, 300 ) );
+	$tag = preg_match( '#<[a-z/!]#i', $text, $mm, PREG_OFFSET_CAPTURE ) ? (int) $mm[0][1] : -1;
+	assert_true( -1 === $tag, 'wersja tekstowa bez znaczników: …' . substr( $text, max( 0, $tag - 80 ), 200 ) );
 	assert_true( false !== strpos( $text, 'Czeka na wpłatę' ), 'wersja tekstowa: stan' );
 	assert_true( false !== strpos( $text, 'PL61109010140000071219812874' ), 'wersja tekstowa: konto' );
 	$p = \Pracownia\Portal\Mail\BrevoMailer::payload( array( 'to' => 'a@example.org', 'subject' => 'x', 'message' => $html, 'headers' => array( 'Content-Type: text/html' ) ) );
