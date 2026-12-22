@@ -966,8 +966,8 @@ test( 'maile zamówień (wariant C): przyjęcie z biletem i danymi przelewu, pot
 	$proc         = $emails['WC_Email_Customer_Processing_Order'];
 	$proc->object = $o;
 	$html2        = $proc->get_content_html();
-	assert_true( false !== strpos( $html2, 'Zapis potwierdzony' ) && false === strpos( $html2, 'PL611090' ), 'potwierdzenie bez danych przelewu' );
-	assert_true( 0 === strpos( (string) $proc->get_subject(), 'Zapis potwierdzony' ), 'temat potwierdzenia' );
+	assert_true( false !== strpos( $html2, 'Płatność przyjęta' ) && false === strpos( $html2, 'Zapis potwierdzony' ) && false === strpos( $html2, 'PL611090' ), 'potwierdzenie płatności bez ogłaszania zapisu i bez danych przelewu' );
+	assert_true( 0 === strpos( (string) $proc->get_subject(), 'Płatność przyjęta' ), 'temat potwierdzenia' );
 
 	assert_same( 'sobota, 13 marca 2027, 9:00 – niedziela, 14 marca 2027, 16:00', \Pracownia\Portal\Mail\OrderMailView::sessionText( '2027-03-13 09:00:00', '2027-03-14 16:00:00' ), 'sesja dwudniowa' );
 	$text = \Pracownia\Portal\Mail\BrevoMailer::plain( $html );

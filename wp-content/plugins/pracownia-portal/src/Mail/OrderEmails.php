@@ -1,7 +1,7 @@
 <?php
 /**
  * Szablony maili WooCommerce z wtyczki (wariant C): wspólny nagłówek i stopka dla wszystkich maili sklepu,
- * własna treść maila „zamówienie przyjęte – czeka na wpłatę” i „płatność przyjęta – zapis potwierdzony”.
+ * własna treść maila „zamówienie przyjęte – czeka na wpłatę” i „płatność przyjęta”.
  * Filtr ma pierwszeństwo przed kopiami w motywie, bo zapisane w bazie ustawienia motywu tu nie sięgają.
  */
 
@@ -48,7 +48,7 @@ final class OrderEmails {
 			return $subject;
 		}
 		$t = OrderMailView::item( $order );
-		return 'Zapis potwierdzony' . ( null !== $t ? ': ' . $t['title'] : ' – zamówienie nr ' . $order->get_order_number() );
+		return 'Płatność przyjęta – zamówienie nr ' . $order->get_order_number() . ( null !== $t ? ': ' . $t['title'] : '' );
 	}
 
 	private static function customized( string $id ): bool {

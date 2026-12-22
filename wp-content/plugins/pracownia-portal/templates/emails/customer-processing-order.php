@@ -1,6 +1,7 @@
 <?php
 /**
- * Potwierdzenie płatności i zapisu. Wariant C: plakietka „Zapis potwierdzony”, bilet, przyciski, szczegóły.
+ * Potwierdzenie płatności. Wariant C: plakietka „Płatność przyjęta”, bilet, przyciski, szczegóły.
+ * Nie ogłasza potwierdzonego zapisu: zwykły checkout nie tworzy jeszcze zapisu uczestnika (osobne zadanie).
  *
  * @var WC_Order $order
  * @var WC_Email $email
@@ -13,10 +14,10 @@ $t    = V::item( $order );
 $name = trim( (string) $order->get_billing_first_name() );
 $when = null !== $t && '' !== $t['first'] ? ' Do zobaczenia: ' . $t['first'] . '.' : '';
 do_action( 'woocommerce_email_header', '', $email );
-echo V::preheader( 'Płatność zaksięgowana, zapis potwierdzony.' . $when ); // phpcs:ignore
-echo V::status( 'Zapis potwierdzony', true ); // phpcs:ignore
-echo V::heading( 'Gotowe! Miejsce na szkoleniu jest Twoje' ); // phpcs:ignore
-echo V::para( ( '' !== $name ? 'Dzień dobry ' . esc_html( $name ) . ', p' : 'P' ) . 'łatność za zamówienie nr ' . esc_html( (string) $order->get_order_number() ) . ' została zaksięgowana. Zachowaj tę wiadomość.' ); // phpcs:ignore
+echo V::preheader( 'Płatność za zamówienie nr ' . $order->get_order_number() . ' przyjęta.' . $when ); // phpcs:ignore
+echo V::status( 'Płatność przyjęta', true ); // phpcs:ignore
+echo V::heading( 'Dziękujemy za płatność' ); // phpcs:ignore
+echo V::para( ( '' !== $name ? 'Dzień dobry ' . esc_html( $name ) . ', p' : 'P' ) . 'łatność za zamówienie nr ' . esc_html( (string) $order->get_order_number() ) . ' została przyjęta. Szczegóły szkolenia znajdziesz poniżej, zachowaj tę wiadomość.' ); // phpcs:ignore
 if ( null !== $t ) {
 	echo V::ticket( $t ); // phpcs:ignore
 	echo '<p style="margin:0 0 16px">' . V::button( 'event' === $t['kind'] ? 'Szczegóły terminu' : 'Zobacz kurs', (string) $t['url'] ) . V::button( 'Panel uczestnika', wc_get_page_permalink( 'myaccount' ), true ) . '</p>'; // phpcs:ignore
