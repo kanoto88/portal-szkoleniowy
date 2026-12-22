@@ -28,4 +28,8 @@ echo V::rows( // phpcs:ignore
 );
 echo '<p style="margin:20px 0 0">' . V::button( 'Otwórz zamówienie', $order->get_edit_order_url() ) . '</p>'; // phpcs:ignore
 echo V::orderDetails( $order, true, false, $email ); // phpcs:ignore
+$extra = isset( $additional_content ) ? trim( (string) $additional_content ) : '';
+if ( '' !== $extra && $extra !== trim( (string) $email->get_default_additional_content() ) ) {
+	echo '<div style="margin-top:22px">' . V::para( wp_kses_post( wpautop( wptexturize( $extra ) ) ), true ) . '</div>'; // phpcs:ignore
+}
 do_action( 'woocommerce_email_footer', $email );
