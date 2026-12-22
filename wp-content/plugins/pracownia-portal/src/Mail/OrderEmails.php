@@ -16,12 +16,25 @@ final class OrderEmails {
 		'emails/email-footer.php',
 		'emails/customer-on-hold-order.php',
 		'emails/customer-processing-order.php',
+		'emails/admin-new-order.php',
+		'emails/email-addresses.php',
 	);
 
 	public static function register(): void {
 		add_filter( 'woocommerce_locate_template', array( self::class, 'locate' ), 20, 2 );
 		add_filter( 'woocommerce_email_subject_customer_on_hold_order', array( self::class, 'subject_on_hold' ), 10, 2 );
 		add_filter( 'woocommerce_email_subject_customer_processing_order', array( self::class, 'subject_processing' ), 10, 2 );
+		add_action( 'woocommerce_email', array( self::class, 'no_mobile_promo' ) );
+	}
+
+	/** Bez reklamy aplikacji mobilnej WooCommerce w stopce maili dla sklepu. */
+	public static function no_mobile_promo( $mailer ): void {
+		// Callback rejestruje każda klasa maila (np. WC_Email_New_Order), nie WC_Emails.
+		if ( is_object( $mailer ) && method_exists( $mailer, 'get_emails' ) ) {
+			foreach ( (array) $mailer->get_emails() as $email ) {
+				remove_action( 'woocommerce_email_footer', array( $email, 'mobile_messaging' ), 9 );
+			}
+		}
 	}
 
 	public static function dir(): string {

@@ -129,6 +129,34 @@ final class OrderMailView {
 		return isset( $all['bacs'] ) && is_object( $all['bacs'] ) ? $all['bacs'] : null;
 	}
 
+	/**
+	 * Tekst bez automatycznych linków poczty: Gmail i inni nie dodają linku do tekstu, który już jest
+	 * w znaczniku <a>; nasz <a> nie ma adresu, więc nie jest klikalny. Treść zostaje bez zmian (kopiuje się poprawnie).
+	 */
+	public static function plainText( string $s ): string {
+		return '<a style="color:' . self::BLACK . ';text-decoration:none;cursor:text">' . esc_html( $s ) . '</a>';
+	}
+
+	/** @return list<string> wiersze adresu sformatowane przez WooCommerce dla kraju (ze stanem/regionem), dla danych do faktury też telefon i e-mail */
+	public static function addressLines( \WC_Order $order, string $type ): array {
+		$formatted = 'billing' === $type ? $order->get_formatted_billing_address() : $order->get_formatted_shipping_address();
+		$lines     = array_map( static fn( string $l ): string => trim( html_entity_decode( wp_strip_all_tags( $l ), ENT_QUOTES, 'UTF-8' ) ), preg_split( '#<br\s*/?>#i', (string) $formatted ) );
+		if ( 'billing' === $type ) {
+			$lines[] = trim( (string) $order->get_billing_phone() );
+			$lines[] = trim( (string) $order->get_billing_email() );
+		}
+		return array_values( array_filter( $lines, static fn( string $l ): bool => '' !== $l ) );
+	}
+
+	/** @param list<string> $lines */
+	public static function addressBlock( string $title, array $lines ): string {
+		if ( array() === $lines ) {
+			return '';
+		}
+		return '<div style="margin:24px 0 0"><div style="margin:0 0 8px;font:600 12px ' . self::SANS . ';letter-spacing:.12em;text-transform:uppercase;color:' . self::MUTED . '">' . self::esc( $title ) . '</div>'
+			. '<div style="font:14px/1.6 ' . self::SANS . ';color:' . self::BLACK . '">' . implode( '<br>', array_map( array( self::class, 'plainText' ), $lines ) ) . '</div></div>';
+	}
+
 	public static function esc( string $s ): string {
 		return esc_html( $s );
 	}
