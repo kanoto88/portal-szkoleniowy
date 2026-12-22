@@ -86,6 +86,15 @@ jobs:
         run: |
           $SSH_CMD 'cd "'"$WP_PATH"'" && wp plugin activate pracownia-portal && wp theme activate pracownia-rozwoju && wp plugin list --status=active && wp core version'
 
+      - name: Klucz Brevo w wp-config.php
+        if: inputs.tryb == 'wdroz' && inputs.domena == 'formaotwarta.org'
+        env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+        run: |
+          if [ -z "$BREVO_API_KEY" ]; then echo "Brak sekretu BREVO_API_KEY – pomijam."; exit 0; fi
+          # Klucz idzie przez stdin, nie w linii poleceń (nie widać go w logach ani na liście procesów).
+          printf '%s' "$BREVO_API_KEY" | $SSH_CMD 'cd "'"$WP_PATH"'" && K=$(cat) && wp config set PSZ_BREVO_API_KEY "$K" --type=constant --quiet && echo "PSZ_BREVO_API_KEY: ustawiony"'
+
       - name: Dane przykładowe i adresy
         if: inputs.tryb == 'dane-przykladowe'
         run: |

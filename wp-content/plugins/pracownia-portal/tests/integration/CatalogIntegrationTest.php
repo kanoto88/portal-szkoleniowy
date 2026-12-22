@@ -905,3 +905,20 @@ test( 'stopka: adres w kilku wierszach ma jedną ikonę', static function (): vo
 	$html = \Pracownia\Portal\View\ShopBackLink::footer_contact( '<p class="psz-site-footer__contact">503070704<br>a@b.pl<br>C10 Paweł Dymek<br>Pileckiego 107/53<br>02-781 Warszawa</p>' );
 	assert_true( 3 === substr_count( $html, '<svg' ) && 2 === substr_count( $html, 'psz-contact-line--cont' ), 'jedna pinezka' );
 } );
+
+test( 'maile: dane dla Brevo (HTML, nadawca z domeny, odpowiedź, kopie)', static function (): void {
+	$p = \Pracownia\Portal\Mail\BrevoMailer::payload(
+		array(
+			'to'      => 'Jan Kowalski <jan@example.org>, ola@example.org',
+			'subject' => 'Zamówienie',
+			'message' => '<p>Treść</p>',
+			'headers' => array( 'Content-Type: text/html; charset=UTF-8', 'From: Sklep <admin@gmail.com>', 'Bcc: kopia@example.org' ),
+		)
+	);
+	assert_true( is_array( $p ) && 2 === count( $p['to'] ) && 'Jan Kowalski' === $p['to'][0]['name'], 'odbiorcy' );
+	assert_true( isset( $p['htmlContent'] ) && 'poczta@formaotwarta.org' === $p['sender']['email'] && 'admin@gmail.com' === $p['replyTo']['email'], 'nadawca' );
+	assert_true( 'kopia@example.org' === $p['bcc'][0]['email'], 'bcc' );
+	$t = \Pracownia\Portal\Mail\BrevoMailer::payload( array( 'to' => 'a@example.org', 'subject' => 'x', 'message' => 'tekst' ) );
+	assert_true( isset( $t['textContent'] ) && 'Forma Otwarta' === $t['sender']['name'], 'tekst' );
+	assert_true( null === \Pracownia\Portal\Mail\BrevoMailer::send( null, array( 'to' => 'a@example.org' ) ), 'bez klucza zwykła droga' );
+} );

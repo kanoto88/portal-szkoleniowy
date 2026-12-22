@@ -36,14 +36,14 @@ final class PlanMailer {
 			. "Tytuł przelewu podany przy każdej racie pozwala nam przypisać wpłatę, prosimy o jego użycie.\n";
 
 		$participant = (string) $reg['participant_email'];
-		$body        = 'Dzień dobry ' . $reg['participant_first_name'] . ",\n\n" . $common . "\nPodgląd wniosku: {$confirmUrl}\n\nPracownia Rozwoju";
+		$body        = 'Dzień dobry ' . $reg['participant_first_name'] . ",\n\n" . $common . "\nPodgląd wniosku: {$confirmUrl}\n\nForma Otwarta";
 		if ( wp_mail( $participant, 'Wniosek o raty: ' . $eventTitle, $body ) ) {
 			$sent[] = $participant;
 		}
 
 		$payerEmail = (string) $payer['email'];
 		if ( strtolower( $payerEmail ) !== strtolower( $participant ) ) {
-			$body = 'Dzień dobry ' . $payer['display_name'] . ",\n\nZłożono wniosek o raty, w którym jesteś płatnikiem (uczestnik: {$reg['participant_first_name']} {$reg['participant_last_name']}).\n\n" . $common . "\nPracownia Rozwoju";
+			$body = 'Dzień dobry ' . $payer['display_name'] . ",\n\nZłożono wniosek o raty, w którym jesteś płatnikiem (uczestnik: {$reg['participant_first_name']} {$reg['participant_last_name']}).\n\n" . $common . "\nForma Otwarta";
 			if ( wp_mail( $payerEmail, 'Raty za szkolenie: ' . $eventTitle, $body ) ) {
 				$sent[] = $payerEmail;
 			}
@@ -73,7 +73,7 @@ final class PlanMailer {
 		}
 		$cur  = (string) $plan['currency'];
 		$text = sprintf(
-			"Przypominamy o racie %d za: %s\n\nKwota: %s\nTermin wpłaty: %s\nTytuł przelewu: %s\nRachunek: %s\n\nJeśli wpłata została już wykonana, prosimy zignorować tę wiadomość.\n\nPracownia Rozwoju",
+			"Przypominamy o racie %d za: %s\n\nKwota: %s\nTermin wpłaty: %s\nTytuł przelewu: %s\nRachunek: %s\n\nJeśli wpłata została już wykonana, prosimy zignorować tę wiadomość.\n\nForma Otwarta",
 			$number,
 			$eventTitle,
 			self::money( (int) $row['amount_minor'], $cur ),
@@ -123,7 +123,7 @@ final class PlanMailer {
 			return false;
 		}
 		$text = sprintf(
-			"Plan ratalny na szkolenie „%s” (plan %d) został anulowany, a miejsce zwolnione.\n%s\nW razie pytań odpowiedz na tę wiadomość.\n\nPracownia Rozwoju",
+			"Plan ratalny na szkolenie „%s” (plan %d) został anulowany, a miejsce zwolnione.\n%s\nW razie pytań odpowiedz na tę wiadomość.\n\nForma Otwarta",
 			$eventTitle,
 			$planId,
 			$paidMinor > 0 ? sprintf( "Zaksięgowane wpłaty (%s) zostaną rozliczone przez nasz dział finansów; skontaktujemy się w sprawie zwrotu.\n", self::money( $paidMinor, (string) $plan['currency'] ) ) : "Nie zaksięgowano żadnych wpłat.\n"

@@ -40,6 +40,8 @@ final class Plugin {
 		\Pracownia\Portal\Content\CheckoutConsents::register();
 		\Pracownia\Portal\Admin\MainMenu::register();
 		\Pracownia\Portal\Admin\FooterMenu::register();
+		\Pracownia\Portal\Mail\BrevoMailer::register();
+		\Pracownia\Portal\Admin\MailLog::register();
 		\Pracownia\Portal\View\FooterBlocks::register();
 		if ( is_admin() ) {
 			Metaboxes::register();
