@@ -1205,3 +1205,7 @@ main:has(> .psz-page-band) > .psz-page-band + p { display: none; }
 .psz-shop-main .wc-block-checkout__main .wc-block-checkout__terms { background: transparent; box-shadow: none; padding: 0 2px; margin: 4px 0 20px; font-size: 13px; line-height: 1.55; color: var(--psz-grey-1, #5a5651); }
 .psz-shop-main .wc-block-checkout__main .wc-block-checkout__terms::after { display: none; }
 .psz-shop-main .wp-block-woocommerce-checkout .wc-block-components-sidebar .wp-block-woocommerce-checkout-order-summary-block { padding: 8px 20px; }
+.psz-shop-main .wc-block-checkout__form > #order-notes { order: 1; }
+.psz-shop-main .wc-block-checkout__form > #order-fields { order: 2; }
+.psz-shop-main .wc-block-checkout__form > .wc-block-checkout__terms { order: 3; }
+.psz-shop-main .wc-block-checkout__form > .wc-block-checkout__actions { order: 4; }
