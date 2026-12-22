@@ -86,6 +86,17 @@ jobs:
         run: |
           $SSH_CMD 'cd "'"$WP_PATH"'" && wp plugin activate pracownia-portal && wp theme activate pracownia-rozwoju && wp plugin list --status=active && wp core version'
 
+      - name: Klucz Brevo na serwerze
+        if: inputs.tryb == 'wdroz' && inputs.domena == 'formaotwarta.org'
+        env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+        run: |
+          if [ -z "$BREVO_API_KEY" ]; then echo "Brak sekretu BREVO_API_KEY – pomijam."; exit 0; fi
+          case "$BREVO_API_KEY" in *"'"*|*"\\"*) echo "::error::Nieoczekiwany znak w kluczu"; exit 1;; esac
+          # Klucz idzie tylko przez stdin i wbudowane polecenia powłoki (printf, przekierowanie, cat bez argumentów),
+          # więc nie trafia do argumentów żadnego procesu ani do logów. Plik PHP nic nie wypisuje; uprawnienia 600.
+          printf '%s' "$BREVO_API_KEY" | $SSH_CMD 'cd "'"$WP_PATH"'" && umask 077 && { printf "<?php return '"'"'"; cat; printf "'"'"';\n"; } > psz-brevo-key.php && php -l psz-brevo-key.php >/dev/null && echo "psz-brevo-key.php: zapisany"'
+
       - name: Dane przykładowe i adresy
         if: inputs.tryb == 'dane-przykladowe'
         run: |
