@@ -50,7 +50,13 @@ final class OrderMailView {
 		$scheduled = array_values( array_filter( (array) $e['sessions'], static fn( array $s ): bool => 'scheduled' === ( $s['session_status'] ?? '' ) ) );
 		$sessions  = array();
 		foreach ( $scheduled as $s ) {
-			$sessions[] = self::sessionText( (string) $s['starts_local'], (string) $s['ends_local'] );
+			$text = self::sessionText( (string) $s['starts_local'], (string) $s['ends_local'] );
+			// Wyjątek lokalizacji sesji (Punkt 2 §8): spotkanie w innym miejscu niż termin ma własny adres.
+			$v = is_array( $s['venue'] ?? null ) ? $s['venue'] : null;
+			if ( null !== $v ) {
+				$text .= ' · ' . implode( ', ', array_filter( array( (string) ( $v['name'] ?? '' ), (string) ( $v['address'] ?? '' ), (string) ( $v['city'] ?? '' ) ) ) );
+			}
+			$sessions[] = $text;
 		}
 		$lines = array();
 		if ( $e['is_online'] ) {

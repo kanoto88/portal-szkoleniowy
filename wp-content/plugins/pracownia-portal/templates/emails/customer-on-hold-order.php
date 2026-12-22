@@ -18,8 +18,8 @@ echo V::heading( 'Twoje miejsce jest zarezerwowane' ); // phpcs:ignore
 echo V::para( ( '' !== $name ? 'Dzień dobry ' . esc_html( $name ) . ', z' : 'Z' ) . 'amówienie nr ' . esc_html( (string) $order->get_order_number() ) . ' zostało przyjęte. Zapis potwierdzimy, gdy wpłata dotrze na nasze konto.' ); // phpcs:ignore
 if ( null !== $t ) {
 	echo V::ticket( $t ); // phpcs:ignore
-	if ( count( $t['sessions'] ) > 1 ) {
-		echo V::rows( array( array( 'Spotkania', implode( '<br>', array_map( 'esc_html', $t['sessions'] ) ) ) ) ); // phpcs:ignore
+	if ( array() !== $t['sessions'] ) {
+		echo V::rows( array( array( count( $t['sessions'] ) > 1 ? 'Spotkania' : 'Kiedy', implode( '<br>', array_map( 'esc_html', $t['sessions'] ) ) ) ) ); // phpcs:ignore
 		echo '<div style="height:20px"></div>';
 	}
 }

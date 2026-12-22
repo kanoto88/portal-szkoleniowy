@@ -959,6 +959,7 @@ test( 'maile zamówień (wariant C): przyjęcie z biletem i danymi przelewu, pot
 	$html         = $hold->get_content_html();
 	assert_true( false !== strpos( $html, 'Czeka na wpłatę' ) && false !== strpos( $html, 'PL61109010140000071219812874' ) && false !== strpos( $html, 'Zamówienie ' . $o->get_order_number() ), 'przyjęcie: stan i przelew' );
 	assert_true( false !== strpos( $html, 'border-right:2px dashed' ), 'bilet' );
+	assert_true( false !== strpos( $html, '>Kiedy<' ) && false !== strpos( $html, '9:00–16:00' ), 'godziny także przy jednej sesji' );
 	assert_true( false !== strpos( $html, 'Forma Otwarta' ) && false !== strpos( $html, 'Pytania? Odpowiedz na tę wiadomość.' ), 'nasz nagłówek i stopka' );
 	assert_true( 1 === substr_count( $html, 'PL61109010140000071219812874' ), 'dane konta raz (bez duplikatu z bramki)' );
 	assert_true( false !== strpos( (string) $hold->get_subject(), 'dane do przelewu' ), 'temat przyjęcia' );
@@ -969,6 +970,8 @@ test( 'maile zamówień (wariant C): przyjęcie z biletem i danymi przelewu, pot
 	assert_true( false !== strpos( $html2, 'Płatność przyjęta' ) && false === strpos( $html2, 'Zapis potwierdzony' ) && false === strpos( $html2, 'PL611090' ), 'potwierdzenie płatności bez ogłaszania zapisu i bez danych przelewu' );
 	assert_true( 0 === strpos( (string) $proc->get_subject(), 'Płatność przyjęta' ), 'temat potwierdzenia' );
 
+	$ev = \Pracownia\Portal\Mail\OrderMailView::fromEvent( array( 'title' => 'T', 'url' => '', 'is_online' => false, 'location' => array( 'name' => 'Sala A', 'address' => '', 'city' => 'Kraków' ), 'trainers' => array(), 'plaque' => array( 'day' => '13', 'month_year' => 'marca 2027' ), 'sessions' => array( array( 'session_status' => 'scheduled', 'starts_local' => '2027-03-13 09:00:00', 'ends_local' => '2027-03-13 12:00:00', 'venue' => array( 'name' => 'Sala B', 'address' => 'ul. Inna 2', 'city' => 'Kraków' ) ) ) ) );
+	assert_true( false !== strpos( $ev['sessions'][0], 'Sala B, ul. Inna 2, Kraków' ), 'wyjątek lokalizacji sesji' );
 	assert_same( 'sobota, 13 marca 2027, 9:00 – niedziela, 14 marca 2027, 16:00', \Pracownia\Portal\Mail\OrderMailView::sessionText( '2027-03-13 09:00:00', '2027-03-14 16:00:00' ), 'sesja dwudniowa' );
 	$text = \Pracownia\Portal\Mail\BrevoMailer::plain( $html );
 	$tag = preg_match( '#<[a-z/!]#i', $text, $mm, PREG_OFFSET_CAPTURE ) ? (int) $mm[0][1] : -1;
