@@ -1120,3 +1120,14 @@ main:has(> .psz-page-band) > .psz-page-band + p { display: none; }
 	.psz-page-band { padding: 24px 0 22px; margin-bottom: 28px; }
 	.psz-page-band__count span { font-size: 30px; }
 }
+
+/* Stopka z bloków: grupy bez odstępów układu „flow”, menu stopki jako blok nawigacji, separatory linków prawnych. */
+.psz-site-footer__cols > *, .psz-site-footer__brand > *, .psz-site-footer__legal > * { margin-block: 0; }
+.psz-site-footer__name { margin: 0; font: inherit; }
+.psz-site-footer__shortcuts { margin-top: 16px !important; }
+.psz-site-footer__shortcuts .wp-block-navigation__container { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.psz-site-footer__shortcuts .wp-block-navigation-item__content { color: #cfcac4; text-decoration: none; padding: 0; }
+.psz-site-footer__shortcuts .wp-block-navigation-item__content:hover { color: #fff; }
+.psz-site-footer__copy { margin: 0; }
+.psz-site-footer__legal-links { margin: 0; }
+.psz-site-footer__legal-links a + a::before, .psz-site-footer__legal-links a + button::before, .psz-site-footer__legal-links button + a::before { content: "|"; display: inline-block; margin: 0 10px; color: #777; }
