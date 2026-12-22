@@ -29,6 +29,7 @@ final class Plugin {
 		\Pracownia\Portal\View\PageBand::register();
 		\Pracownia\Portal\View\CheckoutBand::register();
 		\Pracownia\Portal\View\ProductLink::register();
+		\Pracownia\Portal\Content\CartSingleItem::register();
 		\Pracownia\Portal\Installments\Endpoint::register();
 		\Pracownia\Portal\Installments\InstallmentJobs::register();
 		\Pracownia\Portal\Installments\InstallmentOrderService::register();
