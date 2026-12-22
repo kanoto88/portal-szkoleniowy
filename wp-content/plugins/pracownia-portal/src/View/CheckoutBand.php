@@ -25,7 +25,8 @@ final class CheckoutBand {
 			return $html;
 		}
 		$count = (int) WC()->cart->get_cart_contents_count();
-		return self::band( $item['title'], $item['meta'], (string) WC()->cart->get_total(), 1 === $count ? '1 miejsce' : $count . ' pozycje' );
+		$msg   = \Pracownia\Portal\Content\CartSingleItem::pull_message();
+		return ( '' !== $msg ? '<p class="psz-checkout-replaced" role="status">' . esc_html( $msg ) . '</p>' : '' ) . self::band( $item['title'], $item['meta'], (string) WC()->cart->get_total(), 1 === $count ? '1 miejsce' : $count . ' pozycje' );
 	}
 
 	/** @return array{title:string,meta:string}|null */

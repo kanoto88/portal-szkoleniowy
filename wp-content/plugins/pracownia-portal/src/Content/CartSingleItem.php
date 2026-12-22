@@ -58,15 +58,29 @@ final class CartSingleItem {
 		return array_values( array_filter( $removed ) );
 	}
 
+	public const SESSION_KEY = 'psz_cart_replaced';
+
+	/** Komunikat do pokazania raz na stronie zamówienia (w pasie), bo blokowy checkout nie pokazuje komunikatów typu „notice”. */
+	public static function pull_message(): string {
+		if ( ! function_exists( 'WC' ) || ! WC()->session ) {
+			return '';
+		}
+		$msg = (string) WC()->session->get( self::SESSION_KEY, '' );
+		if ( '' !== $msg ) {
+			WC()->session->set( self::SESSION_KEY, null );
+		}
+		return $msg;
+	}
+
 	/** @param list<string> $removed */
 	private static function notice( array $removed, string $new ): void {
-		if ( array() === $removed || ! function_exists( 'wc_add_notice' ) ) {
+		if ( array() === $removed || ! function_exists( 'WC' ) || ! WC()->session ) {
 			return;
 		}
 		$old = '„' . implode( '”, „', $removed ) . '”';
 		$msg = '' !== $new
 			? sprintf( 'Zamieniliśmy %s na „%s”. Jedno zamówienie obejmuje jeden termin.', $old, $new )
 			: sprintf( 'Usunęliśmy z koszyka %s. Jedno zamówienie obejmuje jeden termin.', $old );
-		wc_add_notice( esc_html( $msg ), 'notice' );
+		WC()->session->set( self::SESSION_KEY, $msg );
 	}
 }
