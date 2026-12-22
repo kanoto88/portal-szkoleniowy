@@ -1197,3 +1197,11 @@ main:has(> .psz-page-band) > .psz-page-band + p { display: none; }
 /* Podsumowanie pod formularzem jako beżowa karta. */
 .psz-shop-main .wp-block-woocommerce-checkout .wc-block-components-sidebar .wc-block-components-totals-wrapper,
 .psz-shop-main .wp-block-woocommerce-checkout .wc-block-components-sidebar .wp-block-woocommerce-checkout-order-summary-block { background: var(--psz-beige, #f3efe9); border: 0; }
+/* Wariant I: notatka przed zgodami, zgody w białej karcie z czerwonym narożnikiem, informacja o danych jako zwykły tekst. */
+.psz-shop-main .wc-block-checkout__form { display: flex; flex-direction: column; }
+.psz-shop-main .wc-block-checkout__main #order-fields { order: 2; position: relative; background: #fff !important; box-shadow: 0 4px 18px rgba(20,20,20,.07); }
+.psz-shop-main .wc-block-checkout__main #order-fields::after { content: ''; position: absolute; right: 0; top: 0; width: 26px; height: 26px; border-right: 4px solid var(--psz-red); border-top: 4px solid var(--psz-red); display: block !important; }
+.psz-shop-main .wc-block-checkout__main #order-notes { padding: 18px 28px !important; }
+.psz-shop-main .wc-block-checkout__main .wc-block-checkout__terms { background: transparent; box-shadow: none; padding: 0 2px; margin: 4px 0 20px; font-size: 13px; line-height: 1.55; color: var(--psz-grey-1, #5a5651); }
+.psz-shop-main .wc-block-checkout__main .wc-block-checkout__terms::after { display: none; }
+.psz-shop-main .wp-block-woocommerce-checkout .wc-block-components-sidebar .wp-block-woocommerce-checkout-order-summary-block { padding: 8px 20px; }
