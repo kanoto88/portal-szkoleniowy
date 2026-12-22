@@ -1131,3 +1131,6 @@ main:has(> .psz-page-band) > .psz-page-band + p { display: none; }
 .psz-site-footer__copy { margin: 0; }
 .psz-site-footer__legal-links { margin: 0; }
 .psz-site-footer__legal-links a + a::before, .psz-site-footer__legal-links a + button::before, .psz-site-footer__legal-links button + a::before { content: "|"; display: inline-block; margin: 0 10px; color: #777; }
+
+/* Adres w kilku wierszach: kolejne wiersze bez ikony i bliżej poprzedniego. */
+.psz-site-footer__contact .psz-contact-line--cont { margin-top: -6px; }

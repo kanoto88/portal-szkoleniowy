@@ -57,6 +57,7 @@ final class ShopBackLink {
 			'pin'   => '<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
 		);
 		$out = array();
+		$pin = false;
 		foreach ( preg_split( '/<br\s*\/?>/i', $m[2] ) as $line ) {
 			$text = trim( $line );
 			if ( '' === trim( wp_strip_all_tags( $text ) ) ) {
@@ -71,6 +72,12 @@ final class ShopBackLink {
 				$text = false === strpos( $text, '<a' ) ? '<a href="tel:' . esc_attr( (string) preg_replace( '/[^\d+]/', '', $plain ) ) . '">' . esc_html( $plain ) . '</a>' : $text;
 			} else {
 				$kind = 'pin';
+				// Adres w kilku wierszach: ikona tylko przy pierwszym, kolejne wiersze wyrównane bez ikony.
+				if ( $pin ) {
+					$out[] = '<span class="psz-contact-line psz-contact-line--cont"><span class="psz-contact-line__icon" aria-hidden="true"></span><span>' . $text . '</span></span>';
+					continue;
+				}
+				$pin = true;
 			}
 			$out[] = '<span class="psz-contact-line"><svg class="psz-contact-line__icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' . $icons[ $kind ] . '</svg><span>' . $text . '</span></span>';
 		}
