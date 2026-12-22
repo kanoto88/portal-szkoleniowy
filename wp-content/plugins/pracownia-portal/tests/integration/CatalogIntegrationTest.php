@@ -922,3 +922,19 @@ test( 'maile: dane dla Brevo (HTML, nadawca z domeny, odpowiedź, kopie)', stati
 	assert_true( isset( $t['textContent'] ) && 'Forma Otwarta' === $t['sender']['name'], 'tekst' );
 	assert_true( null === \Pracownia\Portal\Mail\BrevoMailer::send( null, array( 'to' => 'a@example.org' ) ), 'bez klucza zwykła droga' );
 } );
+
+test( 'maile: multipart WooCommerce idzie jako HTML z wersją tekstową; zewnętrzny nadawca zamieniany także w drodze zapasowej', static function (): void {
+	$f = static fn(): string => 'multipart/alternative';
+	add_filter( 'wp_mail_content_type', $f );
+	$p = \Pracownia\Portal\Mail\BrevoMailer::payload( array( 'to' => 'a@example.org', 'subject' => 'x', 'message' => '<p>Dzień&nbsp;dobry</p><p>Zamówienie</p>' ) );
+	remove_filter( 'wp_mail_content_type', $f );
+	assert_true( isset( $p['htmlContent'], $p['textContent'] ) && false === strpos( $p['textContent'], '<p>' ) && false !== strpos( $p['textContent'], 'Zamówienie' ), 'multipart' );
+	assert_true( 'poczta@formaotwarta.org' === apply_filters( 'wp_mail_from', 'sklep@gmail.com' ), 'droga zapasowa: nadawca z domeny' );
+	assert_true( 'poczta@formaotwarta.org' === apply_filters( 'wp_mail_from', 'poczta@formaotwarta.org' ), 'nasz adres bez zmian' );
+} );
+
+test( 'maile: wysyłka przez serwer trafia do dziennika', static function (): void {
+	\Pracownia\Portal\Mail\BrevoMailer::log_server_success( array( 'to' => array( 'a@example.org' ), 'subject' => 'Test dziennika' ) );
+	$log = get_option( \Pracownia\Portal\Mail\BrevoMailer::LOG_OPTION );
+	assert_true( 'serwer' === $log[0]['via'] && 'Test dziennika' === $log[0]['subject'], 'dziennik' );
+} );

@@ -33,12 +33,12 @@ final class MailLog {
 	public static function page(): void {
 		$log  = get_option( BrevoMailer::LOG_OPTION, array() );
 		$log  = is_array( $log ) ? $log : array();
-		$via  = array( 'brevo' => 'Brevo', 'zapasowo' => 'serwer (zapasowo)', 'błąd' => 'BŁĄD' );
+		$via  = array( 'brevo' => 'Brevo', 'brevo_blad' => 'Brevo – błąd', 'zapasowo' => 'serwer (zapasowo)', 'serwer' => 'serwer', 'błąd' => 'BŁĄD' );
 		echo '<div class="wrap"><h1>Wysłane maile</h1>';
 		if ( isset( $_GET['psz_test'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			echo '1' === $_GET['psz_test'] ? '<div class="notice notice-success"><p>Mail testowy wysłany.</p></div>' : '<div class="notice notice-error"><p>Nie udało się wysłać maila testowego.</p></div>'; // phpcs:ignore
 		}
-		echo '<p>' . ( '' !== BrevoMailer::apiKey() ? 'Wysyłka: <strong>Brevo</strong> (nadawca ' . esc_html( BrevoMailer::FROM_NAME . ' <' . BrevoMailer::FROM_EMAIL . '>' ) . '). Gdy Brevo nie odpowie, mail idzie przez serwer.' : 'Brak klucza Brevo (PSZ_BREVO_API_KEY): maile idą przez serwer.' ) . '</p>';
+		echo '<p>' . ( '' !== BrevoMailer::apiKey() ? 'Wysyłka: <strong>Brevo</strong> (nadawca ' . esc_html( BrevoMailer::FROM_NAME . ' <' . BrevoMailer::FROM_EMAIL . '>' ) . '). Gdy Brevo nie odpowie, mail idzie przez serwer.' : 'Brak klucza Brevo: maile idą przez serwer.' ) . '</p>';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="psz_mail_test">';
 		wp_nonce_field( 'psz_mail_test' );
 		echo '<input type="email" name="to" required value="' . esc_attr( (string) wp_get_current_user()->user_email ) . '" class="regular-text"> <button class="button button-primary">Wyślij mail testowy</button></form>';

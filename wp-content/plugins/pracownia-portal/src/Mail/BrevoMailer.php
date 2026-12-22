@@ -2,7 +2,8 @@
 /**
  * Wysyłka wszystkich maili WordPressa i WooCommerce przez API Brevo (podpis DKIM domeny formaotwarta.org).
  *
- * Klucz: stała PSZ_BREVO_API_KEY w wp-config.php (wpisywana przez workflow wdrożenia z sekretu GitHuba).
+ * Klucz: stała PSZ_BREVO_API_KEY albo plik psz-brevo-key.php w katalogu WordPressa (zapisywany przez workflow
+ * wdrożenia z sekretu GitHuba, bez umieszczania klucza w argumentach procesów).
  * Bez klucza albo przy błędzie Brevo mail idzie zwykłą drogą (serwer lh.pl, dozwolony w SPF), więc nie przepada.
  * Każda próba trafia do dziennika (bez treści maila), widocznego w Narzędzia → Wysłane maile.
  */
@@ -19,22 +20,63 @@ final class BrevoMailer {
 	public const CRON       = 'psz_mail_keepalive';
 	public const FROM_EMAIL = 'poczta@formaotwarta.org';
 	public const FROM_NAME  = 'Forma Otwarta';
+	public const DOMAIN     = '@formaotwarta.org';
+	public const KEY_FILE   = 'psz-brevo-key.php';
+
+	/** Zewnętrzny adres From ostatniej wiadomości (zamieniony na nasz; trafia do Reply-To). */
+	private static string $external = '';
+	private static ?string $key = null;
 
 	public static function register(): void {
 		add_filter( 'pre_wp_mail', array( self::class, 'send' ), 10, 2 );
-		add_filter( 'wp_mail_from', array( self::class, 'from_email' ) );
-		add_filter( 'wp_mail_from_name', array( self::class, 'from_name' ) );
+		add_filter( 'wp_mail', array( self::class, 'reset' ), 1 );
+		// Na końcu, po filtrach WooCommerce: nadawca zawsze z naszej domeny (DMARC), także w drodze zapasowej.
+		add_filter( 'wp_mail_from', array( self::class, 'from_email' ), 999 );
+		add_filter( 'wp_mail_from_name', array( self::class, 'from_name' ), 999 );
+		add_action( 'phpmailer_init', array( self::class, 'fallback_reply_to' ), 999 );
+		add_action( 'wp_mail_succeeded', array( self::class, 'log_server_success' ) );
 		add_action( 'wp_mail_failed', array( self::class, 'log_fallback_failure' ) );
 		add_action( 'init', array( self::class, 'schedule' ) );
 		add_action( self::CRON, array( self::class, 'keepalive' ) );
 	}
 
 	public static function apiKey(): string {
-		return defined( 'PSZ_BREVO_API_KEY' ) ? trim( (string) constant( 'PSZ_BREVO_API_KEY' ) ) : '';
+		if ( null === self::$key ) {
+			$key = defined( 'PSZ_BREVO_API_KEY' ) ? (string) constant( 'PSZ_BREVO_API_KEY' ) : '';
+			$file = ABSPATH . self::KEY_FILE;
+			if ( '' === $key && is_readable( $file ) ) {
+				$val = include $file;
+				$key = is_string( $val ) ? $val : '';
+			}
+			self::$key = trim( $key );
+		}
+		return self::$key;
+	}
+
+	/**
+	 * @param array<string,mixed> $atts
+	 * @return array<string,mixed>
+	 */
+	public static function reset( array $atts ): array {
+		self::$external = '';
+		return $atts;
 	}
 
 	public static function from_email( string $email ): string {
-		return ( '' === $email || 0 === strpos( $email, 'wordpress@' ) ) ? self::FROM_EMAIL : $email;
+		if ( '' === $email || str_ends_with( strtolower( $email ), self::DOMAIN ) ) {
+			return '' === $email ? self::FROM_EMAIL : $email;
+		}
+		if ( is_email( $email ) && 0 !== strpos( $email, 'wordpress@' ) ) {
+			self::$external = $email;
+		}
+		return self::FROM_EMAIL;
+	}
+
+	/** Droga zapasowa: zewnętrzny nadawca, zamieniony na nasz, trafia do Reply-To (jak w wysyłce przez Brevo). */
+	public static function fallback_reply_to( $phpmailer ): void {
+		if ( '' !== self::$external && is_object( $phpmailer ) && method_exists( $phpmailer, 'getReplyToAddresses' ) && array() === $phpmailer->getReplyToAddresses() ) {
+			$phpmailer->addReplyTo( self::$external );
+		}
 	}
 
 	public static function from_name( string $name ): string {
@@ -70,7 +112,7 @@ final class BrevoMailer {
 			return true;
 		}
 		$err = is_wp_error( $res ) ? $res->get_error_message() : $code . ' ' . substr( (string) wp_remote_retrieve_body( $res ), 0, 300 );
-		self::log( 'zapasowo', $to, (string) $payload['subject'], 'Brevo: ' . $err );
+		self::log( 'brevo_blad', $to, (string) $payload['subject'], 'Brevo: ' . $err . ' – wysyłka przez serwer' );
 		return null;
 	}
 
@@ -116,15 +158,19 @@ final class BrevoMailer {
 		}
 		$message = (string) ( $atts['message'] ?? '' );
 		/** Te same filtry, co w wp_mail(): WooCommerce ustawia nimi HTML i nadawcę. */
-		$html = 'text/html' === apply_filters( 'wp_mail_content_type', $html ? 'text/html' : 'text/plain' );
-		// Nadawca zawsze z naszej domeny (inaczej DMARC odrzuci); inny adres idzie do Reply-To.
+		$type = (string) apply_filters( 'wp_mail_content_type', $html ? 'text/html' : 'text/plain' );
+		// WooCommerce „multipart”: treść jest HTML, wersję tekstową dopisuje dopiero przy PHPMailerze, więc robimy ją tu.
+		$multipart = false !== stripos( $type, 'multipart/' );
+		$html      = $multipart || false !== stripos( $type, 'text/html' );
+		// Nadawca zawsze z naszej domeny (inaczej DMARC odrzuci); zewnętrzny adres idzie do Reply-To.
+		self::$external = '';
 		$fromEmail = (string) apply_filters( 'wp_mail_from', '' !== $from['email'] ? $from['email'] : '' );
 		$fromName  = (string) apply_filters( 'wp_mail_from_name', '' !== $from['name'] ? $from['name'] : '' );
-		if ( ! str_ends_with( strtolower( $fromEmail ), '@formaotwarta.org' ) ) {
-			if ( array() === $reply && is_email( $fromEmail ) ) {
-				$reply = array( array( 'email' => $fromEmail, 'name' => $fromName ) );
-			}
+		if ( ! str_ends_with( strtolower( $fromEmail ), self::DOMAIN ) ) {
 			$fromEmail = self::FROM_EMAIL;
+		}
+		if ( array() === $reply && '' !== self::$external ) {
+			$reply = array( array( 'email' => self::$external ) );
 		}
 		$p = array(
 			'sender'  => array( 'email' => $fromEmail, 'name' => '' !== $fromName ? $fromName : self::FROM_NAME ),
@@ -132,6 +178,9 @@ final class BrevoMailer {
 			'subject' => (string) ( $atts['subject'] ?? '' ),
 		);
 		$p[ $html ? 'htmlContent' : 'textContent' ] = '' !== $message ? $message : ' ';
+		if ( $multipart ) {
+			$p['textContent'] = trim( html_entity_decode( wp_strip_all_tags( (string) preg_replace( '/<(br|\/p|\/div|\/tr|\/h[1-6])\b[^>]*>/i', "\n", $message ) ), ENT_QUOTES, 'UTF-8' ) );
+		}
 		foreach ( array( 'cc' => $cc, 'bcc' => $bcc ) as $k => $list ) {
 			if ( array() !== $list ) {
 				$p[ $k ] = $list;
@@ -183,6 +232,12 @@ final class BrevoMailer {
 		$log = is_array( $log ) ? $log : array();
 		array_unshift( $log, array( 't' => time(), 'via' => $via, 'to' => $to, 'subject' => mb_substr( $subject, 0, 160 ), 'error' => $error, 'id' => $id ) );
 		update_option( self::LOG_OPTION, array_slice( $log, 0, self::LOG_SIZE ), false );
+	}
+
+	/** Wysyłka przez serwer (bez klucza, po błędzie Brevo albo gdy wiadomości nie dało się przekazać). */
+	/** @param array<string,mixed> $data */
+	public static function log_server_success( array $data ): void {
+		self::log( 'serwer', implode( ', ', (array) ( $data['to'] ?? array() ) ), (string) ( $data['subject'] ?? '' ) );
 	}
 
 	public static function log_fallback_failure( \WP_Error $error ): void {
