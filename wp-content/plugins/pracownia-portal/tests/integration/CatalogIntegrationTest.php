@@ -988,6 +988,18 @@ test( 'maile zamówień (wariant C): przyjęcie z biletem i danymi przelewu, pot
 	$html4        = $done->get_content_html();
 	assert_true( false !== strpos( $html4, 'Zamówienie zrealizowane' ) && false !== strpos( $html4, 'border-right:2px dashed' ) && false === stripos( $html4, 'w drodze' ), 'zrealizowane w wariancie C' );
 	assert_true( 0 === strpos( (string) $done->get_subject(), 'Zamówienie nr ' . $o->get_order_number() . ' zrealizowane' ), 'temat zrealizowanego' );
+	if ( isset( $emails['WC_Email_Customer_Cancelled_Order'] ) ) {
+		$cc         = $emails['WC_Email_Customer_Cancelled_Order'];
+		$cc->object = $o;
+		$html5      = $cc->get_content_html();
+		assert_true( false !== strpos( $html5, 'Zamówienie anulowane' ) && false !== strpos( $html5, 'border-right:2px dashed' ), 'anulowanie do klienta w wariancie C' );
+		assert_true( 0 === strpos( (string) $cc->get_subject(), 'Zamówienie nr ' . $o->get_order_number() . ' anulowane' ), 'temat anulowania' );
+	}
+	$ca         = $emails['WC_Email_Cancelled_Order'];
+	$ca->object = $o;
+	assert_true( false !== strpos( $ca->get_content_html(), 'Anulowane zamówienie nr ' . $o->get_order_number() ), 'anulowanie do sklepu w wariancie C' );
+	assert_true( in_array( 'woocommerce_order_status_completed_to_cancelled', apply_filters( 'woocommerce_email_actions', array() ), true ), 'mail także przy anulowaniu zrealizowanego' );
+	assert_true( false !== has_action( 'woocommerce_order_status_completed_to_cancelled_notification', array( $ca, 'trigger' ) ), 'wyzwalacz dla sklepu' );
 	$admin         = $emails['WC_Email_New_Order'];
 	$admin->object = $o;
 	$html3         = $admin->get_content_html();
