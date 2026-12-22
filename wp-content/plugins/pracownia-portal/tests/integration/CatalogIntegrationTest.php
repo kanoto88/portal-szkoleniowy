@@ -900,3 +900,8 @@ test( 'stopka: stara stopka z jednym blokiem HTML przepisuje się na bloki z zac
 	assert_true( false !== strpos( do_blocks( $res[0] ), 'psz-site-footer__about' ), 'render' );
 	assert_true( null === \Pracownia\Portal\View\FooterBlocks::convert( $res[0] ), 'nowej nie rusza' );
 } );
+
+test( 'stopka: adres w kilku wierszach ma jedną ikonę', static function (): void {
+	$html = \Pracownia\Portal\View\ShopBackLink::footer_contact( '<p class="psz-site-footer__contact">503070704<br>a@b.pl<br>C10 Paweł Dymek<br>Pileckiego 107/53<br>02-781 Warszawa</p>' );
+	assert_true( 3 === substr_count( $html, '<svg' ) && 2 === substr_count( $html, 'psz-contact-line--cont' ), 'jedna pinezka' );
+} );
