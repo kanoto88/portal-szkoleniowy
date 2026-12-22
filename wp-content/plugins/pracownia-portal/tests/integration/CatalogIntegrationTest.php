@@ -975,6 +975,14 @@ test( 'maile zamówień (wariant C): przyjęcie z biletem i danymi przelewu, pot
 	assert_same( 'sobota, 13 marca 2027, 9:00 – niedziela, 14 marca 2027, 16:00', \Pracownia\Portal\Mail\OrderMailView::sessionText( '2027-03-13 09:00:00', '2027-03-14 16:00:00' ), 'sesja dwudniowa' );
 	assert_true( false !== strpos( $html, 'cursor:text">anna@example.org</a>' ) && false === strpos( $html, 'href="mailto:anna@example.org"' ), 'adres e-mail w danych bez linku, tekst bez zmian' );
 	assert_true( false === strpos( $html, '&#8204;' ), 'bez niewidocznych znaków' );
+	$us = wc_create_order();
+	$us->set_billing_first_name( 'John' );
+	$us->set_billing_address_1( '1 Main St' );
+	$us->set_billing_city( 'Springfield' );
+	$us->set_billing_state( 'IL' );
+	$us->set_billing_postcode( '62701' );
+	$us->set_billing_country( 'US' );
+	assert_true( false !== strpos( implode( ' ', \Pracownia\Portal\Mail\OrderMailView::addressLines( $us, 'billing' ) ), 'IL' ), 'stan w adresie zagranicznym' );
 	$admin         = $emails['WC_Email_New_Order'];
 	$admin->object = $o;
 	$html3         = $admin->get_content_html();

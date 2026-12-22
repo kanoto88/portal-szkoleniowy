@@ -137,17 +137,13 @@ final class OrderMailView {
 		return '<a style="color:' . self::BLACK . ';text-decoration:none;cursor:text">' . esc_html( $s ) . '</a>';
 	}
 
-	/** @return list<string> wiersze adresu: nazwa, firma, ulica, kod i miasto, NIP z pól zamówienia, telefon, e-mail */
+	/** @return list<string> wiersze adresu sformatowane przez WooCommerce dla kraju (ze stanem/regionem), dla danych do faktury też telefon i e-mail */
 	public static function addressLines( \WC_Order $order, string $type ): array {
-		$get   = static fn( string $f ): string => trim( (string) $order->{"get_{$type}_{$f}"}() );
-		$lines = array( trim( $get( 'first_name' ) . ' ' . $get( 'last_name' ) ), $get( 'company' ), $get( 'address_1' ), $get( 'address_2' ), trim( $get( 'postcode' ) . ' ' . $get( 'city' ) ) );
-		$country = $get( 'country' );
-		if ( '' !== $country && $country !== (string) WC()->countries->get_base_country() ) {
-			$lines[] = (string) ( WC()->countries->get_countries()[ $country ] ?? $country );
-		}
+		$formatted = 'billing' === $type ? $order->get_formatted_billing_address() : $order->get_formatted_shipping_address();
+		$lines     = array_map( static fn( string $l ): string => trim( html_entity_decode( wp_strip_all_tags( $l ), ENT_QUOTES, 'UTF-8' ) ), preg_split( '#<br\s*/?>#i', (string) $formatted ) );
 		if ( 'billing' === $type ) {
-			$lines[] = $get( 'phone' );
-			$lines[] = $get( 'email' );
+			$lines[] = trim( (string) $order->get_billing_phone() );
+			$lines[] = trim( (string) $order->get_billing_email() );
 		}
 		return array_values( array_filter( $lines, static fn( string $l ): bool => '' !== $l ) );
 	}
