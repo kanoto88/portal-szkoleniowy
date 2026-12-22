@@ -938,3 +938,37 @@ test( 'maile: wysyłka przez serwer trafia do dziennika', static function (): vo
 	$log = get_option( \Pracownia\Portal\Mail\BrevoMailer::LOG_OPTION );
 	assert_true( 'serwer' === $log[0]['via'] && 'Test dziennika' === $log[0]['subject'], 'dziennik' );
 } );
+
+test( 'maile zamówień (wariant C): przyjęcie z biletem i danymi przelewu, potwierdzenie zapisu, wersja tekstowa', static function (): void {
+	if ( ! function_exists( 'wc_create_order' ) || ! function_exists( 'WC' ) ) {
+		return;
+	}
+	[ $event, $product ] = vw_event();
+	update_option( 'woocommerce_bacs_accounts', array( array( 'account_name' => 'C10 Paweł Dymek', 'iban' => 'PL61109010140000071219812874', 'account_number' => '', 'bank_name' => '', 'sort_code' => '', 'bic' => '' ) ) );
+	$o = wc_create_order();
+	$o->add_product( wc_get_product( $product ), 1 );
+	$o->set_billing_first_name( 'Anna' );
+	$o->set_billing_email( 'anna@example.org' );
+	$o->set_payment_method( 'bacs' );
+	$o->calculate_totals();
+	$o->save();
+	$emails = WC()->mailer()->get_emails();
+
+	$hold         = $emails['WC_Email_Customer_On_Hold_Order'];
+	$hold->object = $o;
+	$html         = $hold->get_content_html();
+	assert_true( false !== strpos( $html, 'Czeka na wpłatę' ) && false !== strpos( $html, 'PL61109010140000071219812874' ) && false !== strpos( $html, 'Zamówienie ' . $o->get_order_number() ), 'przyjęcie: stan i przelew' );
+	assert_true( false !== strpos( $html, 'border-right:2px dashed' ) && false !== strpos( $html, 'Forma Otwarta' ) && false === stripos( $html, 'woocommerce' ), 'bilet, nasz nagłówek i stopka' );
+	assert_true( false !== strpos( (string) $hold->get_subject(), 'dane do przelewu' ), 'temat przyjęcia' );
+
+	$proc         = $emails['WC_Email_Customer_Processing_Order'];
+	$proc->object = $o;
+	$html2        = $proc->get_content_html();
+	assert_true( false !== strpos( $html2, 'Zapis potwierdzony' ) && false === strpos( $html2, 'PL611090' ), 'potwierdzenie bez danych przelewu' );
+	assert_true( 0 === strpos( (string) $proc->get_subject(), 'Zapis potwierdzony' ), 'temat potwierdzenia' );
+
+	$text = \Pracownia\Portal\Mail\BrevoMailer::plain( $html );
+	assert_true( false === strpos( $text, '<' ) && false !== strpos( $text, 'Czeka na wpłatę' ) && false !== strpos( $text, 'PL61109010140000071219812874' ), 'wersja tekstowa' );
+	$p = \Pracownia\Portal\Mail\BrevoMailer::payload( array( 'to' => 'a@example.org', 'subject' => 'x', 'message' => $html, 'headers' => array( 'Content-Type: text/html' ) ) );
+	assert_true( isset( $p['htmlContent'], $p['textContent'] ), 'HTML zawsze z wersją tekstową' );
+} );

@@ -1,0 +1,58 @@
+<?php
+/**
+ * Szablony maili WooCommerce z wtyczki (wariant C): wspólny nagłówek i stopka dla wszystkich maili sklepu,
+ * własna treść maila „zamówienie przyjęte – czeka na wpłatę” i „płatność przyjęta – zapis potwierdzony”.
+ * Filtr ma pierwszeństwo przed kopiami w motywie, bo zapisane w bazie ustawienia motywu tu nie sięgają.
+ */
+
+declare(strict_types=1);
+
+namespace Pracownia\Portal\Mail;
+
+final class OrderEmails {
+
+	public const TEMPLATES = array(
+		'emails/email-header.php',
+		'emails/email-footer.php',
+		'emails/customer-on-hold-order.php',
+		'emails/customer-processing-order.php',
+	);
+
+	public static function register(): void {
+		add_filter( 'woocommerce_locate_template', array( self::class, 'locate' ), 20, 2 );
+		add_filter( 'woocommerce_email_subject_customer_on_hold_order', array( self::class, 'subject_on_hold' ), 10, 2 );
+		add_filter( 'woocommerce_email_subject_customer_processing_order', array( self::class, 'subject_processing' ), 10, 2 );
+	}
+
+	public static function dir(): string {
+		return dirname( __DIR__, 2 ) . '/templates/';
+	}
+
+	public static function locate( string $template, string $name ): string {
+		if ( in_array( $name, self::TEMPLATES, true ) && is_readable( self::dir() . $name ) ) {
+			return self::dir() . $name;
+		}
+		return $template;
+	}
+
+	/** Temat jak w makiecie; własny temat ustawiony w WooCommerce (inny niż domyślny) ma pierwszeństwo. */
+	public static function subject_on_hold( string $subject, $order ): string {
+		if ( ! $order instanceof \WC_Order || self::customized( 'customer_on_hold_order' ) ) {
+			return $subject;
+		}
+		return 'Zamówienie nr ' . $order->get_order_number() . ' przyjęte – dane do przelewu';
+	}
+
+	public static function subject_processing( string $subject, $order ): string {
+		if ( ! $order instanceof \WC_Order || self::customized( 'customer_processing_order' ) ) {
+			return $subject;
+		}
+		$t = OrderMailView::item( $order );
+		return 'Zapis potwierdzony' . ( null !== $t ? ': ' . $t['title'] : ' – zamówienie nr ' . $order->get_order_number() );
+	}
+
+	private static function customized( string $id ): bool {
+		$settings = get_option( 'woocommerce_' . $id . '_settings', array() );
+		return is_array( $settings ) && '' !== trim( (string) ( $settings['subject'] ?? '' ) );
+	}
+}

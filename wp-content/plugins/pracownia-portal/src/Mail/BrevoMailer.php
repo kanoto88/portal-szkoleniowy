@@ -178,8 +178,9 @@ final class BrevoMailer {
 			'subject' => (string) ( $atts['subject'] ?? '' ),
 		);
 		$p[ $html ? 'htmlContent' : 'textContent' ] = '' !== $message ? $message : ' ';
-		if ( $multipart ) {
-			$p['textContent'] = trim( html_entity_decode( wp_strip_all_tags( (string) preg_replace( '/<(br|\/p|\/div|\/tr|\/h[1-6])\b[^>]*>/i', "\n", $message ) ), ENT_QUOTES, 'UTF-8' ) );
+		// Każdy mail HTML dostaje też wersję tekstową (filtry antyspamowe karzą maile tylko w HTML).
+		if ( $html ) {
+			$p['textContent'] = self::plain( $message );
 		}
 		foreach ( array( 'cc' => $cc, 'bcc' => $bcc ) as $k => $list ) {
 			if ( array() !== $list ) {
@@ -198,6 +199,27 @@ final class BrevoMailer {
 			$p['attachment'][] = array( 'name' => basename( (string) $file ), 'content' => base64_encode( (string) file_get_contents( (string) $file ) ) ); // phpcs:ignore
 		}
 		return $p;
+	}
+
+	/** Wersja tekstowa maila HTML: akapity i wiersze tabel w osobnych liniach, linki z adresem w nawiasie. */
+	public static function plain( string $html ): string {
+		$t = (string) preg_replace( '#<(head|style|script)\b.*?</\1>#si', '', $html );
+		$t = (string) preg_replace_callback(
+			'#<a\b[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>#si',
+			static function ( array $m ): string {
+				$label = trim( wp_strip_all_tags( $m[2] ) );
+				$url   = html_entity_decode( $m[1], ENT_QUOTES, 'UTF-8' );
+				return ( '' === $label || $label === $url || 0 === strpos( $url, 'mailto:' ) || 0 === strpos( $url, 'tel:' ) ) ? ( '' !== $label ? $label : $url ) : $label . ' (' . $url . ')';
+			},
+			$t
+		);
+		$t = (string) preg_replace( '#<(br|/p|/div|/tr|/h[1-6]|/li|/table)\b[^>]*>#i', "\n", $t );
+		$t = (string) preg_replace( '#</td>#i', '  ', $t );
+		$t = html_entity_decode( wp_strip_all_tags( $t ), ENT_QUOTES, 'UTF-8' );
+		$t = (string) preg_replace( '/[ \t\x{00A0}]+/u', ' ', $t );
+		$t = (string) preg_replace( '/ *\n */', "\n", $t );
+		$t = (string) preg_replace( '/\n{3,}/', "\n\n", $t );
+		return trim( $t );
 	}
 
 	/**
