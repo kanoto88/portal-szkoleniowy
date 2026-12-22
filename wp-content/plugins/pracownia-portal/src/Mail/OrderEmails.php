@@ -16,6 +16,7 @@ final class OrderEmails {
 		'emails/email-footer.php',
 		'emails/customer-on-hold-order.php',
 		'emails/customer-processing-order.php',
+		'emails/customer-completed-order.php',
 		'emails/admin-new-order.php',
 		'emails/email-addresses.php',
 	);
@@ -24,6 +25,7 @@ final class OrderEmails {
 		add_filter( 'woocommerce_locate_template', array( self::class, 'locate' ), 20, 2 );
 		add_filter( 'woocommerce_email_subject_customer_on_hold_order', array( self::class, 'subject_on_hold' ), 10, 2 );
 		add_filter( 'woocommerce_email_subject_customer_processing_order', array( self::class, 'subject_processing' ), 10, 2 );
+		add_filter( 'woocommerce_email_subject_customer_completed_order', array( self::class, 'subject_completed' ), 10, 2 );
 		add_action( 'woocommerce_email', array( self::class, 'no_mobile_promo' ) );
 	}
 
@@ -62,6 +64,14 @@ final class OrderEmails {
 		}
 		$t = OrderMailView::item( $order );
 		return 'Płatność przyjęta – zamówienie nr ' . $order->get_order_number() . ( null !== $t ? ': ' . $t['title'] : '' );
+	}
+
+	public static function subject_completed( string $subject, $order ): string {
+		if ( ! $order instanceof \WC_Order || self::customized( 'customer_completed_order' ) ) {
+			return $subject;
+		}
+		$t = OrderMailView::item( $order );
+		return 'Zamówienie nr ' . $order->get_order_number() . ' zrealizowane' . ( null !== $t ? ': ' . $t['title'] : '' );
 	}
 
 	private static function customized( string $id ): bool {

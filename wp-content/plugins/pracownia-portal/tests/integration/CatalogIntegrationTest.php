@@ -983,6 +983,11 @@ test( 'maile zamówień (wariant C): przyjęcie z biletem i danymi przelewu, pot
 	$us->set_billing_postcode( '62701' );
 	$us->set_billing_country( 'US' );
 	assert_true( false !== strpos( implode( ' ', \Pracownia\Portal\Mail\OrderMailView::addressLines( $us, 'billing' ) ), 'IL' ), 'stan w adresie zagranicznym' );
+	$done         = $emails['WC_Email_Customer_Completed_Order'];
+	$done->object = $o;
+	$html4        = $done->get_content_html();
+	assert_true( false !== strpos( $html4, 'Zamówienie zrealizowane' ) && false !== strpos( $html4, 'border-right:2px dashed' ) && false === stripos( $html4, 'w drodze' ), 'zrealizowane w wariancie C' );
+	assert_true( 0 === strpos( (string) $done->get_subject(), 'Zamówienie nr ' . $o->get_order_number() . ' zrealizowane' ), 'temat zrealizowanego' );
 	$admin         = $emails['WC_Email_New_Order'];
 	$admin->object = $o;
 	$html3         = $admin->get_content_html();
