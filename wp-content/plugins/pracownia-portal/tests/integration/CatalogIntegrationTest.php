@@ -938,3 +938,46 @@ test( 'maile: wysyłka przez serwer trafia do dziennika', static function (): vo
 	$log = get_option( \Pracownia\Portal\Mail\BrevoMailer::LOG_OPTION );
 	assert_true( 'serwer' === $log[0]['via'] && 'Test dziennika' === $log[0]['subject'], 'dziennik' );
 } );
+
+test( 'maile zamówień (wariant C): przyjęcie z biletem i danymi przelewu, potwierdzenie zapisu, wersja tekstowa', static function (): void {
+	if ( ! function_exists( 'wc_create_order' ) || ! function_exists( 'WC' ) ) {
+		return;
+	}
+	[ $event, $product ] = vw_event();
+	update_option( 'woocommerce_bacs_accounts', array( array( 'account_name' => 'C10 Paweł Dymek', 'iban' => 'PL61109010140000071219812874', 'account_number' => '', 'bank_name' => '', 'sort_code' => '', 'bic' => '' ) ) );
+	$o = wc_create_order();
+	$o->add_product( wc_get_product( $product ), 1 );
+	$o->set_billing_first_name( 'Anna' );
+	$o->set_billing_email( 'anna@example.org' );
+	$o->set_payment_method( 'bacs' );
+	$o->calculate_totals();
+	$o->save();
+	$emails = WC()->mailer()->get_emails();
+
+	$hold         = $emails['WC_Email_Customer_On_Hold_Order'];
+	$hold->object = $o;
+	$html         = $hold->get_content_html();
+	assert_true( false !== strpos( $html, 'Czeka na wpłatę' ) && false !== strpos( $html, 'PL61109010140000071219812874' ) && false !== strpos( $html, 'Zamówienie ' . $o->get_order_number() ), 'przyjęcie: stan i przelew' );
+	assert_true( false !== strpos( $html, 'border-right:2px dashed' ), 'bilet' );
+	assert_true( false !== strpos( $html, '>Kiedy<' ) && false !== strpos( $html, '9:00–16:00' ), 'godziny także przy jednej sesji' );
+	assert_true( false !== strpos( $html, 'Forma Otwarta' ) && false !== strpos( $html, 'Pytania? Odpowiedz na tę wiadomość.' ), 'nasz nagłówek i stopka' );
+	assert_true( 1 === substr_count( $html, 'PL61109010140000071219812874' ), 'dane konta raz (bez duplikatu z bramki)' );
+	assert_true( false !== strpos( (string) $hold->get_subject(), 'dane do przelewu' ), 'temat przyjęcia' );
+
+	$proc         = $emails['WC_Email_Customer_Processing_Order'];
+	$proc->object = $o;
+	$html2        = $proc->get_content_html();
+	assert_true( false !== strpos( $html2, 'Płatność przyjęta' ) && false === strpos( $html2, 'Zapis potwierdzony' ) && false === strpos( $html2, 'PL611090' ), 'potwierdzenie płatności bez ogłaszania zapisu i bez danych przelewu' );
+	assert_true( 0 === strpos( (string) $proc->get_subject(), 'Płatność przyjęta' ), 'temat potwierdzenia' );
+
+	$ev = \Pracownia\Portal\Mail\OrderMailView::fromEvent( array( 'title' => 'T', 'url' => '', 'is_online' => false, 'location' => array( 'name' => 'Sala A', 'address' => '', 'city' => 'Kraków' ), 'trainers' => array(), 'plaque' => array( 'day' => '13', 'month_year' => 'marca 2027' ), 'sessions' => array( array( 'session_status' => 'scheduled', 'starts_local' => '2027-03-13 09:00:00', 'ends_local' => '2027-03-13 12:00:00', 'venue' => array( 'name' => 'Sala B', 'address' => 'ul. Inna 2', 'city' => 'Kraków' ) ) ) ) );
+	assert_true( false !== strpos( $ev['sessions'][0], 'Sala B, ul. Inna 2, Kraków' ), 'wyjątek lokalizacji sesji' );
+	assert_same( 'sobota, 13 marca 2027, 9:00 – niedziela, 14 marca 2027, 16:00', \Pracownia\Portal\Mail\OrderMailView::sessionText( '2027-03-13 09:00:00', '2027-03-14 16:00:00' ), 'sesja dwudniowa' );
+	$text = \Pracownia\Portal\Mail\BrevoMailer::plain( $html );
+	$tag = preg_match( '#<[a-z/!]#i', $text, $mm, PREG_OFFSET_CAPTURE ) ? (int) $mm[0][1] : -1;
+	assert_true( -1 === $tag, 'wersja tekstowa bez znaczników: …' . substr( $text, max( 0, $tag - 80 ), 200 ) );
+	assert_true( false !== strpos( $text, 'Czeka na wpłatę' ), 'wersja tekstowa: stan' );
+	assert_true( false !== strpos( $text, 'PL61109010140000071219812874' ), 'wersja tekstowa: konto' );
+	$p = \Pracownia\Portal\Mail\BrevoMailer::payload( array( 'to' => 'a@example.org', 'subject' => 'x', 'message' => $html, 'headers' => array( 'Content-Type: text/html' ) ) );
+	assert_true( isset( $p['htmlContent'], $p['textContent'] ), 'HTML zawsze z wersją tekstową' );
+} );
