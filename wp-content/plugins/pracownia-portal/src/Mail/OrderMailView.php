@@ -129,6 +129,40 @@ final class OrderMailView {
 		return isset( $all['bacs'] ) && is_object( $all['bacs'] ) ? $all['bacs'] : null;
 	}
 
+	/**
+	 * Tekst bez automatycznych linków poczty: niewidoczny łącznik w cyfrach, „@” i kropkach przerywa
+	 * rozpoznawanie adresu, telefonu i e-maila, a tekst wygląda i kopiuje się tak samo.
+	 */
+	public static function plainText( string $s ): string {
+		$h = esc_html( $s );
+		$h = (string) preg_replace( '/(\d)(?=\d)/', '$1&#8204;', $h );
+		return str_replace( array( '@', '.' ), array( '&#8204;@&#8204;', '&#8204;.' ), $h );
+	}
+
+	/** @return list<string> wiersze adresu: nazwa, firma, ulica, kod i miasto, NIP z pól zamówienia, telefon, e-mail */
+	public static function addressLines( \WC_Order $order, string $type ): array {
+		$get   = static fn( string $f ): string => trim( (string) $order->{"get_{$type}_{$f}"}() );
+		$lines = array( trim( $get( 'first_name' ) . ' ' . $get( 'last_name' ) ), $get( 'company' ), $get( 'address_1' ), $get( 'address_2' ), trim( $get( 'postcode' ) . ' ' . $get( 'city' ) ) );
+		$country = $get( 'country' );
+		if ( '' !== $country && $country !== (string) WC()->countries->get_base_country() ) {
+			$lines[] = (string) ( WC()->countries->get_countries()[ $country ] ?? $country );
+		}
+		if ( 'billing' === $type ) {
+			$lines[] = $get( 'phone' );
+			$lines[] = $get( 'email' );
+		}
+		return array_values( array_filter( $lines, static fn( string $l ): bool => '' !== $l ) );
+	}
+
+	/** @param list<string> $lines */
+	public static function addressBlock( string $title, array $lines ): string {
+		if ( array() === $lines ) {
+			return '';
+		}
+		return '<div style="margin:24px 0 0"><div style="margin:0 0 8px;font:600 12px ' . self::SANS . ';letter-spacing:.12em;text-transform:uppercase;color:' . self::MUTED . '">' . self::esc( $title ) . '</div>'
+			. '<div style="font:14px/1.6 ' . self::SANS . ';color:' . self::BLACK . '">' . implode( '<br>', array_map( array( self::class, 'plainText' ), $lines ) ) . '</div></div>';
+	}
+
 	public static function esc( string $s ): string {
 		return esc_html( $s );
 	}
