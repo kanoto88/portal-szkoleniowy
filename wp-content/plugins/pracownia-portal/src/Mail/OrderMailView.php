@@ -206,8 +206,10 @@ final class OrderMailView {
 
 	public static function footer(): string {
 		$addr = array_filter( array( (string) get_option( 'woocommerce_store_address' ), trim( get_option( 'woocommerce_store_postcode' ) . ' ' . get_option( 'woocommerce_store_city' ) ) ) );
+		// Tekst stopki z ustawień WooCommerce tylko, gdy wnosi coś poza domyślnymi znacznikami (nazwa, adres, „Built with WooCommerce”).
 		$text = (string) get_option( 'woocommerce_email_footer_text', '' );
-		$text = false !== stripos( $text, 'woocommerce' ) ? '' : trim( str_replace( array( '{site_title}', '{site_address}', '{site_url}' ), array( 'Forma Otwarta', 'formaotwarta.org', 'formaotwarta.org' ), $text ) );
+		$rest = trim( wp_strip_all_tags( (string) preg_replace( '/\{[a-z_]+\}/', '', $text ) ), " \t\n\r—–-|·" );
+		$text = ( '' === $rest || false !== stripos( $text, 'woocommerce' ) ) ? '' : trim( str_replace( array( '{site_title}', '{site_address}', '{site_url}', '{store_address}', '{store_email}' ), array( 'Forma Otwarta', 'formaotwarta.org', 'formaotwarta.org', implode( ', ', $addr ), (string) get_option( 'woocommerce_email_from_address' ) ), $text ) );
 		$links = array();
 		$terms = function_exists( 'wc_terms_and_conditions_page_id' ) ? (int) wc_terms_and_conditions_page_id() : 0;
 		if ( $terms > 0 ) {
@@ -218,7 +220,7 @@ final class OrderMailView {
 		}
 		$h = '<p style="margin:28px 0 0;padding-top:18px;border-top:1px solid ' . self::LINE . ';font:12px/1.7 ' . self::SANS . ';color:#77716b">Forma Otwarta' . ( array() !== $addr ? ' · ' . self::esc( implode( ', ', $addr ) ) : '' ) . '<br>Pytania? Odpowiedz na tę wiadomość.';
 		if ( '' !== $text ) {
-			$h .= '<br>' . nl2br( self::esc( $text ) );
+			$h .= '<br>' . wp_kses_post( $text );
 		}
 		if ( array() !== $links ) {
 			$h .= '<br>' . implode( ' · ', $links );
