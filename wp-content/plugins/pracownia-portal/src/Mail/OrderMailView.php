@@ -130,13 +130,11 @@ final class OrderMailView {
 	}
 
 	/**
-	 * Tekst bez automatycznych linków poczty: niewidoczny łącznik w cyfrach, „@” i kropkach przerywa
-	 * rozpoznawanie adresu, telefonu i e-maila, a tekst wygląda i kopiuje się tak samo.
+	 * Tekst bez automatycznych linków poczty: Gmail i inni nie dodają linku do tekstu, który już jest
+	 * w znaczniku <a>; nasz <a> nie ma adresu, więc nie jest klikalny. Treść zostaje bez zmian (kopiuje się poprawnie).
 	 */
 	public static function plainText( string $s ): string {
-		$h = esc_html( $s );
-		$h = (string) preg_replace( '/(\d)(?=\d)/', '$1&#8204;', $h );
-		return str_replace( array( '@', '.' ), array( '&#8204;@&#8204;', '&#8204;.' ), $h );
+		return '<a style="color:' . self::BLACK . ';text-decoration:none;cursor:text">' . esc_html( $s ) . '</a>';
 	}
 
 	/** @return list<string> wiersze adresu: nazwa, firma, ulica, kod i miasto, NIP z pól zamówienia, telefon, e-mail */

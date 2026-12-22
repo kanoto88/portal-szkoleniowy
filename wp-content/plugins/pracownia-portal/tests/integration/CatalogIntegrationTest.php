@@ -973,7 +973,8 @@ test( 'maile zamówień (wariant C): przyjęcie z biletem i danymi przelewu, pot
 	$ev = \Pracownia\Portal\Mail\OrderMailView::fromEvent( array( 'title' => 'T', 'url' => '', 'is_online' => false, 'location' => array( 'name' => 'Sala A', 'address' => '', 'city' => 'Kraków' ), 'trainers' => array(), 'plaque' => array( 'day' => '13', 'month_year' => 'marca 2027' ), 'sessions' => array( array( 'session_status' => 'scheduled', 'starts_local' => '2027-03-13 09:00:00', 'ends_local' => '2027-03-13 12:00:00', 'venue' => array( 'name' => 'Sala B', 'address' => 'ul. Inna 2', 'city' => 'Kraków' ) ) ) ) );
 	assert_true( false !== strpos( $ev['sessions'][0], 'Sala B, ul. Inna 2, Kraków' ), 'wyjątek lokalizacji sesji' );
 	assert_same( 'sobota, 13 marca 2027, 9:00 – niedziela, 14 marca 2027, 16:00', \Pracownia\Portal\Mail\OrderMailView::sessionText( '2027-03-13 09:00:00', '2027-03-14 16:00:00' ), 'sesja dwudniowa' );
-	assert_true( false === strpos( $html, 'anna@example.org' ) && false !== strpos( $html, 'anna&#8204;@&#8204;example&#8204;.org' ), 'adres e-mail w danych bez automatycznego linku' );
+	assert_true( false !== strpos( $html, 'cursor:text">anna@example.org</a>' ) && false === strpos( $html, 'href="mailto:anna@example.org"' ), 'adres e-mail w danych bez linku, tekst bez zmian' );
+	assert_true( false === strpos( $html, '&#8204;' ), 'bez niewidocznych znaków' );
 	$admin         = $emails['WC_Email_New_Order'];
 	$admin->object = $o;
 	$html3         = $admin->get_content_html();

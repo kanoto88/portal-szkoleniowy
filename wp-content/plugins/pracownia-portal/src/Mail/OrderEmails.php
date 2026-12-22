@@ -29,8 +29,11 @@ final class OrderEmails {
 
 	/** Bez reklamy aplikacji mobilnej WooCommerce w stopce maili dla sklepu. */
 	public static function no_mobile_promo( $mailer ): void {
-		if ( is_object( $mailer ) ) {
-			remove_action( 'woocommerce_email_footer', array( $mailer, 'mobile_messaging' ), 9 );
+		// Callback rejestruje każda klasa maila (np. WC_Email_New_Order), nie WC_Emails.
+		if ( is_object( $mailer ) && method_exists( $mailer, 'get_emails' ) ) {
+			foreach ( (array) $mailer->get_emails() as $email ) {
+				remove_action( 'woocommerce_email_footer', array( $email, 'mobile_messaging' ), 9 );
+			}
 		}
 	}
 
