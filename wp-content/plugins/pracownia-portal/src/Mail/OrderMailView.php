@@ -153,7 +153,7 @@ final class OrderMailView {
 		if ( array() === $lines ) {
 			return '';
 		}
-		return '<div style="margin:24px 0 0"><div style="margin:0 0 8px;font:600 12px ' . self::SANS . ';letter-spacing:.12em;text-transform:uppercase;color:' . self::MUTED . '">' . self::esc( $title ) . '</div>'
+		return '<div style="margin:24px 0 24px"><div style="margin:0 0 8px;font:600 12px ' . self::SANS . ';letter-spacing:.12em;text-transform:uppercase;color:' . self::MUTED . '">' . self::esc( $title ) . '</div>'
 			. '<div style="font:14px/1.6 ' . self::SANS . ';color:' . self::BLACK . '">' . implode( '<br>', array_map( array( self::class, 'plainText' ), $lines ) ) . '</div></div>';
 	}
 
