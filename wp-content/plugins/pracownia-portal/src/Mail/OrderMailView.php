@@ -50,11 +50,13 @@ final class OrderMailView {
 		$scheduled = array_values( array_filter( (array) $e['sessions'], static fn( array $s ): bool => 'scheduled' === ( $s['session_status'] ?? '' ) ) );
 		$sessions  = array();
 		foreach ( $scheduled as $s ) {
-			$sessions[] = PolishDate::full( (string) $s['starts_local'] ) . ', ' . PolishDate::timeRange( (string) $s['starts_local'], (string) $s['ends_local'] );
+			$sessions[] = self::sessionText( (string) $s['starts_local'], (string) $s['ends_local'] );
 		}
 		$lines = array();
 		if ( $e['is_online'] ) {
-			$lines[] = 'Online';
+			// Godziny są lokalne dla strefy sesji; przy wydarzeniu online podajemy ją wprost (Punkt 3 §23).
+			$tz      = (string) ( $scheduled[0]['timezone'] ?? '' );
+			$lines[] = '' !== $tz ? 'Online (czas: ' . $tz . ')' : 'Online';
 		} else {
 			$l       = (array) $e['location'];
 			$lines[] = 'Na żywo · ' . implode( ', ', array_filter( array( (string) ( $l['name'] ?? '' ), (string) ( $l['address'] ?? '' ), (string) ( $l['city'] ?? '' ) ) ) );
@@ -74,6 +76,51 @@ final class OrderMailView {
 			'sessions' => $sessions,
 			'first'    => isset( $scheduled[0] ) ? PolishDate::full( (string) $scheduled[0]['starts_local'] ) : '',
 		);
+	}
+
+	/** „sobota, 13 marca 2027, 9:00–16:00”; sesja przez kilka dni ma też datę końca. */
+	public static function sessionText( string $start, string $end ): string {
+		if ( substr( $start, 0, 10 ) === substr( $end, 0, 10 ) ) {
+			return PolishDate::full( $start ) . ', ' . PolishDate::timeRange( $start, $end );
+		}
+		$time = static fn( string $l ): string => (int) substr( $l, 11, 2 ) . ':' . substr( $l, 14, 2 );
+		return PolishDate::full( $start ) . ', ' . $time( $start ) . ' – ' . PolishDate::full( $end ) . ', ' . $time( $end );
+	}
+
+	/**
+	 * Standardowe punkty rozszerzeń WooCommerce (tabela zamówienia, metadane, dane klienta, w tym firma i NIP
+	 * z pól zamówienia). Dane bankowe bramki „Przelew” pokazujemy sami wyżej, więc jej wpis wyłączamy na czas
+	 * renderowania, a jej instrukcje (tekst z ustawień) wypisujemy jako akapit.
+	 */
+	public static function orderDetails( \WC_Order $order, bool $sentToAdmin, bool $plain, $email ): string {
+		$gw       = self::bacsGateway();
+		$callback = null !== $gw ? array( $gw, 'email_instructions' ) : null;
+		$prio     = null !== $callback ? has_action( 'woocommerce_email_before_order_table', $callback ) : false;
+		$h        = '';
+		if ( false !== $prio ) {
+			remove_action( 'woocommerce_email_before_order_table', $callback, (int) $prio );
+			$instr = trim( (string) ( $gw->instructions ?? '' ) );
+			if ( '' !== $instr && 'bacs' === $order->get_payment_method() && $order->has_status( 'on-hold' ) ) {
+				$h .= self::para( wp_kses_post( wptexturize( $instr ) ), true );
+			}
+		}
+		ob_start();
+		do_action( 'woocommerce_email_order_details', $order, $sentToAdmin, $plain, $email );
+		do_action( 'woocommerce_email_order_meta', $order, $sentToAdmin, $plain, $email );
+		do_action( 'woocommerce_email_customer_details', $order, $sentToAdmin, $plain, $email );
+		$h .= '<div style="margin-top:28px">' . (string) ob_get_clean() . '</div>';
+		if ( false !== $prio ) {
+			add_action( 'woocommerce_email_before_order_table', $callback, (int) $prio, 3 );
+		}
+		return $h;
+	}
+
+	private static function bacsGateway(): ?object {
+		if ( ! function_exists( 'WC' ) || ! WC()->payment_gateways() ) {
+			return null;
+		}
+		$all = WC()->payment_gateways()->payment_gateways();
+		return isset( $all['bacs'] ) && is_object( $all['bacs'] ) ? $all['bacs'] : null;
 	}
 
 	public static function esc( string $s ): string {

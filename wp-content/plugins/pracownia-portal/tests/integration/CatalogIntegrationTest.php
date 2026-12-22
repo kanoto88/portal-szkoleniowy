@@ -958,7 +958,9 @@ test( 'maile zamówień (wariant C): przyjęcie z biletem i danymi przelewu, pot
 	$hold->object = $o;
 	$html         = $hold->get_content_html();
 	assert_true( false !== strpos( $html, 'Czeka na wpłatę' ) && false !== strpos( $html, 'PL61109010140000071219812874' ) && false !== strpos( $html, 'Zamówienie ' . $o->get_order_number() ), 'przyjęcie: stan i przelew' );
-	assert_true( false !== strpos( $html, 'border-right:2px dashed' ) && false !== strpos( $html, 'Forma Otwarta' ) && false === stripos( $html, 'woocommerce' ), 'bilet, nasz nagłówek i stopka' );
+	assert_true( false !== strpos( $html, 'border-right:2px dashed' ), 'bilet' );
+	assert_true( false !== strpos( $html, 'Forma Otwarta' ) && false !== strpos( $html, 'Pytania? Odpowiedz na tę wiadomość.' ), 'nasz nagłówek i stopka' );
+	assert_true( 1 === substr_count( $html, 'PL61109010140000071219812874' ), 'dane konta raz (bez duplikatu z bramki)' );
 	assert_true( false !== strpos( (string) $hold->get_subject(), 'dane do przelewu' ), 'temat przyjęcia' );
 
 	$proc         = $emails['WC_Email_Customer_Processing_Order'];
@@ -967,6 +969,7 @@ test( 'maile zamówień (wariant C): przyjęcie z biletem i danymi przelewu, pot
 	assert_true( false !== strpos( $html2, 'Zapis potwierdzony' ) && false === strpos( $html2, 'PL611090' ), 'potwierdzenie bez danych przelewu' );
 	assert_true( 0 === strpos( (string) $proc->get_subject(), 'Zapis potwierdzony' ), 'temat potwierdzenia' );
 
+	assert_same( 'sobota, 13 marca 2027, 9:00 – niedziela, 14 marca 2027, 16:00', \Pracownia\Portal\Mail\OrderMailView::sessionText( '2027-03-13 09:00:00', '2027-03-14 16:00:00' ), 'sesja dwudniowa' );
 	$text = \Pracownia\Portal\Mail\BrevoMailer::plain( $html );
 	assert_true( false === strpos( $text, '<' ) && false !== strpos( $text, 'Czeka na wpłatę' ) && false !== strpos( $text, 'PL61109010140000071219812874' ), 'wersja tekstowa' );
 	$p = \Pracownia\Portal\Mail\BrevoMailer::payload( array( 'to' => 'a@example.org', 'subject' => 'x', 'message' => $html, 'headers' => array( 'Content-Type: text/html' ) ) );

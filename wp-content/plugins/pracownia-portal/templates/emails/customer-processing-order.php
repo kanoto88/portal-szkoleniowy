@@ -28,6 +28,7 @@ if ( null !== $t && array() !== $t['sessions'] ) {
 $rows[] = array( 'Zamówienie', 'nr ' . esc_html( (string) $order->get_order_number() ) );
 $rows[] = array( 'Zapłacono', wp_kses_post( $order->get_formatted_order_total() ) );
 echo V::rows( $rows ); // phpcs:ignore
+echo V::orderDetails( $order, (bool) ( $sent_to_admin ?? false ), (bool) ( $plain_text ?? false ), $email ); // phpcs:ignore
 if ( $additional_content ?? '' ) {
 	echo '<div style="margin-top:22px">' . V::para( wp_kses_post( wpautop( wptexturize( (string) $additional_content ) ) ), true ) . '</div>'; // phpcs:ignore
 }
