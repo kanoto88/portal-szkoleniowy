@@ -890,3 +890,13 @@ test( 'pas nagłówka: tytuł, opis i licznik', static function (): void {
 	$html = \Pracownia\Portal\View\PageBand::band( 'Kalendarz', 'Terminy', 'Opis.', array( '5', 'terminów' ) );
 	assert_true( false !== strpos( $html, '<h1 class="psz-page-band__title">Terminy</h1>' ) && false !== strpos( $html, '<span>5</span>terminów' ), 'pas' );
 } );
+
+test( 'stopka: stara stopka z jednym blokiem HTML przepisuje się na bloki z zachowaniem treści', static function (): void {
+	$old = "<!-- wp:group {\"className\":\"psz-site-footer\",\"layout\":{\"type\":\"default\"}} -->\n<div class=\"wp-block-group psz-site-footer\">\n<!-- wp:html -->\n<div class=\"psz-site-footer__cols\">\n<div class=\"psz-site-footer__brand\">Forma<br>Otwarta<nav class=\"psz-site-footer__shortcuts\" aria-label=\"Skróty\"><a href=\"/szkolenia/\">Szkolenia</a><a href=\"/terminy/\">Terminy</a></nav></div>\n<p class=\"psz-site-footer__about\">Opis.</p>\n<p class=\"psz-site-footer__contact\">503070704<br>a@b.pl</p>\n<form class=\"psz-site-footer__news\"><input></form>\n</div>\n<div class=\"psz-site-footer__legal\"><span>© Forma Otwarta</span><span><a href=\"/regulamin/\">Regulamin</a><i aria-hidden=\"true\">|</i><a href=\"/polityka-prywatnosci/\">Polityka</a></span></div>\n<!-- /wp:html -->\n</div>\n<!-- /wp:group -->";
+	$res = \Pracownia\Portal\View\FooterBlocks::convert( $old );
+	assert_true( null !== $res, 'konwersja' );
+	assert_true( false !== strpos( $res[0], 'wp:navigation' ) && false !== strpos( $res[0], '503070704<br>a@b.pl' ) && false !== strpos( $res[0], '© Forma Otwarta' ) && false === strpos( $res[0], '<i aria-hidden' ), 'treść' );
+	assert_true( 2 === count( $res[1] ) && '/terminy/' === $res[1][1][1], 'skróty' );
+	assert_true( false !== strpos( do_blocks( $res[0] ), 'psz-site-footer__about' ), 'render' );
+	assert_true( null === \Pracownia\Portal\View\FooterBlocks::convert( $res[0] ), 'nowej nie rusza' );
+} );
