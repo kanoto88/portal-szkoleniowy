@@ -1314,3 +1314,6 @@ main:has(> .psz-page-band) > .psz-page-band + p { display: none; }
 	.psz-nav .is-menu-open .psz-nav__social .psz-social { justify-content: center; gap: 12px; }
 	.psz-nav .is-menu-open .psz-nav__social .psz-social a { width: 44px; height: 44px; border: 1px solid var(--psz-line, #d8d4cf); }
 }
+.woocommerce-MyAccount-navigation ul { display: grid; gap: 2px; }
+.woocommerce-MyAccount-navigation li { padding: 0 !important; border: 0 !important; }
+.woocommerce-MyAccount-navigation li.is-active a { text-decoration: none; }

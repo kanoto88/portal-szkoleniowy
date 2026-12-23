@@ -17,6 +17,7 @@ final class HeaderAccount {
 	public static function register(): void {
 		add_filter( 'render_block', array( self::class, 'block' ), 20, 2 );
 		add_action( 'init', array( self::class, 'account_slug' ), 40 );
+		add_action( 'template_redirect', array( self::class, 'old_account_url' ), 1 );
 	}
 
 	public static function accountUrl(): string {
@@ -41,6 +42,18 @@ final class HeaderAccount {
 			}
 		}
 		update_option( 'psz_account_slug_v1', 1, false );
+	}
+
+	/** Dawny adres /moje-konto/… (także z podstronami, np. lost-password) prowadzi do /konto/…. */
+	public static function old_account_url(): void {
+		if ( ! is_404() ) {
+			return;
+		}
+		$path = trim( (string) wp_parse_url( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_PATH ), '/' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		if ( 'moje-konto' === $path || 0 === strpos( $path, 'moje-konto/' ) ) {
+			wp_safe_redirect( home_url( '/konto/' . ltrim( substr( $path, strlen( 'moje-konto' ) ), '/' ) ), 301 );
+			exit;
+		}
 	}
 
 	/** @param array<string,mixed> $block */
