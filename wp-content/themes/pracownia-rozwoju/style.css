@@ -1345,3 +1345,17 @@ main:has(> .psz-page-band) > .psz-page-band + p { display: none; }
 	.psz-home .psz-hero-slider { padding-bottom: 24px; }
 }
 .psz-home > h1.psz-sr-only { margin-bottom: -1px; }
+
+/* Panel: przyciski i tabele WooCommerce jak na reszcie strony (obrys, jak „Szczegóły →” w terminach). */
+.woocommerce-account .woocommerce-MyAccount-content .button,
+.woocommerce-account .woocommerce-MyAccount-content .woocommerce-button { display: inline-flex; align-items: center; justify-content: center; min-height: 0; padding: 8px 14px; border: 1px solid var(--psz-black) !important; border-radius: 0; background: transparent !important; color: var(--psz-black) !important; font: 600 14px/1.3 Inter, system-ui, sans-serif; text-decoration: none; box-shadow: none; white-space: nowrap; }
+.woocommerce-account .woocommerce-MyAccount-content .button:hover,
+.woocommerce-account .woocommerce-MyAccount-content .woocommerce-button:hover { background: var(--psz-black) !important; color: #fff !important; }
+.woocommerce-account .woocommerce-MyAccount-content .woocommerce-orders-table__cell-order-actions .button::after { content: '\00a0→'; }
+.woocommerce-account .woocommerce-MyAccount-content button[type="submit"].button { background: var(--psz-red) !important; border-color: var(--psz-red) !important; color: #fff !important; min-height: 48px; padding: 0 24px; }
+.woocommerce-account .woocommerce-MyAccount-content button[type="submit"].button:hover { background: var(--psz-black) !important; border-color: var(--psz-black) !important; }
+.woocommerce-account .woocommerce-MyAccount-content table.shop_table { border: 0; border-collapse: collapse; border-radius: 0; width: 100%; }
+.woocommerce-account .woocommerce-MyAccount-content table.shop_table th { border: 0; border-bottom: 2px solid var(--psz-black); padding: 10px 12px 10px 0; font-size: 13px; text-align: left; }
+.woocommerce-account .woocommerce-MyAccount-content table.shop_table td { border: 0; border-bottom: 1px solid #e6e1da; padding: 14px 12px 14px 0; vertical-align: middle; font-size: 15px; }
+.woocommerce-account .woocommerce-MyAccount-content table.shop_table td:last-child, .woocommerce-account .woocommerce-MyAccount-content table.shop_table th:last-child { text-align: right; padding-right: 0; }
+.woocommerce-account .woocommerce-MyAccount-content table.shop_table td a:not(.button) { color: var(--psz-black); font-weight: 600; }
