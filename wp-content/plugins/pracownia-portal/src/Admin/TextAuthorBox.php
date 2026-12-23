@@ -16,6 +16,15 @@ final class TextAuthorBox {
 	public static function register(): void {
 		add_action( 'add_meta_boxes_post', array( self::class, 'add' ) );
 		add_action( 'save_post_post', array( self::class, 'save' ), 10, 2 );
+		add_action( 'init', array( self::class, 'meta' ) );
+	}
+
+	/** Pola autora i szkolenia dostępne też w REST (edytor blokowy, import tekstów); zapis tylko z prawem edycji wpisu. */
+	public static function meta(): void {
+		$auth = static fn( $allowed, string $key, int $postId ): bool => current_user_can( 'edit_post', $postId );
+		foreach ( array( Texts::META_TRAINER => 'integer', Texts::META_TRAINING => 'integer', Texts::META_NAME => 'string', Texts::META_ROLE => 'string' ) as $key => $type ) {
+			register_post_meta( 'post', $key, array( 'type' => $type, 'single' => true, 'show_in_rest' => true, 'auth_callback' => $auth, 'sanitize_callback' => 'integer' === $type ? 'absint' : 'sanitize_text_field' ) );
+		}
 	}
 
 	public static function add(): void {
