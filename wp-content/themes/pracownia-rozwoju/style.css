@@ -1218,3 +1218,72 @@ main:has(> .psz-page-band) > .psz-page-band + p { display: none; }
 .psz-training-card__side .psz-btn--ghost { min-height: 0; border: 0; padding: 0; background: none; color: var(--psz-red); font-weight: 600; line-height: 1.3; white-space: nowrap; }
 .psz-training-card__side .psz-btn--ghost::after { content: ' →'; }
 .psz-training-card__link:hover .psz-training-card__side .psz-btn--ghost { color: var(--psz-black); }
+
+/* Panel uczestnika i logowanie, wariant A: menu sekcji z boku, bilet najbliższego szkolenia, lista szkoleń. */
+.woocommerce-account .woocommerce:has(> .woocommerce-MyAccount-navigation) { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 48px; align-items: start; }
+.woocommerce-account .woocommerce-MyAccount-navigation, .woocommerce-account .woocommerce-MyAccount-content { float: none !important; width: auto !important; }
+.woocommerce-MyAccount-navigation ul { list-style: none; margin: 0; padding: 0; }
+.woocommerce-MyAccount-navigation li { margin: 0; }
+.woocommerce-MyAccount-navigation li a { display: block; padding: 12px 16px; border-left: 3px solid transparent; font-size: 15px; text-decoration: none; color: var(--psz-black); }
+.woocommerce-MyAccount-navigation li a:hover { background: #faf8f5; }
+.woocommerce-MyAccount-navigation li.is-active a { border-left-color: var(--psz-red); background: var(--psz-beige); font-weight: 600; }
+.woocommerce-MyAccount-navigation-link--customer-logout a { color: var(--psz-grey-1, #5a5651); }
+.psz-panel { display: grid; gap: 32px; }
+.psz-panel-ticket { position: relative; display: grid; grid-template-columns: 160px minmax(0, 1fr) auto; background: var(--psz-black); color: #fff; }
+.psz-panel-ticket::after { content: ''; position: absolute; right: 0; top: 0; width: 16px; height: 16px; background: var(--psz-red); }
+.psz-panel-ticket__date { border-right: 2px dashed #555; padding: 26px 16px; text-align: center; display: grid; align-content: center; }
+.psz-panel-ticket__date b { font-family: var(--psz-serif); font-weight: 500; font-size: 44px; line-height: 1; }
+.psz-panel-ticket__date small { margin-top: 8px; color: var(--psz-red); font-weight: 600; letter-spacing: .12em; font-size: 11px; }
+.psz-panel-ticket__body { padding: 24px 26px; color: #d8d4cf; font-size: 14px; line-height: 1.6; }
+.psz-panel-ticket__body p { margin: 0; }
+.psz-panel-ticket__eyebrow { margin-bottom: 8px !important; color: #f2b3b8; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+.psz-panel-ticket__body h2 { margin: 0 0 8px; color: #fff; font-family: var(--psz-serif); font-weight: 500; font-size: 24px; line-height: 1.2; }
+.psz-panel-ticket__actions { padding: 24px 26px; display: flex; align-items: center; }
+.psz-panel-list h2 { margin: 0 0 4px; font-family: var(--psz-serif); font-weight: 500; font-size: 28px; padding-bottom: 12px; border-bottom: 2px solid var(--psz-black); }
+.psz-panel-list ul { list-style: none; margin: 0; padding: 0; }
+.psz-panel-row { display: grid; grid-template-columns: 90px minmax(0, 1fr) auto; grid-template-areas: "date body chip" "date body order"; gap: 4px 20px; align-items: center; padding: 18px 0; border-bottom: 1px solid #e6e1da; }
+.psz-panel-row.is-past { opacity: .7; }
+.psz-panel-row__date { grid-area: date; text-align: center; }
+.psz-panel-row__date b { display: block; font-family: var(--psz-serif); font-weight: 500; font-size: 26px; line-height: 1; }
+.psz-panel-row__date small { display: block; margin-top: 4px; color: var(--psz-red); font-size: 11px; font-weight: 600; letter-spacing: .12em; }
+.psz-panel-row__body { grid-area: body; display: grid; gap: 4px; }
+.psz-panel-row__body a { font-family: var(--psz-serif); font-size: 19px; line-height: 1.3; text-decoration: none; color: var(--psz-black); }
+.psz-panel-row__body a:hover { color: var(--psz-red); }
+.psz-panel-row__body small { font-size: 13px; color: var(--psz-grey-1, #5a5651); }
+.psz-panel-chip { grid-area: chip; justify-self: end; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 10px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.psz-panel-chip::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.psz-panel-chip--ok { background: #e7f3ea; color: #14532d; }
+.psz-panel-chip--wait { background: #fdf1dc; color: #7a4a00; }
+.psz-panel-chip--past { background: var(--psz-beige); color: var(--psz-grey-1, #5a5651); }
+.psz-panel-row__order { grid-area: order; justify-self: end; font-size: 13px; color: var(--psz-red); font-weight: 600; }
+.psz-panel-empty a { color: var(--psz-red); font-weight: 600; }
+/* Logowanie: formularz w beżowej karcie, obok krótka informacja. */
+.psz-login { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 64px; align-items: start; }
+.psz-login__form { background: var(--psz-beige); padding: 32px; }
+.psz-login__form > h2, .psz-login__form .u-column1 > h2, .psz-login__form .u-column2 > h2 { font-family: var(--psz-serif); font-weight: 500; font-size: 24px; margin: 0 0 16px; }
+.psz-login__form > h2:first-child { display: none; }
+.psz-login__form form { margin: 0 !important; padding: 0 !important; border: 0 !important; display: grid; gap: 14px; }
+.psz-login__form form p { margin: 0; }
+.psz-login__form label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+.psz-login__form input.input-text { width: 100%; box-sizing: border-box; height: 54px; padding: 0 18px; border: 0; border-radius: 0; background: #fff; font-size: 16px; box-shadow: 0 1px 2px rgba(20,20,20,.08), 0 4px 12px rgba(20,20,20,.05); }
+.psz-login__form input.input-text:focus { outline: 0; box-shadow: inset 4px 0 0 var(--psz-red), 0 4px 12px rgba(20,20,20,.08); }
+.psz-login__form .woocommerce-form-login__rememberme { display: flex !important; align-items: center; gap: 10px; font-weight: 400; font-size: 14px; margin: 0 0 6px; }
+.psz-login__form input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--psz-red); }
+.psz-login__form button[type="submit"] { width: 100%; min-height: 52px; border: 0; border-radius: 0; background: var(--psz-red); color: #fff; font-weight: 600; font-size: 15px; cursor: pointer; float: none; margin: 0; }
+.psz-login__form .lost_password a { color: var(--psz-red); font-weight: 600; font-size: 14px; text-underline-offset: 3px; }
+.psz-login__aside { display: grid; gap: 14px; padding-top: 8px; }
+.psz-login__aside h2 { margin: 0; font-family: var(--psz-serif); font-weight: 500; font-size: 26px; }
+.psz-login__aside p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--psz-grey-1, #5a5651); }
+.psz-login__aside ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 15px; }
+.psz-login__aside li::before { content: '— '; color: var(--psz-red); }
+.woocommerce-account .woocommerce-ResetPassword { background: var(--psz-beige); padding: 32px; max-width: 480px; }
+@media (max-width: 900px) {
+	.woocommerce-account .woocommerce:has(> .woocommerce-MyAccount-navigation), .psz-login { grid-template-columns: 1fr; gap: 28px; }
+	.woocommerce-MyAccount-navigation ul { display: flex; flex-wrap: wrap; gap: 4px; }
+	.woocommerce-MyAccount-navigation li a { border-left: 0; border-bottom: 3px solid transparent; padding: 10px 12px; }
+	.woocommerce-MyAccount-navigation li.is-active a { border-bottom-color: var(--psz-red); }
+	.psz-panel-ticket { grid-template-columns: 110px minmax(0, 1fr); }
+	.psz-panel-ticket__actions { grid-column: 1 / -1; padding-top: 0; }
+	.psz-panel-row { grid-template-columns: 64px minmax(0, 1fr); grid-template-areas: "date body" "date chip" "date order"; }
+	.psz-panel-chip, .psz-panel-row__order { justify-self: start; }
+}
