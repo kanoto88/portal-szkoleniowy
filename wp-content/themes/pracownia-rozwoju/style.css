@@ -1317,3 +1317,5 @@ main:has(> .psz-page-band) > .psz-page-band + p { display: none; }
 .woocommerce-MyAccount-navigation ul { display: grid; gap: 2px; }
 .woocommerce-MyAccount-navigation li { padding: 0 !important; border: 0 !important; }
 .woocommerce-MyAccount-navigation li.is-active a { text-decoration: none; }
+/* Ikonki i panel na wysokości tekstu menu (środek pozycji menu ~39 px od góry nagłówka). */
+.psz-site-header__tools { margin-top: 19px; }
