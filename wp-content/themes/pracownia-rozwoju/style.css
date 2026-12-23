@@ -1359,3 +1359,8 @@ main:has(> .psz-page-band) > .psz-page-band + p { display: none; }
 .woocommerce-account .woocommerce-MyAccount-content table.shop_table td { border: 0; border-bottom: 1px solid #e6e1da; padding: 14px 12px 14px 0; vertical-align: middle; font-size: 15px; }
 .woocommerce-account .woocommerce-MyAccount-content table.shop_table td:last-child, .woocommerce-account .woocommerce-MyAccount-content table.shop_table th:last-child { text-align: right; padding-right: 0; }
 .woocommerce-account .woocommerce-MyAccount-content table.shop_table td a:not(.button) { color: var(--psz-black); font-weight: 600; }
+/* Wiersz zamówienia: numer zamówienia to <th> w treści tabeli; wszystkie komórki wyśrodkowane w pionie. */
+.woocommerce-account .woocommerce-MyAccount-content table.shop_table tbody th,
+.woocommerce-account .woocommerce-MyAccount-content table.shop_table tbody td { border: 0; border-bottom: 1px solid #e6e1da; padding: 14px 12px 14px 0; vertical-align: middle !important; font-size: 15px; line-height: 1.4; }
+.woocommerce-account .woocommerce-MyAccount-content table.shop_table thead th { vertical-align: bottom; }
+.woocommerce-account .woocommerce-MyAccount-content table.shop_table td .button { margin: 0 !important; vertical-align: middle; }
