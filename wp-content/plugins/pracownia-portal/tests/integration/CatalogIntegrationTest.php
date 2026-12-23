@@ -1013,3 +1013,12 @@ test( 'maile zamówień (wariant C): przyjęcie z biletem i danymi przelewu, pot
 	$p = \Pracownia\Portal\Mail\BrevoMailer::payload( array( 'to' => 'a@example.org', 'subject' => 'x', 'message' => $html, 'headers' => array( 'Content-Type: text/html' ) ) );
 	assert_true( isset( $p['htmlContent'], $p['textContent'] ), 'HTML zawsze z wersją tekstową' );
 } );
+
+test( 'teksty: autor spoza listy prowadzących i czas czytania', static function (): void {
+	$id = wp_insert_post( array( 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => 'Tekst testowy', 'post_content' => str_repeat( 'słowo ', 400 ) ) );
+	update_post_meta( $id, \Pracownia\Portal\View\Texts::META_NAME, 'Jan Gość' );
+	update_post_meta( $id, \Pracownia\Portal\View\Texts::META_ROLE, 'psycholog' );
+	$a = \Pracownia\Portal\View\Texts::author( $id );
+	assert_true( 'Jan Gość' === $a['name'] && 'psycholog' === $a['role'] && '' === $a['url'], 'autor spoza listy' );
+	assert_true( 2 === \Pracownia\Portal\View\Texts::minutes( $id ), 'czas czytania' );
+} );
