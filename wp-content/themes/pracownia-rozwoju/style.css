@@ -1319,3 +1319,28 @@ main:has(> .psz-page-band) > .psz-page-band + p { display: none; }
 .woocommerce-MyAccount-navigation li.is-active a { text-decoration: none; }
 /* Ikonki i panel na wysokości tekstu menu (środek pozycji menu ~39 px od góry nagłówka). */
 .psz-site-header__tools { margin-top: 19px; }
+
+/* Strona główna, wariant A: slider w czarnym pasie na całą szerokość, podpis H1 nad nim, czerwona kreska pod spodem. */
+.psz-home { padding-top: 0; }
+.psz-home > h1.psz-sr-only { position: relative; width: auto; height: auto; margin: 0; padding: 32px 0 18px; overflow: visible; clip: auto; white-space: normal; background: var(--psz-black); box-shadow: 0 0 0 100vmax var(--psz-black); clip-path: inset(0 -100vmax); color: #f2b3b8; font: 600 12px/1.4 Inter, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+.psz-home > .psz-hero-slider, .psz-home .psz-hero-slider { position: relative; margin-top: 0; padding-bottom: 36px; background: var(--psz-black); box-shadow: 0 0 0 100vmax var(--psz-black); clip-path: inset(0 -100vmax); color: #fff; }
+.psz-home .psz-hero-slider::after { content: ''; position: absolute; left: 0; bottom: -4px; width: 120px; height: 4px; background: var(--psz-red); }
+.psz-home .psz-hero-slider { clip-path: inset(0 -100vmax -4px); }
+.psz-home .psz-hero-slide__text { background: transparent; color: #fff; }
+.psz-home .psz-hero-slide__title { color: #fff; }
+.psz-home .psz-hero-slide__summary { color: #d8d4cf; }
+.psz-home .psz-hero-slide__facts { color: #fff; }
+.psz-home .psz-hero-slide__price { color: #fff; }
+.psz-home .psz-hero-slide .psz-kind { background: #fff; color: var(--psz-black); }
+.psz-home .psz-hero-slide__photo::before { border-color: #555; }
+.psz-home .psz-hero-slide .psz-btn--black { background: #fff; color: var(--psz-black); border-color: #fff; }
+.psz-home .psz-hero-slider__item::before { background: transparent; border-color: #777; }
+.psz-home .psz-hero-slider__item:hover::before { background: #555; }
+.psz-home .psz-hero-slider__item[aria-current="true"]::before { background: var(--psz-red); border-color: var(--psz-red); }
+.psz-home .psz-hero-slider__item:focus-visible { outline-color: #fff; }
+.psz-home .psz-hero-slider__pause { color: #bdb7b0; }
+.psz-home .psz-hero-slider__pause:hover { color: #fff; }
+@media (max-width: 720px) {
+	.psz-home > h1.psz-sr-only { padding: 20px 0 12px; }
+	.psz-home .psz-hero-slider { padding-bottom: 24px; }
+}
