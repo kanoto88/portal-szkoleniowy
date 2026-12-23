@@ -1429,3 +1429,10 @@ main.psz-texts-main { padding-top: 0 !important; }
 }
 .psz-texts-main .psz-page-band__in { max-width: 1168px; margin: 0 auto; }
 .psz-texts-main .psz-page-band { margin-bottom: 36px; }
+.psz-text__foot { align-items: center; }
+.psz-share { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+.psz-share__label { margin-right: 4px; }
+.psz-share__btn { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid #d8d4cf; background: #fff; color: var(--psz-black) !important; cursor: pointer; padding: 0; }
+.psz-share__btn:hover { border-color: var(--psz-red); color: var(--psz-red) !important; }
+.psz-share__btn svg { width: 18px; height: 18px; }
+.psz-share__msg { position: absolute; right: 0; top: calc(100% + 6px); font-size: 13px; color: var(--psz-grey-1, #5a5651); white-space: nowrap; }
