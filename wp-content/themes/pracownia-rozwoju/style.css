@@ -1213,3 +1213,8 @@ main:has(> .psz-page-band) > .psz-page-band + p { display: none; }
 .psz-checkout-band__amount { font-family: Inter, system-ui, sans-serif; font-size: 18px; font-weight: 600; line-height: 1.3; }
 .psz-shop-main .wp-block-woocommerce-checkout .wc-block-components-sidebar { display: none !important; }
 .psz-checkout-replaced { max-width: 1168px; margin: 16px auto 0; padding: 12px 16px; background: #fdf1dc; color: #7a4a00; font-size: 14px; font-weight: 500; }
+
+/* Karty szkoleń poza katalogiem (np. strona prowadzącego): „Zobacz szkolenie →” jak w katalogu, czerwony tekst ze strzałką. */
+.psz-training-card__side .psz-btn--ghost { min-height: 0; border: 0; padding: 0; background: none; color: var(--psz-red); font-weight: 600; line-height: 1.3; white-space: nowrap; }
+.psz-training-card__side .psz-btn--ghost::after { content: ' →'; }
+.psz-training-card__link:hover .psz-training-card__side .psz-btn--ghost { color: var(--psz-black); }
