@@ -55,7 +55,7 @@ final class FinanceExport {
 
 	/** Wszystkie terminy (bez kosza), żeby panel mógł przypisać koszt także do terminu bez wpłat. */
 	public static function all_events(): \WP_REST_Response {
-		$ids  = get_posts( array( 'post_type' => PostTypes::EVENT, 'post_status' => array( 'publish', 'draft', 'pending', 'private', 'future' ), 'numberposts' => -1, 'fields' => 'ids', 'orderby' => 'ID', 'order' => 'ASC' ) );
+		$ids  = get_posts( array( 'post_type' => PostTypes::EVENT, 'post_status' => array( 'publish', 'draft', 'pending', 'private', 'future', \Pracownia\Portal\Content\LifecycleGuard::ARCHIVED ), 'numberposts' => -1, 'fields' => 'ids', 'orderby' => 'ID', 'order' => 'ASC' ) );
 		$resp = new \WP_REST_Response( array( 'generated_at' => gmdate( 'c' ), 'events' => self::events( array_map( 'intval', $ids ) ) ) );
 		$resp->header( 'Cache-Control', 'no-store' );
 		return $resp;
