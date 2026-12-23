@@ -103,7 +103,6 @@ final class FinanceExport {
 				'generated_at' => gmdate( 'c' ),
 				'from'         => $from,
 				'to'           => $to,
-				'currency'     => function_exists( 'get_woocommerce_currency' ) ? get_woocommerce_currency() : 'PLN',
 				'payments'     => $rows,
 				'events'       => self::events( array_keys( $events ) ),
 			)
@@ -160,6 +159,7 @@ final class FinanceExport {
 				$out[] = array(
 					'source_id'   => 'order-' . $o->get_id(),
 					'kind'        => 'order',
+					'currency'    => (string) $o->get_currency(),
 					'date'        => $o->get_date_paid()->date( 'Y-m-d' ),
 					'gross'       => self::money( $gross ),
 					'vat'         => self::money( $tax ),
@@ -197,6 +197,7 @@ final class FinanceExport {
 			$out[] = array(
 				'source_id'    => 'refund-' . $r->get_id(),
 				'kind'         => 'refund',
+				'currency'     => (string) $parent->get_currency(),
 				'date'         => $r->get_date_created() ? $r->get_date_created()->date( 'Y-m-d' ) : $from,
 				'gross'        => self::money( $gross ),
 				'vat'          => self::money( $tax ),
@@ -214,7 +215,7 @@ final class FinanceExport {
 	/** Wpłaty rat (rejestr wpływów); VAT w proporcji z zamówienia planu, gdy jest. @return list<array<string,mixed>> */
 	private static function receipts( string $from, string $to ): array {
 		global $wpdb;
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT r.id, r.amount_minor, r.booked_on, p.event_id, p.order_id FROM {$wpdb->prefix}psz_payment_receipts r INNER JOIN {$wpdb->prefix}psz_payment_plans p ON p.id = r.plan_id WHERE r.status <> 'reversed' AND r.booked_on BETWEEN %s AND %s ORDER BY r.id", $from, $to ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT r.id, r.amount_minor, r.currency, r.booked_on, p.event_id, p.order_id FROM {$wpdb->prefix}psz_payment_receipts r INNER JOIN {$wpdb->prefix}psz_payment_plans p ON p.id = r.plan_id WHERE r.status <> 'reversed' AND r.booked_on BETWEEN %s AND %s ORDER BY r.id", $from, $to ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$out  = array();
 		foreach ( (array) $rows as $r ) {
 			$gross = (int) $r['amount_minor'] / 100;
@@ -225,6 +226,7 @@ final class FinanceExport {
 			$out[] = array(
 				'source_id'    => 'receipt-' . (int) $r['id'],
 				'kind'         => 'installment',
+				'currency'     => (string) $r['currency'],
 				'date'         => (string) $r['booked_on'],
 				'gross'        => self::money( $gross ),
 				'vat'          => self::money( $tax ),

@@ -1063,7 +1063,7 @@ test( 'eksport finansów: token wymagany, opłacone zamówienie z terminem i VAT
 			$rows[ $p['source_id'] ] = $p;
 		}
 		$o = $rows[ 'order-' . $order->get_id() ] ?? null;
-		assert_true( is_array( $o ) && '123.00' === $o['gross'] && '23.00' === $o['vat'] && '100.00' === $o['net'], 'kwoty zamówienia' );
+		assert_true( is_array( $o ) && '123.00' === $o['gross'] && $order->get_currency() === $o['currency'] && '23.00' === $o['vat'] && '100.00' === $o['net'], 'kwoty zamówienia' );
 		assert_true( $event === $o['event_id'] && $training === $o['training_id'], 'przypisanie do terminu i szkolenia' );
 		$refund = array_values( array_filter( $data['payments'], static fn( $p ) => 'refund' === $p['kind'] && $p['order_id'] === $order->get_id() ) );
 		assert_true( 1 === count( $refund ) && '-23.00' === $refund[0]['gross'], 'zwrot ujemny' );
