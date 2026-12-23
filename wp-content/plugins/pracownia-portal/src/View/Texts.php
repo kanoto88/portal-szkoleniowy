@@ -38,7 +38,7 @@ final class Texts {
 	}
 
 	public static function minutes( int $postId ): int {
-		$words = str_word_count( wp_strip_all_tags( (string) get_post_field( 'post_content', $postId ) ), 0, 'ąćęłńóśźżĄĆĘŁŃÓŚŹŻ' );
+		$words = (int) preg_match_all( '/[\p{L}\p{N}]+/u', wp_strip_all_tags( (string) get_post_field( 'post_content', $postId ) ) );
 		return max( 1, (int) round( $words / 200 ) );
 	}
 
