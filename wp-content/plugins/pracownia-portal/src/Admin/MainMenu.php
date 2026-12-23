@@ -29,7 +29,7 @@ final class MainMenu {
 			array( 'kalendarz', '/terminy/', '' ),
 			array( 'faq', '/faq/', '' ),
 			array( 'kontakt', '/kontakt/', '' ),
-			array( 'Panel uczestnika', '/moje-konto/', 'psz-nav__account' ),
+			array( 'Panel uczestnika', '/konto/', 'psz-nav__account' ),
 		);
 		$out = '';
 		foreach ( $items as $i ) {

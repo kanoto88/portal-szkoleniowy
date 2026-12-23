@@ -16,24 +16,31 @@ final class HeaderAccount {
 
 	public static function register(): void {
 		add_filter( 'render_block', array( self::class, 'block' ), 20, 2 );
-		add_action( 'template_redirect', array( self::class, 'old_account_url' ), 1 );
+		add_action( 'init', array( self::class, 'account_slug' ), 40 );
 	}
 
 	public static function accountUrl(): string {
 		$url = function_exists( 'wc_get_page_permalink' ) ? (string) wc_get_page_permalink( 'myaccount' ) : '';
-		return '' !== $url ? $url : home_url( '/moje-konto/' );
+		return '' !== $url ? $url : home_url( '/konto/' );
 	}
 
-	/** Stary adres /konto/ (z pierwszej wersji menu) prowadzi do panelu. */
-	public static function old_account_url(): void {
-		if ( ! is_404() ) {
+	/**
+	 * Panel ma adres /konto/ (Punkt 3 §5, tabela adresów). Strona „Moje konto” WooCommerce dostaje raz slug
+	 * „konto”; stary adres /moje-konto/ WordPress przekierowuje sam (zapamiętany poprzedni slug).
+	 */
+	public static function account_slug(): void {
+		if ( get_option( 'psz_account_slug_v1' ) || ! function_exists( 'wc_get_page_id' ) ) {
 			return;
 		}
-		$path = trim( (string) wp_parse_url( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_PATH ), '/' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-		if ( 'konto' === $path ) {
-			wp_safe_redirect( self::accountUrl(), 301 );
-			exit;
+		$id = (int) wc_get_page_id( 'myaccount' );
+		if ( $id > 0 ) {
+			$page  = get_post( $id );
+			$taken = get_page_by_path( 'konto' );
+			if ( $page instanceof \WP_Post && 'konto' !== $page->post_name && ! ( $taken instanceof \WP_Post && (int) $taken->ID !== $id ) && 0 === (int) $page->post_parent ) {
+				wp_update_post( array( 'ID' => $id, 'post_name' => 'konto' ) );
+			}
 		}
+		update_option( 'psz_account_slug_v1', 1, false );
 	}
 
 	/** @param array<string,mixed> $block */
