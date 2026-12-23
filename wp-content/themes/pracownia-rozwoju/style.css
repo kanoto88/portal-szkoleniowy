@@ -1427,3 +1427,5 @@ main.psz-texts-main { padding-top: 0 !important; }
 	.psz-text__related { grid-template-columns: 1fr; }
 	.psz-text { font-size: 17px; }
 }
+.psz-texts-main .psz-page-band__in { max-width: 1168px; margin: 0 auto; }
+.psz-texts-main .psz-page-band { margin-bottom: 36px; }
