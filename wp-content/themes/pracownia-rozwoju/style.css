@@ -1287,3 +1287,7 @@ main:has(> .psz-page-band) > .psz-page-band + p { display: none; }
 	.psz-panel-row { grid-template-columns: 64px minmax(0, 1fr); grid-template-areas: "date body" "date chip" "date order"; }
 	.psz-panel-chip, .psz-panel-row__order { justify-self: start; }
 }
+/* Clearfix WooCommerce (::before/::after) zajmował komórki siatki panelu. */
+.woocommerce-account .woocommerce:has(> .woocommerce-MyAccount-navigation)::before,
+.woocommerce-account .woocommerce:has(> .woocommerce-MyAccount-navigation)::after,
+.psz-login::before, .psz-login::after { display: none !important; content: none !important; }
