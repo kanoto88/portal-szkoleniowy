@@ -1022,3 +1022,54 @@ test( 'teksty: autor spoza listy prowadzących i czas czytania', static function
 	assert_true( 'Jan Gość' === $a['name'] && 'psycholog' === $a['role'] && '' === $a['url'], 'autor spoza listy' );
 	assert_true( 2 === \Pracownia\Portal\View\Texts::minutes( $id ), 'czas czytania' );
 } );
+
+test( 'eksport finansów: token wymagany, opłacone zamówienie z terminem i VAT, zwrot ujemny', static function (): void {
+	$file = ABSPATH . \Pracownia\Portal\Finance\FinanceExport::TOKEN_FILE;
+	@unlink( $file );
+	$req = static function ( string $auth ): WP_REST_Response {
+		$r = new WP_REST_Request( 'GET', '/psz-finance/v1/payments' );
+		$r->set_param( 'from', gmdate( 'Y-m-d', time() - DAY_IN_SECONDS ) );
+		$r->set_param( 'to', gmdate( 'Y-m-d', time() + DAY_IN_SECONDS ) );
+		if ( '' !== $auth ) {
+			$r->set_header( 'Authorization', $auth );
+		}
+		return rest_do_request( $r );
+	};
+	assert_same( 503, $req( 'Bearer x' )->get_status() );
+	$token = str_repeat( 'Ab3', 16 );
+	file_put_contents( $file, "<?php return '" . $token . "';\n" );
+	try {
+		assert_same( 401, $req( '' )->get_status() );
+		assert_same( 401, $req( 'Bearer zly' . $token )->get_status() );
+
+		$training = it_training();
+		$event    = it_post( PostTypes::EVENT, 'publish', array( 'training_id' => $training, 'capacity_total' => 5 ) );
+		$pid      = it_products()->ensureForEvent( $event, '123' );
+		$order    = wc_create_order();
+		$order->add_product( wc_get_product( $pid ), 1 );
+		$order->calculate_totals( false );
+		$order->set_total( '123.00' );
+		$order->set_cart_tax( '23.00' );
+		$order->set_date_paid( time() );
+		$order->set_status( 'processing' );
+		$order->save();
+		wc_create_refund( array( 'order_id' => $order->get_id(), 'amount' => '23.00', 'reason' => 'test' ) );
+
+		$res = $req( 'Bearer ' . $token );
+		assert_same( 200, $res->get_status() );
+		$data = $res->get_data();
+		$rows = array();
+		foreach ( $data['payments'] as $p ) {
+			$rows[ $p['source_id'] ] = $p;
+		}
+		$o = $rows[ 'order-' . $order->get_id() ] ?? null;
+		assert_true( is_array( $o ) && '123.00' === $o['gross'] && '23.00' === $o['vat'] && '100.00' === $o['net'], 'kwoty zamówienia' );
+		assert_true( $event === $o['event_id'] && $training === $o['training_id'], 'przypisanie do terminu i szkolenia' );
+		$refund = array_values( array_filter( $data['payments'], static fn( $p ) => 'refund' === $p['kind'] && $p['order_id'] === $order->get_id() ) );
+		assert_true( 1 === count( $refund ) && '-23.00' === $refund[0]['gross'], 'zwrot ujemny' );
+		assert_true( in_array( $event, array_column( $data['events'], 'id' ), true ), 'lista terminów' );
+		assert_true( ! isset( $o['email'] ) && false === strpos( wp_json_encode( $data ), '@' ), 'bez danych osobowych' );
+	} finally {
+		@unlink( $file );
+	}
+} );
