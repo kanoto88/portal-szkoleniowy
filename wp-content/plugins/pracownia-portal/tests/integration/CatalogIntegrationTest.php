@@ -1073,3 +1073,21 @@ test( 'eksport finansów: token wymagany, opłacone zamówienie z terminem i VAT
 		@unlink( $file );
 	}
 } );
+
+test( 'eksport finansów: lista terminów z tytułem szkolenia', static function (): void {
+	$file  = ABSPATH . \Pracownia\Portal\Finance\FinanceExport::TOKEN_FILE;
+	$token = str_repeat( 'Xy9', 16 );
+	file_put_contents( $file, "<?php return '" . $token . "';\n" );
+	try {
+		$training = it_training();
+		$event    = it_post( PostTypes::EVENT, 'draft', array( 'training_id' => $training, 'capacity_total' => 5 ) );
+		$r        = new WP_REST_Request( 'GET', '/psz-finance/v1/events' );
+		$r->set_header( 'Authorization', 'Bearer ' . $token );
+		$res = rest_do_request( $r );
+		assert_same( 200, $res->get_status() );
+		$row = array_values( array_filter( $res->get_data()['events'], static fn( $e ) => $e['id'] === $event ) );
+		assert_true( 1 === count( $row ) && $training === $row[0]['training_id'] && get_the_title( $training ) === $row[0]['training_title'], 'termin ze szkoleniem' );
+	} finally {
+		@unlink( $file );
+	}
+} );

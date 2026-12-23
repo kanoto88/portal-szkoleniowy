@@ -42,6 +42,23 @@ final class FinanceExport {
 				),
 			)
 		);
+		register_rest_route(
+			self::NS,
+			'/events',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( self::class, 'all_events' ),
+				'permission_callback' => array( self::class, 'authorized' ),
+			)
+		);
+	}
+
+	/** Wszystkie terminy (bez kosza), żeby panel mógł przypisać koszt także do terminu bez wpłat. */
+	public static function all_events(): \WP_REST_Response {
+		$ids  = get_posts( array( 'post_type' => PostTypes::EVENT, 'post_status' => array( 'publish', 'draft', 'pending', 'private', 'future' ), 'numberposts' => -1, 'fields' => 'ids', 'orderby' => 'ID', 'order' => 'ASC' ) );
+		$resp = new \WP_REST_Response( array( 'generated_at' => gmdate( 'c' ), 'events' => self::events( array_map( 'intval', $ids ) ) ) );
+		$resp->header( 'Cache-Control', 'no-store' );
+		return $resp;
 	}
 
 	public static function token(): string {
@@ -234,7 +251,15 @@ final class FinanceExport {
 				continue;
 			}
 			$first = $wpdb->get_var( $wpdb->prepare( "SELECT MIN(starts_local) FROM {$wpdb->prefix}psz_sessions WHERE event_id = %d", $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			$out[] = array( 'id' => $id, 'title' => get_the_title( $id ), 'starts' => null !== $first ? substr( (string) $first, 0, 10 ) : '', 'training_id' => (int) get_post_meta( $id, \Pracownia\Portal\Content\Fields::PREFIX . 'training_id', true ) );
+			$tid   = (int) get_post_meta( $id, \Pracownia\Portal\Content\Fields::PREFIX . 'training_id', true );
+			$out[] = array(
+				'id'             => $id,
+				'title'          => get_the_title( $id ),
+				'starts'         => null !== $first ? substr( (string) $first, 0, 10 ) : '',
+				'training_id'    => $tid,
+				'training_title' => $tid > 0 ? get_the_title( $tid ) : '',
+				'status'         => (string) get_post_status( $id ),
+			);
 		}
 		return $out;
 	}
