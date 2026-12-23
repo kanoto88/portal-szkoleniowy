@@ -131,8 +131,25 @@ final class Texts {
 		$content = apply_filters( 'the_content', (string) get_post_field( 'post_content', $id ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals
 		$h      .= '<div class="psz-text__body">' . $content . '</div>' . self::related( $id );
 		$blog    = (int) get_option( 'page_for_posts' );
-		$h      .= '<p class="psz-text__foot"><a href="' . esc_url( $blog > 0 ? (string) get_permalink( $blog ) : home_url( '/' ) ) . '">← Wszystkie teksty</a><span>Udostępnij: <a href="' . esc_url( 'https://www.facebook.com/sharer/sharer.php?u=' . rawurlencode( (string) get_permalink( $id ) ) ) . '" target="_blank" rel="noopener">Facebook</a></span></p></article>';
+		$h      .= '<p class="psz-text__foot"><a href="' . esc_url( $blog > 0 ? (string) get_permalink( $blog ) : home_url( '/' ) ) . '">← Wszystkie teksty</a>' . self::share( (string) get_permalink( $id ), get_the_title( $id ) ) . '</p></article>';
 		return $h;
+	}
+
+	/**
+	 * Udostępnianie: Facebook (okno udostępniania), Instagram (nie ma linku do udostępniania z przeglądarki:
+	 * na telefonie systemowe „Udostępnij”, gdzie jest Instagram; na komputerze kopiujemy link) i „Kopiuj link”.
+	 */
+	public static function share( string $url, string $title ): string {
+		$fb   = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.8v3h2.6V21h3.1z"/></svg>';
+		$ig   = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="12" cy="12" r="4"/></g><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor"/></svg>';
+		$link = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></g></svg>';
+		$data = ' data-url="' . esc_attr( $url ) . '" data-title="' . esc_attr( $title ) . '"';
+		$js   = '<script>(function(){document.querySelectorAll("[data-psz-share]").forEach(function(b){b.addEventListener("click",function(){var u=b.dataset.url,t=b.dataset.title,msg=b.parentNode.querySelector(".psz-share__msg");function copied(x){if(msg){msg.textContent=x;setTimeout(function(){msg.textContent="";},4000);}}if(b.dataset.pszShare==="ig"&&navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}if(navigator.clipboard){navigator.clipboard.writeText(u).then(function(){copied(b.dataset.pszShare==="ig"?"Skopiowano link – wklej go na Instagramie.":"Skopiowano link.");});}else{window.prompt("Skopiuj link:",u);}});});})();</script>';
+		return '<span class="psz-share"><span class="psz-share__label">Udostępnij:</span>'
+			. '<a class="psz-share__btn" href="' . esc_url( 'https://www.facebook.com/sharer/sharer.php?u=' . rawurlencode( $url ) ) . '" target="_blank" rel="noopener" aria-label="Udostępnij na Facebooku">' . $fb . '</a>'
+			. '<button type="button" class="psz-share__btn" data-psz-share="ig"' . $data . ' aria-label="Udostępnij na Instagramie">' . $ig . '</button>'
+			. '<button type="button" class="psz-share__btn" data-psz-share="copy"' . $data . ' aria-label="Kopiuj link">' . $link . '</button>'
+			. '<span class="psz-share__msg" role="status" aria-live="polite"></span></span>' . $js;
 	}
 
 	private static function related( int $postId ): string {
