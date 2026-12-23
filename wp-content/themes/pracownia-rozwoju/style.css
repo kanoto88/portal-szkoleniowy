@@ -1344,3 +1344,4 @@ main:has(> .psz-page-band) > .psz-page-band + p { display: none; }
 	.psz-home > h1.psz-sr-only { padding: 20px 0 12px; }
 	.psz-home .psz-hero-slider { padding-bottom: 24px; }
 }
+.psz-home > h1.psz-sr-only { margin-bottom: -1px; }
