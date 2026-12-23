@@ -49,6 +49,7 @@ final class Plugin {
 		\Pracownia\Portal\Mail\BrevoMailer::register();
 		\Pracownia\Portal\Mail\OrderEmails::register();
 		\Pracownia\Portal\Admin\MailLog::register();
+		\Pracownia\Portal\Finance\FinanceExport::register();
 		\Pracownia\Portal\View\FooterBlocks::register();
 		if ( is_admin() ) {
 			Metaboxes::register();

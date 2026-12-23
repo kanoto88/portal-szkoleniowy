@@ -97,6 +97,16 @@ jobs:
           # więc nie trafia do argumentów żadnego procesu ani do logów. Plik PHP nic nie wypisuje; uprawnienia 600.
           printf '%s' "$BREVO_API_KEY" | $SSH_CMD 'cd "'"$WP_PATH"'" && umask 077 && { printf "<?php return '"'"'"; cat; printf "'"'"';\n"; } > psz-brevo-key.php && php -l psz-brevo-key.php >/dev/null && echo "psz-brevo-key.php: zapisany"'
 
+      - name: Token eksportu finansów na serwerze
+        if: inputs.tryb == 'wdroz' && inputs.domena == 'formaotwarta.org'
+        env:
+          FINANCE_TOKEN: ${{ secrets.FINANCE_TOKEN }}
+        run: |
+          if [ -z "$FINANCE_TOKEN" ]; then echo "Brak sekretu FINANCE_TOKEN – pomijam."; exit 0; fi
+          case "$FINANCE_TOKEN" in *[!A-Za-z0-9]*) echo "::error::Token może mieć tylko litery i cyfry"; exit 1;; esac
+          # Jak klucz Brevo: tylko przez stdin, bez argumentów procesów i logów; uprawnienia 600.
+          printf '%s' "$FINANCE_TOKEN" | $SSH_CMD 'cd "'"$WP_PATH"'" && umask 077 && { printf "<?php return '"'"'"; cat; printf "'"'"';\n"; } > psz-finance-token.php && php -l psz-finance-token.php >/dev/null && echo "psz-finance-token.php: zapisany"'
+
       - name: Dane przykładowe i adresy
         if: inputs.tryb == 'dane-przykladowe'
         run: |
