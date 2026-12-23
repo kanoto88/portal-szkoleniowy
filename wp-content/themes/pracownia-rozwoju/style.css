@@ -1291,3 +1291,26 @@ main:has(> .psz-page-band) > .psz-page-band + p { display: none; }
 .woocommerce-account .woocommerce:has(> .woocommerce-MyAccount-navigation)::before,
 .woocommerce-account .woocommerce:has(> .woocommerce-MyAccount-navigation)::after,
 .psz-login::before, .psz-login::after { display: none !important; content: none !important; }
+
+/* Nagłówek, wariant C: ikonki FB i IG, kreska, okrągła ikona panelu z podpisem. */
+.psz-site-header__tools { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex: none; }
+.psz-social { display: flex; align-items: center; gap: 2px; }
+.psz-social a { width: 34px; height: 34px; display: grid; place-items: center; color: var(--psz-black); }
+.psz-social a:hover { color: var(--psz-red); }
+.psz-social svg { width: 18px; height: 18px; }
+.psz-site-header__sep { width: 1px; height: 28px; background: var(--psz-line, #d8d4cf); margin: 0 4px; }
+.psz-account { display: inline-flex; align-items: center; gap: 10px; color: var(--psz-black); text-decoration: none; font-size: 14px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.psz-account__av { position: relative; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--psz-black); display: grid; place-items: center; box-sizing: border-box; }
+.psz-account__av svg { width: 18px; height: 18px; }
+.psz-account__txt small { display: block; font-size: 12px; font-weight: 400; color: var(--psz-grey-1, #5a5651); }
+.psz-account:hover .psz-account__av { border-color: var(--psz-red); color: var(--psz-red); }
+.psz-account.is-in .psz-account__av { background: var(--psz-black); color: #fff; font-family: var(--psz-serif); font-size: 17px; font-weight: 500; }
+.psz-account.is-in .psz-account__av::after { content: ''; position: absolute; right: -1px; top: -1px; width: 10px; height: 10px; border-radius: 50%; background: var(--psz-red); border: 2px solid #fff; }
+.psz-account.is-in:hover .psz-account__av { background: var(--psz-red); color: #fff; }
+.psz-nav .psz-nav__social { display: none; }
+@media (max-width: 720px) {
+	.psz-site-header__tools { display: none; }
+	.psz-nav .is-menu-open .psz-nav__social { display: block; border-bottom: 0; margin-top: 16px; }
+	.psz-nav .is-menu-open .psz-nav__social .psz-social { justify-content: center; gap: 12px; }
+	.psz-nav .is-menu-open .psz-nav__social .psz-social a { width: 44px; height: 44px; border: 1px solid var(--psz-line, #d8d4cf); }
+}
