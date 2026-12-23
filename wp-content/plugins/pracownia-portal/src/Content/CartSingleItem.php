@@ -14,6 +14,23 @@ final class CartSingleItem {
 	public static function register(): void {
 		add_action( 'woocommerce_add_to_cart', array( self::class, 'keep_only' ), 20, 1 );
 		add_action( 'template_redirect', array( self::class, 'trim_on_checkout' ), 5 );
+		add_action( 'template_redirect', array( self::class, 'drop_added_notices' ), 20 );
+	}
+
+	/**
+	 * „X został dodany do koszyka”: przycisk zakupu prowadzi prosto do zamówienia (blokowe, nie pokazuje tych
+	 * komunikatów), więc zostawały w sesji i wyskakiwały później, np. w Moim koncie. Na stronie zamówienia
+	 * i koszyka usuwamy z sesji komunikaty o powodzeniu; błędy zostają.
+	 */
+	public static function drop_added_notices(): void {
+		if ( ! function_exists( 'is_checkout' ) || ! ( is_checkout() || is_cart() ) || ! WC()->session ) {
+			return;
+		}
+		$notices = WC()->session->get( 'wc_notices', array() );
+		if ( is_array( $notices ) && isset( $notices['success'] ) ) {
+			unset( $notices['success'] );
+			WC()->session->set( 'wc_notices', $notices );
+		}
 	}
 
 	/** Po udanym dodaniu zostawia w koszyku tylko nową pozycję. */
