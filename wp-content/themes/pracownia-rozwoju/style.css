@@ -503,9 +503,9 @@ a { color: inherit; }
 .psz-cat-events .psz-event-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; border-top: 0; margin: 0; padding: 0; list-style: none; }
 .psz-cat-events .psz-event-card { border: 1px solid var(--psz-black); }
 .psz-cat-events .psz-event-card__link { display: flex; flex-direction: column; height: 100%; padding: 0; gap: 0; text-decoration: none; color: inherit; }
-.psz-cat-events .psz-event-card__date { display: flex; align-items: baseline; gap: 12px; width: auto; height: auto; border: 0; background: var(--psz-red); color: #fff; padding: 18px 22px; }
-.psz-cat-events .psz-event-card__day { font-family: var(--psz-serif); font-size: 44px; line-height: 1; color: #fff; }
-.psz-cat-events .psz-event-card__mon { font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: #fff; }
+.psz-cat-events .psz-event-card__date { display: flex; align-items: baseline; gap: 8px; width: auto; height: auto; border: 0; background: var(--psz-red); color: #fff; padding: 10px 16px; }
+.psz-cat-events .psz-event-card__day { font-family: var(--psz-serif); font-size: 28px; line-height: 1; color: #fff; }
+.psz-cat-events .psz-event-card__mon { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #fff; }
 .psz-cat-events .psz-event-card__body { display: grid; gap: 8px; padding: 22px; align-content: start; flex: 1; }
 .psz-cat-events .psz-event-card__title { font-family: var(--psz-serif); font-size: 23px; line-height: 1.2; }
 /* Karty szkoleń: siatka ze zdjęciem u góry */
