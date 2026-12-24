@@ -6,8 +6,8 @@
  * Nagłówek: Authorization: Bearer <token>. Token: stała PSZ_FINANCE_TOKEN albo plik psz-finance-token.php
  * w katalogu WordPressa (zapisywany przez workflow wdrożenia z sekretu). Bez tokenu punkt jest wyłączony.
  *
- * Zwraca wpłaty według daty wpłaty: opłacone zamówienia jednorazowe, zwroty (ujemne) i faktyczne wpłaty rat
- * (rejestr wpływów, bez odwróconych), z kwotą brutto, VAT i netto oraz przypisaniem do terminu / szkolenia.
+ * Zwraca wpłaty według daty wpłaty: opłacone zamówienia jednorazowe, zwroty (ujemne), faktyczne wpłaty rat
+ * (rejestr wpływów, bez odwróconych) i wykonane zwroty po anulowaniu planu ratalnego (ujemne), z kwotą brutto, VAT i netto oraz przypisaniem do terminu / szkolenia.
  * Zamówień ratalnych nie liczymy jako przychodu w dniu zamówienia: ich przychodem są wpłaty rat.
  */
 
@@ -91,7 +91,7 @@ final class FinanceExport {
 		if ( $to < $from || ( strtotime( $to ) - strtotime( $from ) ) / DAY_IN_SECONDS > self::MAX_DAYS ) {
 			return new \WP_REST_Response( array( 'code' => 'psz_finance_range', 'message' => 'Zły zakres dat (najwyżej ' . self::MAX_DAYS . ' dni).' ), 400 );
 		}
-		$rows   = array_merge( self::orders( $from, $to ), self::refunds( $from, $to ), self::receipts( $from, $to ) );
+		$rows   = array_merge( self::orders( $from, $to ), self::refunds( $from, $to ), self::receipts( $from, $to ), self::planRefunds( $from, $to ) );
 		$events = array();
 		foreach ( $rows as $r ) {
 			if ( $r['event_id'] > 0 ) {
@@ -228,6 +228,49 @@ final class FinanceExport {
 				'kind'         => 'installment',
 				'currency'     => (string) $r['currency'],
 				'date'         => (string) $r['booked_on'],
+				'gross'        => self::money( $gross ),
+				'vat'          => self::money( $tax ),
+				'net'          => self::money( $gross - $tax ),
+				'order_id'     => (int) $r['order_id'],
+				'order_number' => $order instanceof \WC_Order ? (string) $order->get_order_number() : '',
+				'event_id'     => $event,
+				'training_id'  => (int) get_post_meta( $event, \Pracownia\Portal\Content\Fields::PREFIX . 'training_id', true ),
+				'title'        => get_the_title( $event ),
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Zwroty po anulowaniu planu ratalnego: wpłaty zostają w rejestrze, a zwrot pieniędzy to osobne zdarzenie
+	 * `installment_refund_due`, oznaczane w Finansach jako wykonane. Eksportujemy je jako ujemną pozycję
+	 * z dniem oznaczenia „zwrot wykonany” (czas lokalny strony). @return list<array<string,mixed>>
+	 */
+	private static function planRefunds( string $from, string $to ): array {
+		global $wpdb;
+		$rows = $wpdb->get_results( "SELECT e.entity_id AS plan_id, e.payload, e.updated_at, p.event_id, p.order_id, p.currency FROM {$wpdb->prefix}psz_events e INNER JOIN {$wpdb->prefix}psz_payment_plans p ON p.id = e.entity_id WHERE e.event_type = 'installment_refund_due' AND e.entity_type = 'payment_plan' AND e.status = 'done'", ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$out  = array();
+		foreach ( (array) $rows as $r ) {
+			$date = get_date_from_gmt( (string) $r['updated_at'], 'Y-m-d' );
+			if ( $date < $from || $date > $to ) {
+				continue;
+			}
+			$payload = json_decode( (string) $r['payload'], true );
+			// Kwota zapisana przy oznaczeniu zwrotu jako wykonanego; starsze zdarzenia bez niej: migawka z anulowania.
+			$paid    = (int) ( is_array( $payload ) ? ( $payload['refunded_minor'] ?? $payload['paid_minor'] ?? 0 ) : 0 );
+			if ( $paid <= 0 ) {
+				continue;
+			}
+			$gross = -$paid / 100;
+			$order = (int) $r['order_id'] > 0 && function_exists( 'wc_get_order' ) ? wc_get_order( (int) $r['order_id'] ) : null;
+			$ratio = $order instanceof \WC_Order && (float) $order->get_total() > 0 ? (float) $order->get_total_tax() / (float) $order->get_total() : 0.0;
+			$tax   = round( $gross * $ratio, 2 );
+			$event = (int) $r['event_id'];
+			$out[] = array(
+				'source_id'    => 'plan-refund-' . (int) $r['plan_id'],
+				'kind'         => 'installment_refund',
+				'currency'     => (string) $r['currency'],
+				'date'         => $date,
 				'gross'        => self::money( $gross ),
 				'vat'          => self::money( $tax ),
 				'net'          => self::money( $gross - $tax ),

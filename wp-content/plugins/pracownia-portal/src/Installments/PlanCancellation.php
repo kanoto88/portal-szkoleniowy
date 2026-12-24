@@ -205,7 +205,18 @@ final class PlanCancellation {
 	 */
 	public static function markRefundDone( int $planId ): bool {
 		global $wpdb;
-		return 1 === $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_events SET status = 'done', updated_at = %s WHERE idempotency_key = %s AND status = 'needs_reconciliation'", gmdate( 'Y-m-d H:i:s' ), 'installment_refund_due:' . $planId ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$key  = 'installment_refund_due:' . $planId;
+		$raw  = $wpdb->get_var( $wpdb->prepare( "SELECT payload FROM {$wpdb->prefix}psz_events WHERE idempotency_key = %s AND status = 'needs_reconciliation'", $key ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$paid = self::paidMinor( $planId );
+		if ( null === $raw || null === $paid ) {
+			return false;
+		}
+		// Zapisujemy kwotę faktycznie zwróconą: saldo niewycofanych wpłat w chwili oznaczenia (po ewentualnych korektach),
+		// a nie migawkę z anulowania. Z niej korzysta eksport do panelu finansów.
+		$payload                   = json_decode( (string) $raw, true );
+		$payload                   = is_array( $payload ) ? $payload : array();
+		$payload['refunded_minor'] = $paid;
+		return 1 === $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}psz_events SET status = 'done', payload = %s, updated_at = %s WHERE idempotency_key = %s AND status = 'needs_reconciliation'", (string) wp_json_encode( $payload ), gmdate( 'Y-m-d H:i:s' ), $key ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	/** @param array<string,mixed> $payload */
