@@ -197,7 +197,8 @@ final class Metaboxes {
 		self::row( 'Szkolenie', self::select( 'training_id', $trainings, (string) $f['training_id'] ) );
 		self::row( 'Lokalizacja', self::select( 'location_id', $locations, (string) $f['location_id'] ) );
 		self::row( 'Status terminu', self::select( 'domain_status', array( 'normal' => 'Normalny', 'postponed' => 'Przełożony', 'cancelled' => 'Odwołany' ), (string) ( $f['domain_status'] ?? 'normal' ) ) );
-		self::row( 'Liczba miejsc', self::input( 'capacity_total', (string) $f['capacity_total'], 'number', $locked ? 'readonly' : '' ) . ( $locked ? ' <em>zablokowana po utworzeniu produktu</em>' : '' ) );
+		$unl = ! empty( $f['capacity_unlimited'] );
+		self::row( 'Liczba miejsc', '<label style="display:block;margin-bottom:6px"><input type="checkbox" name="psz[capacity_unlimited]" value="1" id="psz-capacity-unlimited"' . checked( $unl, true, false ) . ( $locked ? ' disabled' : '' ) . '> Bez limitu miejsc</label><span id="psz-capacity-box"' . ( $unl ? ' hidden' : '' ) . '>' . self::input( 'capacity_total', $unl ? '' : (string) $f['capacity_total'], 'number', $locked ? 'readonly' : '' ) . '</span>' . ( $locked ? ' <em>zablokowana po utworzeniu produktu</em>' : '' ) . '<script>(function(){var c=document.getElementById("psz-capacity-unlimited"),b=document.getElementById("psz-capacity-box");if(c&&b){c.addEventListener("change",function(){b.hidden=c.checked;});}})();</script>' );
 		self::row( 'Cena (PLN)', self::input( 'price', self::productPrice( (int) $f['product_id'] ), 'text' ) . ( $locked ? ' <em>produkt #' . (int) $f['product_id'] . '</em>' : ' <em>zapis z ceną tworzy ukryty produkt</em>' ) );
 		self::row( 'Etykieta dokumentowa', self::input( 'invoice_label', (string) $f['invoice_label'], 'text' ) );
 		self::row( 'Początek sprzedaży', self::input( 'sale_start_local', self::toLocal( $f['sale_start_utc'], $tz ), 'datetime-local' ) );

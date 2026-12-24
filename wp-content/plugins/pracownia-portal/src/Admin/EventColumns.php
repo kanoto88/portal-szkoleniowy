@@ -94,8 +94,9 @@ final class EventColumns {
 		}
 		$c   = self::$counts[ $postId ] ?? array( 'active' => 0, 'confirmed' => 0, 'overdue' => 0 );
 		$cap = (int) get_post_meta( $postId, Fields::PREFIX . 'capacity_total', true );
-		$out = '<strong>' . esc_html( (string) $c['active'] ) . ( $cap > 0 ? ' / ' . esc_html( (string) $cap ) : '' ) . '</strong>';
-		if ( $cap > 0 && $c['active'] >= $cap ) {
+		$unl = Fields::isUnlimited( $postId );
+		$out = '<strong>' . esc_html( (string) $c['active'] ) . ( $unl ? ' / bez limitu' : ( $cap > 0 ? ' / ' . esc_html( (string) $cap ) : '' ) ) . '</strong>';
+		if ( ! $unl && $cap > 0 && $c['active'] >= $cap ) {
 			$out .= ' <span class="psz-term__meta" style="color:#b32d2e">komplet</span>';
 		}
 		$pending = $c['active'] - $c['confirmed'];

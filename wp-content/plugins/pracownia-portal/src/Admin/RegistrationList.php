@@ -293,6 +293,9 @@ final class RegistrationList {
 		$t      = self::totals( $eventId, $trainingId );
 		$active = $t['active'];
 		$rows   = array_merge( $rows, self::order_rows( $eventId, $trainingId ) );
+		if ( $eventId > 0 && Fields::isUnlimited( $eventId ) ) {
+			$capacity = 0; // bez limitu miejsc: pokazujemy samą liczbę zapisów
+		}
 		echo '<p class="psz-reg__sum"><strong>' . esc_html( (string) $active ) . ( $capacity > 0 ? ' / ' . esc_html( (string) $capacity ) : '' ) . '</strong> ' . ( $capacity > 0 ? 'zajętych miejsc' : 'aktywnych zapisów' ) . '</p>';
 		if ( array() === $rows ) {
 			echo '<p class="description">Brak zapisów.</p>';

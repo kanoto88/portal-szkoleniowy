@@ -69,7 +69,9 @@ final class EventForm {
 		if ( ! in_array( $status, EventRules::DOMAIN_STATUSES, true ) ) {
 			$e['domain_status'] = 'invalid';
 		}
-		$capacity = FormInput::int( $in['capacity_total'] ?? null );
+		// Po utworzeniu produktu ustawienie „bez limitu” jest zablokowane jak liczba miejsc (pole wyłączone nie przychodzi).
+		$unlimited = (int) get_post_meta( $eventId, Fields::PREFIX . 'product_id', true ) > 0 ? Fields::isUnlimited( $eventId ) : ! empty( $in['capacity_unlimited'] );
+		$capacity  = $unlimited ? Fields::UNLIMITED_CAPACITY : FormInput::int( $in['capacity_total'] ?? null );
 		if ( ! is_int( $capacity ) || $capacity < 1 ) {
 			$e['capacity_total'] = 'positive_integer_required';
 		}
@@ -238,6 +240,8 @@ final class EventForm {
 		self::set( $eventId, 'location_id', is_int( $locationId ) && $locationId > 0 ? $locationId : null );
 		self::set( $eventId, 'domain_status', $status );
 		self::set( $eventId, 'capacity_total', $capacity );
+		$unlimited = Fields::UNLIMITED_CAPACITY === $capacity && ( ! empty( $in['capacity_unlimited'] ) || Fields::isUnlimited( $eventId ) );
+		self::set( $eventId, 'capacity_unlimited', $unlimited ? '1' : null );
 		$label = FormInput::text( $in['invoice_label'] ?? '' );
 		self::set( $eventId, 'invoice_label', '' === $label ? null : $label );
 		foreach ( array( 'sale_start' => 'sale_start_utc', 'sale_end' => 'sale_end_utc' ) as $k => $meta ) {
