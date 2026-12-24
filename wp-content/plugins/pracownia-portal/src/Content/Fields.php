@@ -44,6 +44,16 @@ final class Fields {
 		'buy_note'              => 'string',
 	);
 
+	/**
+	 * „Bez limitu miejsc”: pula terminu to ta liczba, więc stan magazynu, rezerwacje, raty i audyt
+	 * pojemności działają bez zmian, a widoki nie pokazują liczby miejsc.
+	 */
+	public const UNLIMITED_CAPACITY = 100000;
+
+	public static function isUnlimited( int $eventId ): bool {
+		return '1' === (string) get_post_meta( $eventId, self::PREFIX . 'capacity_unlimited', true );
+	}
+
 	public const EVENT = array(
 		'training_id'                           => 'int',
 		'product_id'                            => 'int',
@@ -52,6 +62,7 @@ final class Fields {
 		'sale_start_utc'                        => 'datetime',
 		'sale_end_utc'                          => 'datetime',
 		'capacity_total'                        => 'int',
+		'capacity_unlimited'                    => 'bool',
 		'invoice_label'                         => 'string',
 		'installments_enabled'                  => 'bool',
 		'installment_reservation_business_days' => 'int',
