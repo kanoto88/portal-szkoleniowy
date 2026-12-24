@@ -398,7 +398,7 @@ test( 'P2 Codex §4: zmiana modelu blokowana przez terminy jest odrzucana w cał
 
 test( 'edytor: termin bez limitu miejsc – pula 100 000, produkt z tym stanem, ustawienie zablokowane po produkcie', static function (): void {
 	ed_tz();
-	$training = it_training();
+	$training = ct_training();
 	$event    = it_post( PostTypes::EVENT );
 	$errors   = EventForm::save( $event, ed_event_input( $training, array( 'capacity_total' => '', 'capacity_unlimited' => '1', 'sale_end_local' => '2037-03-01T12:00' ) ) );
 	assert_same( array(), $errors );
