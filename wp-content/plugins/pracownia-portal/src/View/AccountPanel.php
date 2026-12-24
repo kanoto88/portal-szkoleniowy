@@ -40,7 +40,7 @@ final class AccountPanel {
 		return $items;
 	}
 
-	public const TEMPLATES = array( 'myaccount/dashboard.php', 'myaccount/my-address.php', 'myaccount/form-edit-address.php', 'myaccount/form-edit-account.php' );
+	public const TEMPLATES = array( 'myaccount/dashboard.php', 'myaccount/my-address.php', 'myaccount/form-edit-address.php', 'myaccount/form-edit-account.php', 'myaccount/orders.php' );
 
 	public static function locate( string $template, string $name ): string {
 		$own = dirname( __DIR__, 2 ) . '/templates/' . $name;
