@@ -1476,3 +1476,4 @@ main.psz-texts-main { padding-top: 0 !important; }
 /* Skrypt WooCommerce dla kraju zmienia klasy pól – kod i miasto, telefon i e-mail zawsze obok siebie. */
 .psz-acc-grid #billing_postcode_field, .psz-acc-grid #billing_city_field, .psz-acc-grid #billing_phone_field, .psz-acc-grid #billing_email_field { grid-column: auto; }
 @media (max-width: 720px) { .psz-acc-grid #billing_postcode_field, .psz-acc-grid #billing_city_field, .psz-acc-grid #billing_phone_field, .psz-acc-grid #billing_email_field { grid-column: 1 / -1; } }
+.psz-acc-empty-card .psz-acc-card__head { margin-bottom: 18px; }
