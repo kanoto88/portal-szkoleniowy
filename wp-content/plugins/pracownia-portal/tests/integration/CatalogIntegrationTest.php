@@ -1091,3 +1091,31 @@ test( 'eksport finansów: lista terminów z tytułem szkolenia', static function
 		@unlink( $file );
 	}
 } );
+
+test( 'eksport finansów: wykonany zwrot po anulowaniu planu rat jako ujemna pozycja', static function (): void {
+	global $wpdb;
+	$file  = ABSPATH . \Pracownia\Portal\Finance\FinanceExport::TOKEN_FILE;
+	$token = str_repeat( 'Rf7', 16 );
+	file_put_contents( $file, "<?php return '" . $token . "';\n" );
+	try {
+		$training = it_training();
+		$event    = it_post( PostTypes::EVENT, 'publish', array( 'training_id' => $training, 'capacity_total' => 5 ) );
+		$now      = gmdate( 'Y-m-d H:i:s' );
+		$wpdb->insert( $wpdb->prefix . 'psz_payment_plans', array( 'registration_id' => 990001, 'event_id' => $event, 'order_id' => null, 'total_minor' => 120000, 'currency' => 'PLN', 'status' => 'cancelled', 'first_payment_due_at' => $now, 'accepted_at' => $now, 'schedule_snapshot' => '[]', 'bank_account_snapshot' => 'x', 'terms_version' => '1', 'created_at' => $now, 'updated_at' => $now ) );
+		$plan = (int) $wpdb->insert_id;
+		$wpdb->insert( $wpdb->prefix . 'psz_events', array( 'entity_type' => 'payment_plan', 'entity_id' => $plan, 'event_type' => 'installment_refund_due', 'actor_type' => 'user', 'payload' => wp_json_encode( array( 'paid_minor' => 40000 ) ), 'idempotency_key' => 'installment_refund_due:' . $plan, 'status' => 'needs_reconciliation', 'created_at' => $now, 'updated_at' => $now ) );
+		$get = static function () use ( $token ): array {
+			$r = new WP_REST_Request( 'GET', '/psz-finance/v1/payments' );
+			$r->set_param( 'from', gmdate( 'Y-m-d', time() - 2 * DAY_IN_SECONDS ) );
+			$r->set_param( 'to', gmdate( 'Y-m-d', time() + 2 * DAY_IN_SECONDS ) );
+			$r->set_header( 'Authorization', 'Bearer ' . $token );
+			return array_values( array_filter( rest_do_request( $r )->get_data()['payments'], static fn( $p ) => 'installment_refund' === $p['kind'] ) );
+		};
+		assert_true( array() === $get(), 'zwrot jeszcze niewykonany nie jest wypływem' );
+		assert_true( \Pracownia\Portal\Installments\PlanCancellation::markRefundDone( $plan ), 'oznaczenie zwrotu' );
+		$rows = $get();
+		assert_true( 1 === count( $rows ) && '-400.00' === $rows[0]['gross'] && $event === $rows[0]['event_id'] && 'plan-refund-' . $plan === $rows[0]['source_id'], 'ujemny zwrot przypisany do terminu' );
+	} finally {
+		@unlink( $file );
+	}
+} );
