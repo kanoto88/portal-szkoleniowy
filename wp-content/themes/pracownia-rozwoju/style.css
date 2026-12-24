@@ -1476,3 +1476,26 @@ main.psz-texts-main { padding-top: 0 !important; }
 /* Skrypt WooCommerce dla kraju zmienia klasy pól – kod i miasto, telefon i e-mail zawsze obok siebie. */
 .psz-acc-grid #billing_postcode_field, .psz-acc-grid #billing_city_field, .psz-acc-grid #billing_phone_field, .psz-acc-grid #billing_email_field { grid-column: auto; }
 @media (max-width: 720px) { .psz-acc-grid #billing_postcode_field, .psz-acc-grid #billing_city_field, .psz-acc-grid #billing_phone_field, .psz-acc-grid #billing_email_field { grid-column: 1 / -1; } }
+
+/* Katalog na telefonie: małe kafelki tematów (3 w rzędzie, 2 na wąskich) i zwarte karty najbliższych terminów. */
+@media (max-width: 900px) {
+	.psz-topic-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+	.psz-topic { min-height: 0; padding: 12px 12px 10px; gap: 6px; }
+	.psz-topic__name { font-size: 16px; line-height: 1.2; }
+	.psz-topic__go { font-size: 12px; }
+	.psz-cat-events .psz-event-list { gap: 12px; }
+	.psz-cat-events .psz-event-card__date { padding: 6px 12px; gap: 6px; }
+	.psz-cat-events .psz-event-card__day { font-size: 20px; }
+	.psz-cat-events .psz-event-card__mon { font-size: 11px; }
+	.psz-cat-events .psz-event-card__body { padding: 14px; gap: 6px; }
+	.psz-cat-events .psz-event-card__title { font-size: 17px; line-height: 1.25; }
+	.psz-cat-events .psz-event-card__body { font-size: 13px; }
+}
+@media (max-width: 620px) {
+	.psz-topic-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.psz-cat-events .psz-event-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 380px) {
+	.psz-topic-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.psz-cat-events .psz-event-list { grid-template-columns: 1fr; }
+}
