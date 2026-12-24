@@ -1499,3 +1499,4 @@ main.psz-texts-main { padding-top: 0 !important; }
 	.psz-topic-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.psz-cat-events .psz-event-list { grid-template-columns: 1fr; }
 }
+.psz-acc-empty-card .psz-acc-card__head { margin-bottom: 18px; }
