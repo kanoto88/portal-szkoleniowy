@@ -20,6 +20,7 @@ final class AccountPanel {
 		add_filter( 'woocommerce_account_menu_items', array( self::class, 'menu' ), 20 );
 		add_filter( 'render_block_core/post-title', array( self::class, 'title' ), 10, 1 );
 		add_filter( 'woocommerce_locate_template', array( self::class, 'locate' ), 20, 2 );
+		add_filter( 'woocommerce_address_to_edit', array( self::class, 'address_fields' ), 20, 2 );
 		add_action( 'woocommerce_before_customer_login_form', array( self::class, 'login_open' ), 1 );
 		add_action( 'woocommerce_after_customer_login_form', array( self::class, 'login_close' ), 99 );
 	}
@@ -39,9 +40,83 @@ final class AccountPanel {
 		return $items;
 	}
 
+	public const TEMPLATES = array( 'myaccount/dashboard.php', 'myaccount/my-address.php', 'myaccount/form-edit-address.php', 'myaccount/form-edit-account.php' );
+
 	public static function locate( string $template, string $name ): string {
 		$own = dirname( __DIR__, 2 ) . '/templates/' . $name;
-		return 'myaccount/dashboard.php' === $name && is_readable( $own ) ? $own : $template;
+		return in_array( $name, self::TEMPLATES, true ) && is_readable( $own ) ? $own : $template;
+	}
+
+	/**
+	 * Pola edycji danych do faktury: bez drugiej linii adresu, województwa i nazwy firmy WooCommerce
+	 * (firmę i NIP podaje się w polach zamówienia, widocznych w „Dane konta”); kod i miasto obok siebie.
+	 *
+	 * @param array<string,array<string,mixed>> $fields
+	 * @return array<string,array<string,mixed>>
+	 */
+	public static function address_fields( array $fields, string $type ): array {
+		if ( 'billing' !== $type ) {
+			return $fields;
+		}
+		unset( $fields['billing_address_2'], $fields['billing_state'], $fields['billing_company'] );
+		$half = array( 'billing_first_name' => 'form-row-first', 'billing_last_name' => 'form-row-last', 'billing_postcode' => 'form-row-first', 'billing_city' => 'form-row-last', 'billing_phone' => 'form-row-first', 'billing_email' => 'form-row-last' );
+		foreach ( $fields as $key => $f ) {
+			$fields[ $key ]['class'] = array( $half[ $key ] ?? 'form-row-wide' );
+		}
+		if ( isset( $fields['billing_address_1'] ) ) {
+			$fields['billing_address_1']['placeholder'] = 'Ulica i numer';
+		}
+		return $fields;
+	}
+
+	/** Wartość dodatkowego pola zamówienia (blokowy checkout) zapisana przy kliencie. */
+	private static function extra( \WC_Customer $c, string $key ): string {
+		try {
+			if ( class_exists( '\\Automattic\\WooCommerce\\Blocks\\Package' ) && class_exists( '\\Automattic\\WooCommerce\\Blocks\\Domain\\Services\\CheckoutFields' ) ) {
+				$svc = \Automattic\WooCommerce\Blocks\Package::container()->get( \Automattic\WooCommerce\Blocks\Domain\Services\CheckoutFields::class );
+				if ( method_exists( $svc, 'get_field_from_object' ) ) {
+					$v = $svc->get_field_from_object( $key, $c, 'other' );
+					if ( '' !== (string) $v ) {
+						return (string) $v;
+					}
+				}
+			}
+		} catch ( \Throwable $e ) {
+			unset( $e );
+		}
+		return (string) get_user_meta( $c->get_id(), '_wc_other/' . $key, true );
+	}
+
+	/**
+	 * Dane do faktury do karty w panelu.
+	 *
+	 * @return array{empty:bool,rows:array<string,string>}
+	 */
+	public static function billing( int $userId ): array {
+		if ( $userId <= 0 || ! class_exists( '\\WC_Customer' ) ) {
+			return array( 'empty' => true, 'rows' => array() );
+		}
+		$c       = new \WC_Customer( $userId );
+		$name    = trim( $c->get_billing_first_name() . ' ' . $c->get_billing_last_name() );
+		$company = trim( self::extra( $c, \Pracownia\Portal\Content\CheckoutConsents::COMPANY ) );
+		$firm    = in_array( strtolower( self::extra( $c, \Pracownia\Portal\Content\CheckoutConsents::BUYER ) ), array( '1', 'true', 'yes' ), true );
+		$nip     = trim( self::extra( $c, \Pracownia\Portal\Content\CheckoutConsents::NIP ) );
+		$street  = trim( $c->get_billing_address_1() . ' ' . $c->get_billing_address_2() );
+		$city    = trim( $c->get_billing_postcode() . ' ' . $c->get_billing_city() );
+		$country = $c->get_billing_country();
+		$cname   = function_exists( 'WC' ) && '' !== $country && 'PL' !== $country ? (string) ( WC()->countries->get_countries()[ $country ] ?? $country ) : '';
+		$rows    = array_filter(
+			array(
+				'Imię i nazwisko' => $name,
+				'Firma'           => $firm || '' !== $nip ? $company : '',
+				'NIP'             => $firm || '' !== $company ? $nip : '',
+				'Adres'           => trim( $street . "\n" . $city . ( '' !== $cname ? "\n" . $cname : '' ) ),
+				'E-mail'          => $c->get_billing_email(),
+				'Telefon'         => $c->get_billing_phone(),
+			),
+			static fn( $v ) => '' !== trim( (string) $v )
+		);
+		return array( 'empty' => '' === $name && '' === $street, 'rows' => $rows );
 	}
 
 	/** Tytuł strony konta zamieniony na wąski czarny pas (jak Terminy, FAQ, Kontakt). */
