@@ -1436,3 +1436,38 @@ main.psz-texts-main { padding-top: 0 !important; }
 .psz-share__btn:hover { border-color: var(--psz-red); color: var(--psz-red) !important; }
 .psz-share__btn svg { width: 18px; height: 18px; }
 .psz-share__msg { position: absolute; right: 0; top: calc(100% + 6px); font-size: 13px; color: var(--psz-grey-1, #5a5651); white-space: nowrap; }
+
+/* Panel uczestnika: Dane do faktury i Dane konta – karty z formularzami */
+.psz-acc { display: grid; gap: 24px; max-width: 860px; }
+.psz-acc-card { position: relative; background: #fff; border: 1px solid #e6e1da; border-top: 2px solid var(--psz-black); padding: 28px 32px 30px; }
+.psz-acc-card::after { content: ''; position: absolute; right: -1px; top: -2px; width: 14px; height: 14px; background: var(--psz-red); }
+.psz-acc-card__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 22px; }
+.psz-acc-card__head h2 { margin: 0 0 6px; font-family: var(--psz-serif); font-weight: 500; font-size: 26px; line-height: 1.2; }
+.psz-acc-card__head p { margin: 0; color: var(--psz-grey-1, #5a5651); font-size: 14px; line-height: 1.5; }
+.psz-acc-card__head p a { color: var(--psz-red); font-weight: 600; }
+.psz-acc-back { font-size: 14px; font-weight: 600; color: var(--psz-black); text-decoration: none; white-space: nowrap; }
+.psz-acc-back:hover { color: var(--psz-red); }
+.psz-acc-dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; margin: 0; }
+.psz-acc-dl div { padding: 14px 0; border-top: 1px solid #e6e1da; }
+.psz-acc-dl dt { margin-bottom: 4px; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--psz-grey-1, #5a5651); }
+.psz-acc-dl dd { margin: 0; font-size: 16px; line-height: 1.5; }
+.psz-acc-empty { margin: 0; padding: 18px 20px; background: var(--psz-beige); font-size: 15px; }
+.psz-acc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 20px; }
+.psz-acc-grid .form-row { float: none !important; width: auto !important; margin: 0 !important; padding: 0 !important; display: grid; gap: 6px; }
+.psz-acc-grid .form-row-wide { grid-column: 1 / -1; }
+.psz-acc-grid label { font-size: 13px; font-weight: 600; color: var(--psz-black); }
+.psz-acc-grid label .required { color: var(--psz-red); text-decoration: none; border: 0; }
+.psz-acc-grid .optional { font-weight: 400; color: var(--psz-grey-1, #5a5651); }
+.psz-acc-grid input.input-text, .psz-acc-grid select, .psz-acc-grid .select2-selection { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid #cfc9c1; border-radius: 0; background: #fff; font: inherit; font-size: 15px; box-shadow: none; }
+.psz-acc-grid input.input-text:focus, .psz-acc-grid select:focus { outline: none; border-color: var(--psz-black); box-shadow: inset 3px 0 0 var(--psz-red); }
+.psz-acc-grid .select2-container .select2-selection--single { height: 48px; display: flex; align-items: center; }
+.psz-acc-grid .select2-container--default .select2-selection--single .select2-selection__arrow { height: 46px; }
+.psz-acc-grid .woocommerce-input-wrapper { display: block; }
+.psz-acc-grid .description, .psz-acc-grid em { font-size: 13px; color: var(--psz-grey-1, #5a5651); font-style: normal; }
+.psz-acc-actions { margin: 4px 0 0 !important; }
+.psz-acc-form .psz-acc-actions { margin-top: 24px !important; }
+@media (max-width: 720px) {
+	.psz-acc-card { padding: 22px 18px 24px; }
+	.psz-acc-card__head { flex-direction: column; }
+	.psz-acc-dl, .psz-acc-grid { grid-template-columns: 1fr; }
+}
