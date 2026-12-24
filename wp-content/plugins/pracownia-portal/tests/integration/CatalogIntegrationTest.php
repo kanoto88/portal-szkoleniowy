@@ -1111,10 +1111,11 @@ test( 'eksport finansów: wykonany zwrot po anulowaniu planu rat jako ujemna poz
 			$r->set_header( 'Authorization', 'Bearer ' . $token );
 			return array_values( array_filter( rest_do_request( $r )->get_data()['payments'], static fn( $p ) => 'installment_refund' === $p['kind'] ) );
 		};
+		$wpdb->insert( $wpdb->prefix . 'psz_payment_receipts', array( 'plan_id' => $plan, 'bank_account_id' => 'a', 'bank_operation_id' => 'op-' . $plan, 'amount_minor' => 30000, 'currency' => 'PLN', 'booked_on' => gmdate( 'Y-m-d' ), 'entered_at' => $now, 'operator_id' => 1, 'status' => 'allocated' ) );
 		assert_true( array() === $get(), 'zwrot jeszcze niewykonany nie jest wypływem' );
 		assert_true( \Pracownia\Portal\Installments\PlanCancellation::markRefundDone( $plan ), 'oznaczenie zwrotu' );
 		$rows = $get();
-		assert_true( 1 === count( $rows ) && '-400.00' === $rows[0]['gross'] && $event === $rows[0]['event_id'] && 'plan-refund-' . $plan === $rows[0]['source_id'], 'ujemny zwrot przypisany do terminu' );
+		assert_true( 1 === count( $rows ) && '-300.00' === $rows[0]['gross'] && $event === $rows[0]['event_id'] && 'plan-refund-' . $plan === $rows[0]['source_id'], 'ujemny zwrot (saldo po korektach, nie migawka 400 zł) przypisany do terminu' );
 	} finally {
 		@unlink( $file );
 	}

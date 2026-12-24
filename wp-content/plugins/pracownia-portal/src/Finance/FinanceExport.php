@@ -256,7 +256,8 @@ final class FinanceExport {
 				continue;
 			}
 			$payload = json_decode( (string) $r['payload'], true );
-			$paid    = (int) ( is_array( $payload ) ? ( $payload['paid_minor'] ?? 0 ) : 0 );
+			// Kwota zapisana przy oznaczeniu zwrotu jako wykonanego; starsze zdarzenia bez niej: migawka z anulowania.
+			$paid    = (int) ( is_array( $payload ) ? ( $payload['refunded_minor'] ?? $payload['paid_minor'] ?? 0 ) : 0 );
 			if ( $paid <= 0 ) {
 				continue;
 			}
