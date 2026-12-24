@@ -138,7 +138,13 @@ final class AccountPanel {
 			return PageBand::band( 'Panel uczestnika', $titles[ $endpoint ], '', null );
 		}
 		$lead = 0 === $count ? 'Tu zobaczysz szkolenia, na które się zapiszesz.' : 'Twoje szkolenia i zamówienia w jednym miejscu.';
-		return PageBand::band( 'Panel uczestnika', '' !== $name ? 'Dzień dobry, ' . $name : 'Dzień dobry', $lead, $count > 0 ? array( (string) $count, self::plural( $count ) ) : null );
+		return PageBand::band( 'Panel uczestnika', self::greeting() . ( '' !== $name ? ', ' . $name : '' ), $lead, $count > 0 ? array( (string) $count, self::plural( $count ) ) : null );
+	}
+
+	/** „Dzień dobry” od 5:00 do 18:59, „Dobry wieczór” od 19:00 do 4:59 (czas strony). */
+	public static function greeting( ?int $hour = null ): string {
+		$h = $hour ?? (int) wp_date( 'G' );
+		return $h >= 5 && $h < 19 ? 'Dzień dobry' : 'Dobry wieczór';
 	}
 
 	public static function login_open(): void {
