@@ -1120,3 +1120,10 @@ test( 'eksport finansów: wykonany zwrot po anulowaniu planu rat jako ujemna poz
 		@unlink( $file );
 	}
 } );
+
+test( 'panel: powitanie zależne od godziny', static function (): void {
+	assert_same( 'Dzień dobry', \Pracownia\Portal\View\AccountPanel::greeting( 5 ) );
+	assert_same( 'Dzień dobry', \Pracownia\Portal\View\AccountPanel::greeting( 18 ) );
+	assert_same( 'Dobry wieczór', \Pracownia\Portal\View\AccountPanel::greeting( 19 ) );
+	assert_same( 'Dobry wieczór', \Pracownia\Portal\View\AccountPanel::greeting( 4 ) );
+} );
