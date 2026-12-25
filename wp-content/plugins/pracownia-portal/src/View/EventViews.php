@@ -30,8 +30,14 @@ final class EventViews {
 			$h .= '<div class="psz-date-row"><div class="psz-plaque' . ( mb_strlen( (string) $p['day'] ) > 2 ? ' psz-plaque--range' : '' ) . '"><span class="psz-plaque__weekday">' . esc_html( $p['weekday'] ) . '</span>'
 				. '<span class="psz-plaque__day">' . esc_html( $p['day'] ) . '</span>'
 				. '<span class="psz-plaque__month">' . esc_html( $p['month_year'] ) . '</span></div>';
-			$h .= '<div class="psz-facts"><p class="psz-facts__range">' . esc_html( (string) $e['range'] . ( '' !== $e['time_range'] ? ', ' . $e['time_range'] : '' ) ) . '</p><ul class="psz-facts__list">';
-			$h .= '<li class="psz-fact psz-fact--time">' . HeroViews::icon( 'clock' ) . esc_html( '' !== $e['time_range'] ? self::duration( $e ) : 'Godziny według harmonogramu sesji' ) . '</li>';
+			// Data jest na plakietce obok – tu bez powtórzenia: liczba dni z kalendarzem, godziny z zegarem.
+			$h .= '<div class="psz-facts"><ul class="psz-facts__list">';
+			if ( '' !== $e['time_range'] ) {
+				$h .= '<li class="psz-fact psz-fact--days">' . HeroViews::icon( 'calendar' ) . esc_html( self::duration( $e ) ) . '</li>';
+				$h .= '<li class="psz-fact psz-fact--time">' . HeroViews::icon( 'clock' ) . esc_html( (string) $e['time_range'] ) . '</li>';
+			} else {
+				$h .= '<li class="psz-fact psz-fact--time">' . HeroViews::icon( 'clock' ) . 'Godziny według harmonogramu sesji</li>';
+			}
 			$h .= '<li class="psz-fact psz-fact--place">' . HeroViews::icon( 'pin' ) . esc_html( self::place( $e ) ) . '</li>';
 			$h .= '<li class="psz-fact psz-fact--cert">' . HeroViews::icon( 'cert' ) . 'Certyfikat uczestnictwa</li></ul></div></div>';
 		} else {
