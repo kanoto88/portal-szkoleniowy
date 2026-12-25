@@ -1500,3 +1500,17 @@ main.psz-texts-main { padding-top: 0 !important; }
 	.psz-cat-events .psz-event-list { grid-template-columns: 1fr; }
 }
 .psz-acc-empty-card .psz-acc-card__head { margin-bottom: 18px; }
+
+/* Strona terminu na telefonie: mniejsza plakietka daty i zwarte plakietki faktów obok siebie. */
+@media (max-width: 720px) {
+	.psz-date-row { align-items: flex-start; gap: 12px; }
+	.psz-plaque { flex: 0 0 84px; min-height: 0; padding: 10px 6px; }
+	.psz-plaque__weekday { font-size: 9px; }
+	.psz-plaque__day { font-size: 34px; margin: 2px 0; }
+	.psz-plaque--range .psz-plaque__day { font-size: 24px; }
+	.psz-plaque__month { font-size: 10px; letter-spacing: .1em; }
+	.psz-facts { flex: 1; min-width: 0; }
+	.psz-facts__list { gap: 6px; }
+	.psz-fact { padding: 5px 9px; font-size: 13px; line-height: 1.3; gap: 6px; }
+	.psz-fact .psz-icon { width: 15px; height: 15px; }
+}
