@@ -120,7 +120,7 @@ function show(id){if(open===id){close();return;}close();var s=d.getElementById(i
 d.querySelectorAll('[data-psz-sheet]').forEach(function(t){t.addEventListener('click',function(){show(t.getAttribute('data-psz-sheet'));});});
 dim.addEventListener('click',close);d.addEventListener('keydown',function(e){if(e.key==='Escape'){close();}});
 /* Opcja 2: na stronie z paskiem zakupu nawigacja chowa się przy przewijaniu w dół i wraca przy przewijaniu w górę. */
-if(d.querySelector('.psz-buy-bar')){b.classList.add('psz-has-buybar');var y=window.scrollY,tick=false;window.addEventListener('scroll',function(){if(tick){return;}tick=true;requestAnimationFrame(function(){var n=window.scrollY;if(!open){if(n>y+8&&n>120){b.classList.add('psz-tabbar-hidden');}else if(n<y-8||n<60){b.classList.remove('psz-tabbar-hidden');}}y=n;tick=false;});},{passive:true});}
+if(d.querySelector('.psz-buy-bar')){b.classList.add('psz-has-buybar');var y=window.scrollY;window.addEventListener('scroll',function(){var n=window.scrollY;if(Math.abs(n-y)<8&&n>=60){return;}if(!open){if(n>y&&n>120){b.classList.add('psz-tabbar-hidden');}else if(n<y||n<60){b.classList.remove('psz-tabbar-hidden');}}y=n;},{passive:true});}
 })();
 JS;
 	}

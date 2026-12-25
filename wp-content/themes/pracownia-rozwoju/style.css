@@ -1547,6 +1547,7 @@ main.psz-texts-main { padding-top: 0 !important; }
 	@keyframes psz-sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 	.psz-sheet-open { overflow: hidden; }
 	.psz-sheet-open .psz-buy-bar { visibility: hidden; }
+	.psz-sheet-open .cky-btn-revisit-wrapper { visibility: hidden; }
 	.psz-sheet__grab { width: 44px; height: 4px; margin: 2px auto 12px; background: #d8d4cf; }
 	.psz-sheet__acc { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 14px; background: var(--psz-black); color: #fff; text-decoration: none; }
 	.psz-sheet__acc b { display: block; font-size: 15px; }
