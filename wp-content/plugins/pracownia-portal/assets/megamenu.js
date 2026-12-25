@@ -32,6 +32,8 @@
 	}
 
 	document.addEventListener('pointerdown', function (e) { lastPointer = e.pointerType || ''; }, true);
+	/* Klawiatura (Enter na linku) zawsze przechodzi do katalogu – kasujemy zapamiętany dotyk. */
+	document.addEventListener('keydown', function () { lastPointer = ''; }, true);
 
 	/* Kliknięcie strzałki: gdy menu otworzyło się samo po najechaniu (mysz, gładzik), kliknięcie je przypina zamiast zamykać. */
 	btn.addEventListener('click', function () {
@@ -39,7 +41,7 @@
 	});
 	/* Na ekranie dotykowym (tablet) pierwsze stuknięcie w „szkolenia” rozwija menu; link do katalogu jest w samym menu. */
 	link.addEventListener('click', function (e) {
-		if (desktop.matches && panel.hidden && ('touch' === lastPointer || 'pen' === lastPointer)) {
+		if (desktop.matches && panel.hidden && e.detail > 0 && ('touch' === lastPointer || 'pen' === lastPointer)) {
 			e.preventDefault();
 			setOpen(true, 'click');
 		}
