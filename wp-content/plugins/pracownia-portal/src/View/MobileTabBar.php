@@ -134,7 +134,18 @@ final class MobileTabBar {
 		if ( ! $post instanceof \WP_Post || 'wp_navigation' !== $post->post_type || 'publish' !== $post->post_status ) {
 			return array();
 		}
-		$norm  = static fn( string $u ): string => '/' . trim( (string) wp_parse_url( $u, PHP_URL_PATH ), '/' ) . '/';
+		$home  = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		$norm  = static function ( string $u ) use ( $home ): string {
+			$p    = wp_parse_url( $u );
+			$p    = is_array( $p ) ? $p : array();
+			$host = strtolower( (string) ( $p['host'] ?? '' ) );
+			$key  = '' !== $host && $host !== $home ? ( strtolower( (string) ( $p['scheme'] ?? 'https' ) ) . '://' . $host ) : '';
+			$path = trim( (string) ( $p['path'] ?? '' ), '/' );
+			$key .= '' === $path ? '/' : '/' . $path . '/';
+			$key .= isset( $p['query'] ) && '' !== $p['query'] ? '?' . $p['query'] : '';
+			$key .= isset( $p['fragment'] ) && '' !== $p['fragment'] ? '#' . $p['fragment'] : '';
+			return $key;
+		};
 		$known = array_map( $norm, array_filter( $known ) );
 		$out   = array();
 		$walk  = static function ( array $blocks ) use ( &$walk, &$out, &$known, $norm ): void {
@@ -162,7 +173,9 @@ final class MobileTabBar {
 function close(back){if(!open){return;}var s=d.getElementById(open);s.hidden=true;dim.hidden=true;b.classList.remove('psz-sheet-open');var t=d.querySelector('[data-psz-sheet="'+open+'"]');if(t){t.setAttribute('aria-expanded','false');t.classList.remove('is-on');if(back!==false){t.focus();}}open=null;}
 function show(id){if(open===id){close();return;}close(false);var s=d.getElementById(id);if(!s){return;}s.hidden=false;dim.hidden=false;b.classList.add('psz-sheet-open');b.classList.remove('psz-tabbar-hidden');open=id;var t=d.querySelector('[data-psz-sheet="'+id+'"]');t.setAttribute('aria-expanded','true');t.classList.add('is-on');var f=s.querySelector('input,a');if(f){setTimeout(function(){f.focus();},60);}}
 d.querySelectorAll('[data-psz-sheet]').forEach(function(t){t.addEventListener('click',function(){show(t.getAttribute('data-psz-sheet'));});});
-dim.addEventListener('click',close);d.addEventListener('keydown',function(e){if(!open){return;}if(e.key==='Escape'){close();return;}if(e.key!=='Tab'){return;}
+dim.addEventListener('click',close);
+/* Po obróceniu lub poszerzeniu ekranu ponad próg telefonu arkusz znika z widoku – zamykamy go, żeby nie trzymał fokusu. */
+var mq=window.matchMedia('(max-width: 720px)'),mqf=function(){if(!mq.matches){close(false);}};if(mq.addEventListener){mq.addEventListener('change',mqf);}else if(mq.addListener){mq.addListener(mqf);}d.addEventListener('keydown',function(e){if(!open){return;}if(!d.getElementById(open).getClientRects().length){close(false);return;}if(e.key==='Escape'){close();return;}if(e.key!=='Tab'){return;}
 /* Fokus zostaje w otwartym arkuszu (wraz z przyciskiem, który go otworzył – nim też można go zamknąć). */
 var s=d.getElementById(open),t=d.querySelector('[data-psz-sheet="'+open+'"]'),f=[].slice.call(s.querySelectorAll('a[href],button,input,select,textarea'));f.push(t);var i=f.indexOf(d.activeElement);
 e.preventDefault();var n=i<0?0:(i+(e.shiftKey?-1:1)+f.length)%f.length;f[n].focus();});
