@@ -43,7 +43,7 @@ final class HeroViews {
 		$h  = '<article class="psz-hero-slide" id="psz-slide-' . ( $i + 1 ) . '" role="group" aria-roledescription="slajd" aria-label="' . esc_attr( ( $i + 1 ) . ' z ' . $count ) . '">';
 		$h .= '<div class="psz-hero-slide__photo">' . $photo . '</div>';
 		$h .= '<div class="psz-hero-slide__text"><p class="psz-hero-slide__kind"><span class="psz-kind psz-kind--' . ( $t['is_course'] ? 'online' : 'live' ) . '">' . esc_html( self::kind( $t ) ) . '</span></p>';
-		$h .= '<h2 class="psz-hero-slide__title">' . esc_html( (string) $t['title'] ) . '</h2>';
+		$h .= '<h2 class="psz-hero-slide__title"><a href="' . esc_url( $url ) . '">' . esc_html( (string) $t['title'] ) . '</a></h2>';
 		if ( '' !== (string) $t['summary'] ) {
 			$h .= '<p class="psz-hero-slide__summary">' . esc_html( wp_trim_words( (string) $t['summary'], 32, '…' ) ) . '</p>';
 		}
