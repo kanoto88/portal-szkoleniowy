@@ -1135,3 +1135,12 @@ test( 'menu mobilne: dolny pasek z panelem uczestnika i arkuszami', static funct
 	$h = (string) ob_get_clean();
 	assert_true( false !== strpos( $h, 'class="psz-tabbar"' ) && false !== strpos( $h, 'Zaloguj' ) && false !== strpos( $h, 'id="psz-sheet-more"' ) && false !== strpos( $h, 'name="szukaj"' ), 'pasek, panel i arkusze' );
 } );
+
+test( 'menu mobilne: dodatkowe pozycje z menu głównego trafiają do „Więcej”', static function (): void {
+	$id = \Pracownia\Portal\Admin\MainMenu::ensure();
+	$p  = get_post( $id );
+	wp_update_post( array( 'ID' => $id, 'post_content' => $p->post_content . '<!-- wp:navigation-link {"label":"Dla szkół","url":"/dla-szkol/","kind":"custom"} /-->' ) );
+	$x = \Pracownia\Portal\View\MobileTabBar::extra_links( array( '/szkolenia/', '/terminy/', '/konto/', '/prowadzacy/', '/faq/', '/kontakt/' ) );
+	wp_update_post( array( 'ID' => $id, 'post_content' => $p->post_content ) );
+	assert_true( array( 'Dla szkół' ) === array_column( $x, 'label' ), 'tylko nowa pozycja: ' . wp_json_encode( $x ) );
+} );

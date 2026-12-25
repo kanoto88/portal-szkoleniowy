@@ -1559,6 +1559,9 @@ main.psz-texts-main { padding-top: 0 !important; }
 	.psz-sheet__grid .psz-tb-i { width: 20px; height: 20px; color: var(--psz-red); }
 	.psz-sheet__grid b { font-size: 15px; }
 	.psz-sheet__grid small { font-size: 12px; color: var(--psz-grey-1, #5a5651); }
+	.psz-sheet__more { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--psz-black); }
+	.psz-sheet__more a { display: flex; justify-content: space-between; padding: 12px 2px; border-bottom: 1px solid #e6e1da; color: var(--psz-black); text-decoration: none; font-weight: 600; font-size: 15px; }
+	.psz-sheet__more span { color: var(--psz-red); }
 	.psz-sheet__row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; font-size: 13px; }
 	.psz-sheet__row a { color: var(--psz-grey-1, #5a5651); }
 	.psz-sheet__soc { display: flex; gap: 6px; }
