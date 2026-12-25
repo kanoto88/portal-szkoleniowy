@@ -106,7 +106,11 @@ final class EventViews {
 	private static function place( array $e ): string {
 		if ( $e['is_online'] ) {
 			$tz = (string) ( $e['scheduled'][0]['timezone'] ?? '' );
-			return '' !== $tz ? "Online (czas: {$tz})" : 'Online';
+			if ( '' === $tz ) {
+				return 'Online';
+			}
+			// Krótko, żeby plakietka mieściła się w linii: „czas polski” albo samo miasto strefy.
+			return 'Europe/Warsaw' === $tz ? 'Online · czas polski' : 'Online · czas ' . str_replace( '_', ' ', (string) substr( (string) strrchr( '/' . $tz, '/' ), 1 ) );
 		}
 		$l = $e['location'];
 		return trim( $l['city'] . ( '' !== $l['name'] ? ', ' . $l['name'] : '' ), ', ' );
