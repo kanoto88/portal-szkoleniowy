@@ -106,19 +106,79 @@ final class MobileTabBar {
 		}
 		$fb = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.8v3h2.6V21z"/></svg>';
 		$ig = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".9" fill="currentColor" stroke="none"/></svg>';
-		$h .= '</div><div class="psz-sheet__row"><a href="mailto:' . esc_attr( self::EMAIL ) . '">' . esc_html( self::EMAIL ) . '</a><span class="psz-sheet__soc"><a href="' . esc_url( HeaderAccount::FACEBOOK ) . '" target="_blank" rel="noopener" aria-label="Facebook">' . $fb . '</a><a href="' . esc_url( HeaderAccount::INSTAGRAM ) . '" target="_blank" rel="noopener" aria-label="Instagram">' . $ig . '</a></span></div></div>';
+		$h .= '</div>';
+		$extra = self::extra_links( array_merge( array( '/szkolenia/', '/terminy/', $accP ), array_column( $tiles, 0 ) ) );
+		if ( array() !== $extra ) {
+			$h .= '<ul class="psz-sheet__more">';
+			foreach ( $extra as $l ) {
+				$h .= '<li><a href="' . esc_url( $l['url'] ) . '">' . esc_html( $l['label'] ) . ' <span aria-hidden="true">→</span></a></li>';
+			}
+			$h .= '</ul>';
+		}
+		$h .= '<div class="psz-sheet__row"><a href="mailto:' . esc_attr( self::EMAIL ) . '">' . esc_html( self::EMAIL ) . '</a><span class="psz-sheet__soc"><a href="' . esc_url( HeaderAccount::FACEBOOK ) . '" target="_blank" rel="noopener" aria-label="Facebook">' . $fb . '</a><a href="' . esc_url( HeaderAccount::INSTAGRAM ) . '" target="_blank" rel="noopener" aria-label="Instagram">' . $ig . '</a></span></div></div>';
 		$h .= '<div class="psz-sheet-dim" hidden></div>';
 		$h .= '<script>' . self::script() . '</script>';
 		echo $h; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- zbudowane z esc_*()
 	}
 
+	/**
+	 * Pozycje z menu głównego (Wygląd → Menu strony), których nie ma na pasku ani w kaflach „Więcej” –
+	 * żeby zmiany w menu były widoczne także na telefonie.
+	 *
+	 * @param list<string> $known ścieżki już dostępne w menu mobilnym
+	 * @return list<array{url:string,label:string}>
+	 */
+	public static function extra_links( array $known ): array {
+		$id   = (int) get_option( \Pracownia\Portal\Admin\MainMenu::OPTION );
+		$post = $id > 0 ? get_post( $id ) : null;
+		if ( ! $post instanceof \WP_Post || 'wp_navigation' !== $post->post_type || 'publish' !== $post->post_status ) {
+			return array();
+		}
+		$home  = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		$norm  = static function ( string $u ) use ( $home ): string {
+			$p    = wp_parse_url( $u );
+			$p    = is_array( $p ) ? $p : array();
+			$host = strtolower( (string) ( $p['host'] ?? '' ) );
+			$key  = '' !== $host && $host !== $home ? ( strtolower( (string) ( $p['scheme'] ?? 'https' ) ) . '://' . $host ) : '';
+			$path = trim( (string) ( $p['path'] ?? '' ), '/' );
+			$key .= '' === $path ? '/' : '/' . $path . '/';
+			$key .= isset( $p['query'] ) && '' !== $p['query'] ? '?' . $p['query'] : '';
+			$key .= isset( $p['fragment'] ) && '' !== $p['fragment'] ? '#' . $p['fragment'] : '';
+			return $key;
+		};
+		$known = array_map( $norm, array_filter( $known ) );
+		$out   = array();
+		$walk  = static function ( array $blocks ) use ( &$walk, &$out, &$known, $norm ): void {
+			foreach ( $blocks as $b ) {
+				if ( in_array( $b['blockName'] ?? '', array( 'core/navigation-link', 'core/navigation-submenu' ), true ) ) {
+					$url   = (string) ( $b['attrs']['url'] ?? '' );
+					$label = trim( wp_strip_all_tags( (string) ( $b['attrs']['label'] ?? '' ) ) );
+					if ( '' !== $url && '' !== $label && ! in_array( $norm( $url ), $known, true ) ) {
+						$known[] = $norm( $url );
+						$out[]   = array( 'url' => $url, 'label' => $label );
+					}
+				}
+				if ( ! empty( $b['innerBlocks'] ) ) {
+					$walk( $b['innerBlocks'] );
+				}
+			}
+		};
+		$walk( parse_blocks( (string) $post->post_content ) );
+		return $out;
+	}
+
 	private static function script(): string {
 		return <<<'JS'
 (function(){var d=document,b=d.body,dim=d.querySelector('.psz-sheet-dim'),open=null;
-function close(){if(!open){return;}var s=d.getElementById(open);s.hidden=true;dim.hidden=true;b.classList.remove('psz-sheet-open');var t=d.querySelector('[data-psz-sheet="'+open+'"]');if(t){t.setAttribute('aria-expanded','false');t.classList.remove('is-on');}open=null;}
-function show(id){if(open===id){close();return;}close();var s=d.getElementById(id);if(!s){return;}s.hidden=false;dim.hidden=false;b.classList.add('psz-sheet-open');b.classList.remove('psz-tabbar-hidden');open=id;var t=d.querySelector('[data-psz-sheet="'+id+'"]');t.setAttribute('aria-expanded','true');t.classList.add('is-on');var f=s.querySelector('input,a');if(f){setTimeout(function(){f.focus();},60);}}
+function close(back){if(!open){return;}var s=d.getElementById(open);s.hidden=true;dim.hidden=true;b.classList.remove('psz-sheet-open');var t=d.querySelector('[data-psz-sheet="'+open+'"]');if(t){t.setAttribute('aria-expanded','false');t.classList.remove('is-on');if(back!==false){t.focus();}}open=null;}
+function show(id){if(open===id){close();return;}close(false);var s=d.getElementById(id);if(!s){return;}s.hidden=false;dim.hidden=false;b.classList.add('psz-sheet-open');b.classList.remove('psz-tabbar-hidden');open=id;var t=d.querySelector('[data-psz-sheet="'+id+'"]');t.setAttribute('aria-expanded','true');t.classList.add('is-on');var f=s.querySelector('input,a');if(f){setTimeout(function(){f.focus();},60);}}
 d.querySelectorAll('[data-psz-sheet]').forEach(function(t){t.addEventListener('click',function(){show(t.getAttribute('data-psz-sheet'));});});
-dim.addEventListener('click',close);d.addEventListener('keydown',function(e){if(e.key==='Escape'){close();}});
+dim.addEventListener('click',close);
+/* Po obróceniu lub poszerzeniu ekranu ponad próg telefonu arkusz znika z widoku – zamykamy go, żeby nie trzymał fokusu. */
+var mq=window.matchMedia('(max-width: 720px)'),mqf=function(){if(!mq.matches){close(false);}};if(mq.addEventListener){mq.addEventListener('change',mqf);}else if(mq.addListener){mq.addListener(mqf);}d.addEventListener('keydown',function(e){if(!open){return;}if(!d.getElementById(open).getClientRects().length){close(false);return;}if(e.key==='Escape'){close();return;}if(e.key!=='Tab'){return;}
+/* Fokus zostaje w otwartym arkuszu (wraz z przyciskiem, który go otworzył – nim też można go zamknąć). */
+var s=d.getElementById(open),t=d.querySelector('[data-psz-sheet="'+open+'"]'),f=[].slice.call(s.querySelectorAll('a[href],button,input,select,textarea'));f.push(t);var i=f.indexOf(d.activeElement);
+e.preventDefault();var n=i<0?0:(i+(e.shiftKey?-1:1)+f.length)%f.length;f[n].focus();});
 /* Opcja 2: na stronie z paskiem zakupu nawigacja chowa się przy przewijaniu w dół i wraca przy przewijaniu w górę. */
 if(d.querySelector('.psz-buy-bar')){b.classList.add('psz-has-buybar');var y=window.scrollY;window.addEventListener('scroll',function(){var n=window.scrollY;if(Math.abs(n-y)<8&&n>=60){return;}if(!open){if(n>y&&n>120){b.classList.add('psz-tabbar-hidden');}else if(n<y||n<60){b.classList.remove('psz-tabbar-hidden');}}y=n;},{passive:true});}
 })();
