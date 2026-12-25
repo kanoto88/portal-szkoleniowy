@@ -30,6 +30,7 @@ final class Plugin {
 		\Pracownia\Portal\View\CheckoutBand::register();
 		\Pracownia\Portal\View\AccountPanel::register();
 		\Pracownia\Portal\View\HeaderAccount::register();
+		\Pracownia\Portal\View\MobileTabBar::register();
 		add_action( 'init', array( \Pracownia\Portal\View\Texts::class, 'register' ) );
 		\Pracownia\Portal\Admin\TextAuthorBox::register();
 		\Pracownia\Portal\View\ProductLink::register();

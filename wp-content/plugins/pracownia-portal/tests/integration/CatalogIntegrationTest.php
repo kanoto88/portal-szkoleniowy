@@ -1127,3 +1127,11 @@ test( 'panel: powitanie zależne od godziny', static function (): void {
 	assert_same( 'Dobry wieczór', \Pracownia\Portal\View\AccountPanel::greeting( 19 ) );
 	assert_same( 'Dobry wieczór', \Pracownia\Portal\View\AccountPanel::greeting( 4 ) );
 } );
+
+test( 'menu mobilne: dolny pasek z panelem uczestnika i arkuszami', static function (): void {
+	wp_set_current_user( 0 );
+	ob_start();
+	\Pracownia\Portal\View\MobileTabBar::render();
+	$h = (string) ob_get_clean();
+	assert_true( false !== strpos( $h, 'class="psz-tabbar"' ) && false !== strpos( $h, 'Zaloguj' ) && false !== strpos( $h, 'id="psz-sheet-more"' ) && false !== strpos( $h, 'name="szukaj"' ), 'pasek, panel i arkusze' );
+} );
