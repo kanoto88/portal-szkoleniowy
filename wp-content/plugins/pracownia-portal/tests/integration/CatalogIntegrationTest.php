@@ -1152,5 +1152,6 @@ test( 'nagłówek na telefonie: lupa otwiera arkusz wyszukiwania, pasek ma Prowa
 	\Pracownia\Portal\View\MobileTabBar::render();
 	$h = (string) ob_get_clean();
 	assert_true( false !== strpos( $t, 'class="psz-hd-search" data-psz-sheet="psz-sheet-search"' ), 'lupa w nagłówku' );
-	assert_true( false !== strpos( $h, '>Prowadzący</a>' ) && false !== strpos( $h, '>Kontakt</a>' ) && false === strpos( $h, '>Szukaj</button>' ), 'pasek' );
+	$nav = (string) strstr( (string) strstr( $h, '<nav class="psz-tabbar"' ), '</nav>', true );
+	assert_true( false !== strpos( $nav, '>Prowadzący</a>' ) && false !== strpos( $nav, '>Kontakt</a>' ) && false === strpos( $nav, 'psz-sheet-search' ), 'pasek' );
 } );

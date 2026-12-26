@@ -1605,10 +1605,12 @@ main.psz-texts-main { padding-top: 0 !important; }
 	.psz-hero-slider.is-rail .psz-hero-slide__title { font-size: 20px; line-height: 1.2; }
 	.psz-hero-slider.is-rail .psz-hero-slide__title a::after { content: ''; position: absolute; inset: 0; }
 	.psz-hero-slider.is-rail .psz-hero-slide { position: relative; }
-	.psz-hero-slider.is-rail .psz-hero-slide__summary, .psz-hero-slider.is-rail .psz-hero-slide__buy { display: none; }
+	/* Bez opisu i osobnego przycisku (cała karta jest linkiem); cena zostaje. */
+	.psz-hero-slider.is-rail .psz-hero-slide__summary, .psz-hero-slider.is-rail .psz-hero-slide__cta { display: none; }
+	.psz-hero-slider.is-rail .psz-hero-slide__buy { margin-top: auto; padding-top: 4px; }
+	.psz-hero-slider.is-rail .psz-hero-slide__price { font-size: 18px; }
 	.psz-hero-slider.is-rail .psz-hero-slide__facts { gap: 4px; margin: 0; font-size: 13px; color: var(--psz-grey-2); }
 	.psz-hero-slider.is-rail .psz-hero-slide__facts li:has(.psz-icon) .psz-icon { width: 15px; height: 15px; }
-	.psz-hero-slider.is-rail .psz-hero-slide:has(.psz-hero-slide__date) .psz-hero-slide__facts li:first-child { display: none; }
 	/* Kreski zamiast kwadratów pod kartami. */
 	.psz-hero-slider.is-rail .psz-hero-slider__bar { justify-content: flex-start; margin-top: 14px; }
 	.psz-hero-slider.is-rail .psz-hero-slider__item { width: 26px; height: 16px; }
