@@ -1144,3 +1144,13 @@ test( 'menu mobilne: dodatkowe pozycje z menu głównego trafiają do „Więcej
 	wp_update_post( array( 'ID' => $id, 'post_content' => $p->post_content ) );
 	assert_true( array( 'Dla szkół', 'Trauma', 'Inna' ) === array_column( $x, 'label' ), 'tylko nowa pozycja: ' . wp_json_encode( $x ) );
 } );
+
+test( 'nagłówek na telefonie: lupa otwiera arkusz wyszukiwania, pasek ma Prowadzący i Kontakt', static function (): void {
+	wp_set_current_user( 0 );
+	$t = \Pracownia\Portal\View\HeaderAccount::tools();
+	ob_start();
+	\Pracownia\Portal\View\MobileTabBar::render();
+	$h = (string) ob_get_clean();
+	assert_true( false !== strpos( $t, 'class="psz-hd-search" data-psz-sheet="psz-sheet-search"' ), 'lupa w nagłówku' );
+	assert_true( false !== strpos( $h, '>Prowadzący</a>' ) && false !== strpos( $h, '>Kontakt</a>' ) && false === strpos( $h, '>Szukaj</button>' ), 'pasek' );
+} );

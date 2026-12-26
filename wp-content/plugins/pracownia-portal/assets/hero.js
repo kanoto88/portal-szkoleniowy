@@ -20,12 +20,40 @@
 				if (i === current) { a.setAttribute('aria-current', 'true'); } else { a.removeAttribute('aria-current'); }
 			});
 		}
-		function running() { return !userPaused && !hover && !focus; }
+		function running() { return !rail && !userPaused && !hover && !focus; }
 		function sync() {
 			if (timer) { clearInterval(timer); timer = null; }
 			if (running()) { timer = setInterval(function () { show(current + 1); }, INTERVAL); }
 			slidesBox.setAttribute('aria-live', running() ? 'off' : 'polite');
 		}
+
+		/* Telefon: wszystkie slajdy obok siebie w pasie przewijanym palcem, bez automatycznego przełączania. */
+		var phone = window.matchMedia('(max-width: 720px)');
+		var rail = false;
+		function setRail(on) {
+			rail = on;
+			root.classList.toggle('is-rail', on);
+			if (on) {
+				slides.forEach(function (s) { s.hidden = false; });
+				pause.hidden = true;
+				slidesBox.setAttribute('aria-live', 'off');
+				if (timer) { clearInterval(timer); timer = null; }
+			} else {
+				slidesBox.scrollLeft = 0;
+				pause.hidden = false;
+				show(current);
+				sync();
+			}
+		}
+		slidesBox.addEventListener('scroll', function () {
+			if (!rail) { return; }
+			var w = slides[0].offsetWidth + 12, n = Math.round(slidesBox.scrollLeft / w);
+			n = Math.max(0, Math.min(slides.length - 1, n));
+			if (n !== current) {
+				current = n;
+				items.forEach(function (a, i) { if (i === n) { a.setAttribute('aria-current', 'true'); } else { a.removeAttribute('aria-current'); } });
+			}
+		}, { passive: true });
 
 		root.classList.add('is-ready');
 		pause.hidden = false;
@@ -36,7 +64,11 @@
 		label();
 		pause.addEventListener('click', function () { userPaused = !userPaused; label(); sync(); });
 		items.forEach(function (a, i) {
-			a.addEventListener('click', function (e) { e.preventDefault(); show(i); sync(); });
+			a.addEventListener('click', function (e) {
+				e.preventDefault();
+				if (rail) { slidesBox.scrollTo({ left: slides[i].offsetLeft - slides[0].offsetLeft, behavior: reduce ? 'auto' : 'smooth' }); return; }
+				show(i); sync();
+			});
 		});
 		root.addEventListener('mouseenter', function () { hover = true; sync(); });
 		root.addEventListener('mouseleave', function () { hover = false; sync(); });
@@ -46,6 +78,9 @@
 		});
 		show(0);
 		sync();
+		if (phone.matches) { setRail(true); }
+		var onPhone = function () { setRail(phone.matches); };
+		if (phone.addEventListener) { phone.addEventListener('change', onPhone); } else if (phone.addListener) { phone.addListener(onPhone); }
 	}
 
 	document.addEventListener('DOMContentLoaded', function () {

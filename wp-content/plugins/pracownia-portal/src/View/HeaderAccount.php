@@ -92,6 +92,10 @@ final class HeaderAccount {
 			$icon    = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></g></svg>';
 			$account = '<a class="psz-account" href="' . esc_url( self::accountUrl() ) . '"><span class="psz-account__av" aria-hidden="true">' . $icon . '</span><span class="psz-account__txt">Panel<small>Zaloguj się</small></span></a>';
 		}
-		return '<span class="psz-site-header__tools">' . self::social() . '<span class="psz-site-header__sep" aria-hidden="true"></span>' . $account . '</span>';
+		// Na telefonie: lupa otwiera arkusz wyszukiwania z dolnego paska (MobileTabBar); bez paska (strona zamówienia) jej nie ma.
+		$search = MobileTabBar::enabled()
+			? '<button type="button" class="psz-hd-search" data-psz-sheet="psz-sheet-search" aria-expanded="false" aria-controls="psz-sheet-search" aria-label="Szukaj szkolenia"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></g></svg></button>'
+			: '';
+		return '<span class="psz-site-header__tools">' . self::social() . '<span class="psz-site-header__sep" aria-hidden="true"></span>' . $search . $account . '</span>';
 	}
 }
