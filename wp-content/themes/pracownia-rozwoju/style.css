@@ -1574,3 +1574,46 @@ main.psz-texts-main { padding-top: 0 !important; }
 	/* Przycisk ustawień cookies i inne pływające elementy nad paskiem. */
 	.psz-has-tabbar .cky-btn-revisit-wrapper, .psz-has-tabbar #cookie-law-info-again { bottom: calc(var(--psz-tabbar-h) + 12px) !important; }
 }
+
+/* ---------- Telefon, nagłówek B: lupa i panel w nagłówku, hasło i karty szkoleń przewijane palcem ---------- */
+.psz-hd-search, .psz-hero-slide__date { display: none; }
+@media (max-width: 720px) {
+	.psz-site-header__tools { display: flex; align-items: center; gap: 8px; margin: 0 0 0 auto; order: 2; }
+	.psz-site-header__tools .psz-social, .psz-site-header__sep { display: none; }
+	.psz-site-header .psz-minicart { order: 3; margin: 0 0 0 4px; }
+	.psz-hd-search { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--psz-black); background: #fff; color: var(--psz-black); cursor: pointer; }
+	.psz-hd-search svg { width: 20px; height: 20px; }
+	.psz-hd-search.is-on { background: var(--psz-black); color: #fff; }
+	.psz-site-header__tools .psz-account__txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+	.psz-site-header__tools .psz-account__av { width: 40px; height: 40px; border-radius: 0; background: var(--psz-black); color: #fff; border-color: var(--psz-black); }
+	.psz-site-header__tools .psz-account.is-in .psz-account__av::after { right: -4px; top: -4px; }
+	/* Hasło nad kartami: podpis strony jako duży szeryfowy tytuł. */
+	.psz-home > h1.psz-sr-only { padding: 22px 0 14px; color: var(--psz-black); font: 500 27px/1.12 var(--psz-serif); letter-spacing: 0; text-transform: none; }
+	/* Karty szkoleń przewijane palcem; następna wystaje z prawej. */
+	.psz-home .psz-hero-slider.is-rail { padding-bottom: 20px; }
+	.psz-hero-slider.is-rail .psz-hero-slider__slides { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 0 16px 4px; scroll-padding: 0 16px; scrollbar-width: none; }
+	.psz-hero-slider.is-rail .psz-hero-slider__slides::-webkit-scrollbar { display: none; }
+	.psz-hero-slider.is-rail .psz-hero-slide { flex: 0 0 82%; display: flex; flex-direction: column; min-height: 0; margin: 0; scroll-snap-align: start; background: #fff; border: 1px solid var(--psz-black); }
+	.psz-hero-slider.is-rail .psz-hero-slide[hidden] { display: flex; }
+	.psz-hero-slider.is-rail .psz-hero-slide__photo { margin: 0; min-height: 0; height: 180px; flex: none; }
+	.psz-hero-slider.is-rail .psz-hero-slide__photo::before { display: none; }
+	.psz-hero-slider.is-rail .psz-hero-slide__photo::after { width: 14px; height: 14px; }
+	.psz-hero-slider.is-rail .psz-hero-slide__date { position: absolute; left: 0; bottom: 0; z-index: 1; display: flex; align-items: baseline; gap: 6px; padding: 8px 12px; background: var(--psz-black); color: #f2b3b8; }
+	.psz-hero-slider.is-rail .psz-hero-slide__date b { font: 500 24px/1 var(--psz-serif); }
+	.psz-hero-slider.is-rail .psz-hero-slide__date small { font-size: 11px; font-weight: 700; letter-spacing: .14em; }
+	.psz-hero-slider.is-rail .psz-hero-slide__text { flex: 1; justify-content: flex-start; gap: 8px; padding: 14px 14px 16px; background: #fff; }
+	.psz-hero-slider.is-rail .psz-hero-slide__title { font-size: 20px; line-height: 1.2; }
+	.psz-hero-slider.is-rail .psz-hero-slide__title a::after { content: ''; position: absolute; inset: 0; }
+	.psz-hero-slider.is-rail .psz-hero-slide { position: relative; }
+	/* Bez opisu i osobnego przycisku (cała karta jest linkiem); cena zostaje. */
+	.psz-hero-slider.is-rail .psz-hero-slide__summary, .psz-hero-slider.is-rail .psz-hero-slide__cta { display: none; }
+	.psz-hero-slider.is-rail .psz-hero-slide__buy { margin-top: auto; padding-top: 4px; }
+	.psz-hero-slider.is-rail .psz-hero-slide__price { font-size: 18px; }
+	.psz-hero-slider.is-rail .psz-hero-slide__facts { gap: 4px; margin: 0; font-size: 13px; color: var(--psz-grey-2); }
+	.psz-hero-slider.is-rail .psz-hero-slide__facts li:has(.psz-icon) .psz-icon { width: 15px; height: 15px; }
+	/* Kreski zamiast kwadratów pod kartami. */
+	.psz-hero-slider.is-rail .psz-hero-slider__bar { justify-content: flex-start; margin-top: 14px; }
+	.psz-hero-slider.is-rail .psz-hero-slider__item { width: 26px; height: 16px; }
+	.psz-hero-slider.is-rail .psz-hero-slider__item::before { left: 0; top: 7px; width: 22px; height: 3px; border: 0; background: var(--psz-line); }
+	.psz-hero-slider.is-rail .psz-hero-slider__item[aria-current="true"]::before { background: var(--psz-red); }
+}

@@ -41,7 +41,10 @@ final class HeroViews {
 			: '<span class="psz-hero-slide__art" aria-hidden="true"><span>' . esc_html( self::kind( $t ) ) . '</span></span>';
 
 		$h  = '<article class="psz-hero-slide" id="psz-slide-' . ( $i + 1 ) . '" role="group" aria-roledescription="slajd" aria-label="' . esc_attr( ( $i + 1 ) . ' z ' . $count ) . '">';
-		$h .= '<div class="psz-hero-slide__photo">' . $photo . '</div>';
+		$plq = null !== $next && is_array( $next['plaque'] ?? null ) ? $next['plaque'] : null;
+		// Plakietka z datą na zdjęciu – widoczna tylko na telefonie (karty przewijane palcem); data jest też w faktach.
+		$date = null !== $plq ? '<span class="psz-hero-slide__date" aria-hidden="true"><b>' . esc_html( (string) $plq['day'] ) . '</b><small>' . esc_html( mb_strtoupper( mb_substr( (string) strtok( (string) $plq['month_year'], ' ' ), 0, 3 ) ) ) . '</small></span>' : '';
+		$h .= '<div class="psz-hero-slide__photo">' . $photo . $date . '</div>';
 		$h .= '<div class="psz-hero-slide__text"><p class="psz-hero-slide__kind"><span class="psz-kind psz-kind--' . ( $t['is_course'] ? 'online' : 'live' ) . '">' . esc_html( self::kind( $t ) ) . '</span></p>';
 		$h .= '<h2 class="psz-hero-slide__title"><a href="' . esc_url( $url ) . '">' . esc_html( (string) $t['title'] ) . '</a></h2>';
 		if ( '' !== (string) $t['summary'] ) {

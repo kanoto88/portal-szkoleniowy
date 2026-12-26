@@ -1,6 +1,6 @@
 <?php
 /**
- * Menu mobilne (wariant C): dolny pasek nawigacji jak w aplikacji – Szkolenia, Kalendarz, Szukaj, Panel, Więcej –
+ * Menu mobilne (wariant C): dolny pasek nawigacji jak w aplikacji – Szkolenia, Kalendarz, Prowadzący, Kontakt, Więcej (szukaj i panel są w nagłówku) –
  * oraz arkusze „Więcej” (karta panelu uczestnika, pozostałe strony, kontakt) i „Szukaj”.
  * Na stronie terminu przy przewijaniu w dół pasek nawigacji chowa się i zostaje sam pasek „Kup miejsce” (opcja 2).
  * Widoczny tylko na telefonie (CSS); na stronie zamówienia go nie ma, żeby nie odciągał od płatności.
@@ -27,7 +27,7 @@ final class MobileTabBar {
 		return $classes;
 	}
 
-	private static function enabled(): bool {
+	public static function enabled(): bool {
 		return ! is_admin() && ! ( function_exists( 'is_checkout' ) && is_checkout() ) && ! is_embed();
 	}
 
@@ -63,15 +63,13 @@ final class MobileTabBar {
 		$user = is_user_logged_in() ? wp_get_current_user() : null;
 		$name = null !== $user ? ( trim( (string) $user->first_name ) ?: (string) $user->display_name ) : '';
 
-		$panelTab = null !== $user
-			? '<span class="psz-tb-av" aria-hidden="true">' . esc_html( mb_strtoupper( mb_substr( $name, 0, 1 ) ) ) . '</span>Mój panel'
-			: self::svg( $i['user'] ) . 'Zaloguj';
 
 		$h  = '<nav class="psz-tabbar" aria-label="Nawigacja na telefonie">';
 		$h .= '<a class="psz-tb' . $on( 0 === strpos( $path, '/szkolenia' ) ) . '" href="' . esc_url( home_url( '/szkolenia/' ) ) . '">' . self::svg( $i['grid'] ) . 'Szkolenia</a>';
 		$h .= '<a class="psz-tb' . $on( '/terminy/' === $path ) . '" href="' . esc_url( home_url( '/terminy/' ) ) . '">' . self::svg( $i['cal'] ) . 'Kalendarz</a>';
-		$h .= '<button type="button" class="psz-tb" data-psz-sheet="psz-sheet-search" aria-expanded="false" aria-controls="psz-sheet-search">' . self::svg( $i['search'] ) . 'Szukaj</button>';
-		$h .= '<a class="psz-tb' . $on( '' !== $accP && 0 === strpos( $path, $accP ) ) . '" href="' . esc_url( $acc ) . '">' . $panelTab . '</a>';
+		// Szukaj i panel są w nagłówku (HeaderAccount::tools), więc na pasku: Prowadzący i Kontakt.
+		$h .= '<a class="psz-tb' . $on( 0 === strpos( $path, '/prowadzacy' ) ) . '" href="' . esc_url( home_url( '/prowadzacy/' ) ) . '">' . self::svg( $i['people'] ) . 'Prowadzący</a>';
+		$h .= '<a class="psz-tb' . $on( 0 === strpos( $path, '/kontakt' ) ) . '" href="' . esc_url( home_url( '/kontakt/' ) ) . '">' . self::svg( $i['mail'] ) . 'Kontakt</a>';
 		$h .= '<button type="button" class="psz-tb" data-psz-sheet="psz-sheet-more" aria-expanded="false" aria-controls="psz-sheet-more">' . self::svg( $i['menu'] ) . 'Więcej</button>';
 		$h .= '</nav>';
 
@@ -95,10 +93,8 @@ final class MobileTabBar {
 			$card = '<a class="psz-sheet__acc" href="' . esc_url( $acc ) . '"><span class="psz-tb-av psz-tb-av--lg psz-tb-av--out" aria-hidden="true">' . self::svg( $i['user'] ) . '</span><span><b>Panel uczestnika</b><small>Twoje szkolenia, zamówienia i faktury</small></span><span class="psz-sheet__acc-btn">Zaloguj</span></a>';
 		}
 		$tiles = array(
-			array( '/prowadzacy/', 'people', 'Prowadzący', 'kto prowadzi szkolenia' ),
 			array( '/teksty/', 'doc', 'Teksty', 'artykuły i wywiady' ),
 			array( '/faq/', 'help', 'FAQ', 'najczęstsze pytania' ),
-			array( '/kontakt/', 'mail', 'Kontakt', 'napisz lub zadzwoń' ),
 		);
 		$h .= '<div class="psz-sheet" id="psz-sheet-more" role="dialog" aria-modal="true" aria-label="Więcej" hidden><div class="psz-sheet__grab" aria-hidden="true"></div>' . $card . '<div class="psz-sheet__grid">';
 		foreach ( $tiles as $t ) {
@@ -107,7 +103,7 @@ final class MobileTabBar {
 		$fb = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.8v3h2.6V21z"/></svg>';
 		$ig = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".9" fill="currentColor" stroke="none"/></svg>';
 		$h .= '</div>';
-		$extra = self::extra_links( array_merge( array( '/szkolenia/', '/terminy/', $accP ), array_column( $tiles, 0 ) ) );
+		$extra = self::extra_links( array_merge( array( '/szkolenia/', '/terminy/', '/prowadzacy/', '/kontakt/', $accP ), array_column( $tiles, 0 ) ) );
 		if ( array() !== $extra ) {
 			$h .= '<ul class="psz-sheet__more">';
 			foreach ( $extra as $l ) {
@@ -169,15 +165,15 @@ final class MobileTabBar {
 
 	private static function script(): string {
 		return <<<'JS'
-(function(){var d=document,b=d.body,dim=d.querySelector('.psz-sheet-dim'),open=null;
-function close(back){if(!open){return;}var s=d.getElementById(open);s.hidden=true;dim.hidden=true;b.classList.remove('psz-sheet-open');var t=d.querySelector('[data-psz-sheet="'+open+'"]');if(t){t.setAttribute('aria-expanded','false');t.classList.remove('is-on');if(back!==false){t.focus();}}open=null;}
-function show(id){if(open===id){close();return;}close(false);var s=d.getElementById(id);if(!s){return;}s.hidden=false;dim.hidden=false;b.classList.add('psz-sheet-open');b.classList.remove('psz-tabbar-hidden');open=id;var t=d.querySelector('[data-psz-sheet="'+id+'"]');t.setAttribute('aria-expanded','true');t.classList.add('is-on');var f=s.querySelector('input,a');if(f){setTimeout(function(){f.focus();},60);}}
-d.querySelectorAll('[data-psz-sheet]').forEach(function(t){t.addEventListener('click',function(){show(t.getAttribute('data-psz-sheet'));});});
+(function(){var d=document,b=d.body,dim=d.querySelector('.psz-sheet-dim'),open=null,trig=null;
+function close(back){if(!open){return;}var s=d.getElementById(open);s.hidden=true;dim.hidden=true;b.classList.remove('psz-sheet-open');var t=trig||d.querySelector('[data-psz-sheet="'+open+'"]');d.querySelectorAll('[data-psz-sheet="'+open+'"]').forEach(function(x){x.setAttribute('aria-expanded','false');x.classList.remove('is-on');});if(t&&back!==false){t.focus();}open=null;trig=null;}
+function show(id,t){if(open===id){close();return;}close(false);var s=d.getElementById(id);if(!s){return;}s.hidden=false;dim.hidden=false;b.classList.add('psz-sheet-open');b.classList.remove('psz-tabbar-hidden');open=id;trig=t;t.setAttribute('aria-expanded','true');t.classList.add('is-on');var f=s.querySelector('input,a');if(f){setTimeout(function(){f.focus();},60);}}
+d.querySelectorAll('[data-psz-sheet]').forEach(function(t){t.addEventListener('click',function(){show(t.getAttribute('data-psz-sheet'),t);});});
 dim.addEventListener('click',close);
 /* Po obróceniu lub poszerzeniu ekranu ponad próg telefonu arkusz znika z widoku – zamykamy go, żeby nie trzymał fokusu. */
 var mq=window.matchMedia('(max-width: 720px)'),mqf=function(){if(!mq.matches){close(false);}};if(mq.addEventListener){mq.addEventListener('change',mqf);}else if(mq.addListener){mq.addListener(mqf);}d.addEventListener('keydown',function(e){if(!open){return;}if(!d.getElementById(open).getClientRects().length){close(false);return;}if(e.key==='Escape'){close();return;}if(e.key!=='Tab'){return;}
 /* Fokus zostaje w otwartym arkuszu (wraz z przyciskiem, który go otworzył – nim też można go zamknąć). */
-var s=d.getElementById(open),t=d.querySelector('[data-psz-sheet="'+open+'"]'),f=[].slice.call(s.querySelectorAll('a[href],button,input,select,textarea'));f.push(t);var i=f.indexOf(d.activeElement);
+var s=d.getElementById(open),t=trig,f=[].slice.call(s.querySelectorAll('a[href],button,input,select,textarea'));f.push(t);var i=f.indexOf(d.activeElement);
 e.preventDefault();var n=i<0?0:(i+(e.shiftKey?-1:1)+f.length)%f.length;f[n].focus();});
 /* Opcja 2: na stronie z paskiem zakupu nawigacja chowa się przy przewijaniu w dół i wraca przy przewijaniu w górę. */
 if(d.querySelector('.psz-buy-bar')){b.classList.add('psz-has-buybar');var y=window.scrollY;window.addEventListener('scroll',function(){var n=window.scrollY;if(Math.abs(n-y)<8&&n>=60){return;}if(!open){if(n>y&&n>120){b.classList.add('psz-tabbar-hidden');}else if(n<y||n<60){b.classList.remove('psz-tabbar-hidden');}}y=n;},{passive:true});}
