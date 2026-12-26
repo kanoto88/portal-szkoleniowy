@@ -1651,3 +1651,12 @@ main.psz-texts-main { padding-top: 0 !important; }
 @media (min-width: 721px) and (prefers-reduced-motion: reduce) {
 	.psz-hero-slider.is-peek .psz-hero-slide { transition: none; }
 }
+
+/* ---------- Hasło strony głównej: szeryfowy tytuł z jednym słowem w czerwieni i dopisek pod nim ---------- */
+.psz-home > h1.psz-sr-only { padding: 30px 0 6px; color: var(--psz-black); font: 500 36px/1.12 var(--psz-serif); letter-spacing: 0; text-transform: none; margin-bottom: 0; }
+.psz-home > h1.psz-sr-only em { font-style: normal; color: var(--psz-red); }
+.psz-home > .psz-home-sub { position: relative; margin: 0 0 -1px; padding: 0 0 22px; background: var(--psz-beige); box-shadow: 0 0 0 100vmax var(--psz-beige); clip-path: inset(0 -100vmax); color: var(--psz-grey-2); font-size: 15px; }
+@media (max-width: 720px) {
+	.psz-home > h1.psz-sr-only { padding: 22px 0 6px; font-size: 27px; }
+	.psz-home > .psz-home-sub { padding-bottom: 16px; font-size: 14px; line-height: 1.45; }
+}
