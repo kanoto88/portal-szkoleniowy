@@ -33,7 +33,7 @@ final class ShopBackLink {
 	}
 
 	public const HOME_SLOGAN = 'Szkolenia, które <em>zostają</em> w praktyce';
-	public const HOME_SUB    = 'Szkolenia na żywo i online · dla psychologów, nauczycieli, zainteresowanych rozwojem';
+	public const HOME_SUB    = 'Szkolenia na żywo i online · dla psychologów, nauczycieli i wszystkich zainteresowanych rozwojem';
 
 	/**
 	 * H1 strony głównej: hasło i dopisek pod nim – także gdy szablon ma zapisaną w bazie kopię ze starym podpisem

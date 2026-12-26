@@ -1633,10 +1633,10 @@ main.psz-texts-main { padding-top: 0 !important; }
 	.psz-hero-slider.is-peek .psz-hero-slide__photo { margin: 0; }
 	.psz-hero-slider.is-peek .psz-hero-slide__photo::before { display: none; }
 	.psz-home .psz-hero-slider.is-peek .psz-hero-slide__text { background: #fff; }
-	.psz-hero-slider.is-peek .psz-hero-slider__arrow { display: grid; place-items: center; position: absolute; z-index: 2; top: 50%; width: 52px; height: 52px; margin-top: -26px; padding: 0; border: 1px solid var(--psz-black); background: #fff; color: var(--psz-black); font-size: 22px; cursor: pointer; }
+	.psz-hero-slider.is-peek .psz-hero-slider__arrow { display: grid; place-items: center; position: absolute; z-index: 2; top: 50%; width: 40px; height: 40px; margin-top: -20px; padding: 0; border: 1px solid var(--psz-black); background: #fff; color: var(--psz-black); font-size: 17px; cursor: pointer; }
 	.psz-hero-slider.is-peek .psz-hero-slider__arrow[hidden] { display: none; }
-	.psz-hero-slider.is-peek .psz-hero-slider__arrow--prev { left: calc(50% - var(--w) / 2 - 26px); }
-	.psz-hero-slider.is-peek .psz-hero-slider__arrow--next { left: calc(50% + var(--w) / 2 - 26px); }
+	.psz-hero-slider.is-peek .psz-hero-slider__arrow--prev { left: calc(50% - var(--w) / 2 - 20px); }
+	.psz-hero-slider.is-peek .psz-hero-slider__arrow--next { left: calc(50% + var(--w) / 2 - 20px); }
 	.psz-hero-slider.is-peek .psz-hero-slider__arrow:hover { background: var(--psz-black); color: #fff; }
 	.psz-hero-slider.is-peek .psz-hero-slider__arrow:focus-visible { outline: 2px solid var(--psz-red); outline-offset: 2px; }
 	/* Kreski postępu pod karuzelą, na środku. */
@@ -1658,4 +1658,10 @@ main.psz-texts-main { padding-top: 0 !important; }
 @media (max-width: 720px) {
 	.psz-home > h1.psz-sr-only { padding: 22px 0 6px; font-size: 27px; }
 	.psz-home > .psz-home-sub { padding-bottom: 16px; font-size: 14px; line-height: 1.45; }
+}
+
+/* Bez czerwonej kreski pod pasem hero; na komputerze hasło i dopisek zaczynają się od lewej krawędzi środkowego slajdu. */
+.psz-home .psz-hero-slider::after { display: none; }
+@media (min-width: 721px) {
+	.psz-home > h1.psz-sr-only, .psz-home > .psz-home-sub { padding-left: max(0px, calc((100% - min(1000px, 100vw - 240px)) / 2)); }
 }
