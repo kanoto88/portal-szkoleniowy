@@ -1665,4 +1665,7 @@ main.psz-texts-main { padding-top: 0 !important; }
 @media (min-width: 721px) {
 	/* Ta sama szerokość co środkowy slajd (--w karuzeli), wyśrodkowane jak on – lewa krawędź wypada równo ze slajdem. */
 	.psz-home > h1.psz-sr-only, .psz-home > .psz-home-sub { box-sizing: border-box; width: 100%; max-width: min(1000px, calc(100vw - 240px)) !important; margin-left: auto !important; margin-right: auto !important; }
+/* Telefon: beżowy pas hero zaczyna się zaraz pod nagłówkiem (bez białego odstępu z gapu bloków). */
+@media (max-width: 720px) {
+	.wp-site-blocks > main.psz-home { margin-block-start: 0 !important; }
 }
