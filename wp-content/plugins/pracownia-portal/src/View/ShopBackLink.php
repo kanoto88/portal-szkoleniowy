@@ -32,9 +32,19 @@ final class ShopBackLink {
 		);
 	}
 
-	/** Ukryty nagłówek H1 strony głównej z nową nazwą także w zapisanej w bazie kopii szablonu. */
+	public const HOME_SLOGAN = 'Szkolenia, które <em>zostają</em> w praktyce';
+	public const HOME_SUB    = 'Szkolenia na żywo i online · dla psychologów, nauczycieli i wszystkich zainteresowanych rozwojem';
+
+	/**
+	 * H1 strony głównej: hasło i dopisek pod nim – także gdy szablon ma zapisaną w bazie kopię ze starym podpisem
+	 * („Pracownia Rozwoju: …” albo „Forma Otwarta: szkolenia na żywo i online”).
+	 */
 	public static function home_heading( string $html ): string {
-		return str_replace( 'Pracownia Rozwoju: szkolenia na żywo i online', 'Forma Otwarta: szkolenia na żywo i online', $html );
+		if ( ! preg_match( '#<h1\b[^>]*psz-sr-only[^>]*>\s*(?:Pracownia Rozwoju|Forma Otwarta): szkolenia na żywo i online\s*</h1>#u', $html, $m ) ) {
+			return $html;
+		}
+		$open = (string) preg_replace( '#>.*$#s', '>', $m[0] );
+		return str_replace( $m[0], $open . self::HOME_SLOGAN . '</h1><p class="psz-home-sub">' . esc_html( self::HOME_SUB ) . '</p>', $html );
 	}
 
 	/**

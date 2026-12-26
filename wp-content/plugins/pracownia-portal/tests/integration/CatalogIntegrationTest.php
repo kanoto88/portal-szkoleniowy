@@ -1155,3 +1155,9 @@ test( 'nagłówek na telefonie: lupa otwiera arkusz wyszukiwania, pasek ma Prowa
 	$nav = (string) strstr( (string) strstr( $h, '<nav class="psz-tabbar"' ), '</nav>', true );
 	assert_true( false !== strpos( $nav, '>Prowadzący</a>' ) && false !== strpos( $nav, '>Kontakt</a>' ) && false === strpos( $nav, 'psz-sheet-search' ), 'pasek' );
 } );
+
+test( 'strona główna: stary podpis H1 z kopii szablonu zamieniony na hasło z dopiskiem', static function (): void {
+	$h = \Pracownia\Portal\View\ShopBackLink::home_heading( '<h1 class="wp-block-heading psz-sr-only">Forma Otwarta: szkolenia na żywo i online</h1>' );
+	assert_same( '<h1 class="wp-block-heading psz-sr-only">Szkolenia, które <em>zostają</em> w praktyce</h1><p class="psz-home-sub">Szkolenia na żywo i online · dla psychologów, nauczycieli i wszystkich zainteresowanych rozwojem</p>', $h );
+	assert_same( '<h2>inne</h2>', \Pracownia\Portal\View\ShopBackLink::home_heading( '<h2>inne</h2>' ) );
+} );
