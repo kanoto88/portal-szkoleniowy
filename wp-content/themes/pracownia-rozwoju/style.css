@@ -1663,5 +1663,6 @@ main.psz-texts-main { padding-top: 0 !important; }
 /* Bez czerwonej kreski pod pasem hero; na komputerze hasło i dopisek zaczynają się od lewej krawędzi środkowego slajdu. */
 .psz-home .psz-hero-slider::after { display: none; }
 @media (min-width: 721px) {
-	.psz-home > h1.psz-sr-only, .psz-home > .psz-home-sub { padding-left: max(0px, calc((100% - min(1000px, 100vw - 240px)) / 2)); }
+	/* Ta sama szerokość co środkowy slajd (--w karuzeli), wyśrodkowane jak on – lewa krawędź wypada równo ze slajdem. */
+	.psz-home > h1.psz-sr-only, .psz-home > .psz-home-sub { box-sizing: border-box; width: 100%; max-width: min(1000px, calc(100vw - 240px)) !important; margin-left: auto !important; margin-right: auto !important; }
 }
